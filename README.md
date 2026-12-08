@@ -1,1 +1,147 @@
 # claude-instances
+
+Run several fully independent [Claude Code](https://claude.com/claude-code)
+instances side by side, for example a work account and a personal account,
+each with its own short command.
+
+```powershell
+claude-instances create work       # creates the command: claude-work
+claude-instances create personal   # creates the command: claude-personal
+claude-instances ls                # list them, with the account each is logged in to
+
+claude-work                        # Claude Code, work login and settings
+claude-personal                    # Claude Code, personal login and settings
+claude                             # your original Claude Code, untouched
+```
+
+Think of it as `docker` for Claude Code instances: `create`, `ls`, `run`,
+`inspect`, `rename`, `rm`, `prune`.
+
+## How it works
+
+Claude Code reads the `CLAUDE_CONFIG_DIR` environment variable. Each instance
+is a tiny launcher script that sets it to its own folder and then runs the
+normal `claude`:
+
+| Command           | Config folder           |
+|-------------------|-------------------------|
+| `claude`          | `~/.claude` (unchanged) |
+| `claude-work`     | `~/.claude-work`        |
+| `claude-personal` | `~/.claude-personal`    |
+
+| Separate per instance                         | Shared by all instances                      |
+|-----------------------------------------------|----------------------------------------------|
+| Login / account                               | The Claude Code program itself (and updates) |
+| `settings.json`, permissions, hooks           | Project files, incl. `<project>/.claude/` and `<project>/CLAUDE.md` |
+| Global `CLAUDE.md`, skills, agents, commands  |                                              |
+| MCP servers, plugins                          |                                              |
+| History, sessions, memory                     |                                              |
+
+Instances can run at the same time. Launchers call `claude` by name, so they
+keep working after Claude Code updates.
+
+## Install
+
+Requires Claude Code already installed (`claude` on your PATH).
+
+**Windows (PowerShell):**
+
+```powershell
+irm https://raw.githubusercontent.com/ribeirohugo/claude-instances/main/install.ps1 | iex
+```
+
+**macOS / Linux:**
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ribeirohugo/claude-instances/main/install.sh | sh
+```
+
+Or from a clone: `.\install.ps1` (Windows) or `sh install.sh` (macOS / Linux).
+Then open a new terminal. Run the installer again any time to update.
+
+## Usage
+
+```
+claude-instances create <name> [--copy-config | --from <name>] [--force]
+claude-instances ls [-a] [-q]
+claude-instances run <name> [claude args...]
+claude-instances inspect <name> [--json]
+claude-instances rename <old> <new>
+claude-instances clone <src> <new>
+claude-instances rm <name>... [--purge] [--yes]
+claude-instances prune [--yes]
+claude-instances env <name> [--unset]
+claude-instances help | version
+```
+
+| Command                        | What it does                                                         |
+|--------------------------------|----------------------------------------------------------------------|
+| `create <name>`                | Creates `claude-<name>` with an empty config folder `~/.claude-<name>` |
+| `create <name> --copy-config`  | Also copies `CLAUDE.md`, `settings.json`, `keybindings.json`, `skills/`, `agents/`, `commands/` from your main `~/.claude` |
+| `create <name> --from <other>` | Copies the same items from another instance instead (same as `clone <other> <name>`) |
+| `create <name> --force`        | Rewrites the launcher of an existing instance                        |
+| `ls`                           | Lists instances: name, command, account, last used, config folder    |
+| `ls -a`                        | Also lists config folders kept by `rm` (shown as `(removed)`)        |
+| `ls -q`                        | Names only, for scripts                                              |
+| `run <name> [args]`            | Starts the instance; args go to `claude` (e.g. `run work -c`)        |
+| `inspect <name>`               | Details: launchers, config folder, account and org, last use, size (`--json` for scripts) |
+| `rename <old> <new>`           | Renames the command and moves the config folder (close the instance first) |
+| `rm <name>...`                 | Removes the commands, keeps the config folders                       |
+| `rm <name> --purge`            | Also deletes `~/.claude-<name>` (asks you to type the name; `--yes` skips) |
+| `prune`                        | Deletes config folders kept by earlier `rm`s (asks first; `--yes` skips) |
+| `env <name>`                   | Prints the line that makes plain `claude` use the instance in the current shell |
+
+Aliases: `add`/`new` = `create`, `list`/`ps` = `ls`, `remove` = `rm`,
+`start` = `run`, `mv` = `rename`, `cp` = `clone`. The old `claude-instance`
+command still works too.
+
+```powershell
+claude-instances env work | iex          # PowerShell
+eval "$(claude-instances env work)"      # bash / zsh / Git Bash
+claude                                   # now uses the work instance
+```
+
+Names use lowercase letters, digits and dashes: `work`, `personal`, `client-a`.
+Logins, history and project data are never copied.
+
+On first run, each new instance asks you to log in. Use `/status` inside
+Claude Code (or `claude-instances ls`) to confirm which account an instance is using.
+
+## Where things are installed
+
+| Platform    | Files                                                                 |
+|-------------|-----------------------------------------------------------------------|
+| Windows     | `~\.local\bin\claude-instances.cmd` and `claude-instances` (Git Bash), script in `~\.local\share\claude-instances\` |
+| macOS/Linux | `~/.local/bin/claude-instances`                                       |
+| Instances   | Launchers `~/.local/bin/claude-<name>` (+ `.cmd` on Windows), config in `~/.claude-<name>` |
+
+`~/.local/bin` is where the native Claude Code installer puts `claude`, so it
+is normally on your PATH already. Set `CLAUDE_INSTANCE_BIN` to use another
+folder (set it for both the installer and the command).
+
+Launchers created by this tool contain the marker `claude-instance-managed`;
+`ls`, `rm` and `rename` only ever touch files with that marker. Config folders
+get a `.claude-instance` file, and `prune` only deletes folders that have it, so
+folders other tools create under `~/.claude-*` are never touched.
+
+## Uninstall
+
+```powershell
+claude-instances rm work --purge        # optional, per instance
+.\uninstall.ps1                          # Windows
+sh uninstall.sh                          # macOS / Linux
+```
+
+Uninstalling the tool leaves existing `claude-<name>` commands working.
+
+## Notes
+
+- Your original `claude` command and `~/.claude` folder are never modified.
+- macOS stores logins in the Keychain. After logging in to two instances,
+  check `/status` in each to confirm they show different accounts.
+- To make a copy of an instance's setup for a new one:
+  `claude-instances clone client-a client-b`.
+
+## License
+
+MIT
