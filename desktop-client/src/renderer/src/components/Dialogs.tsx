@@ -20,7 +20,7 @@ import {
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { nameProblem } from '../../../shared/names'
 import type { CreateSource } from '../../../shared/types'
-import { api } from '../api'
+import { api, SEP } from '../api'
 import { commandLine, formatSize, tildePath } from '../format'
 import { useStore } from '../store'
 import { EquivalentCommand, Mono } from './common'
@@ -106,7 +106,7 @@ function NameField({ value, onChange, problem, label = 'Name' }: { value: string
           problem
         ) : value ? (
           <>
-            Command <Mono>claude-{value}</Mono> · config <Mono>~/.claude-{value}</Mono>
+            Command <Mono>claude-{value}</Mono> · config <Mono>{`~${SEP}.claude-instances${SEP}${value}`}</Mono>
           </>
         ) : (
           'Lowercase letters, digits and dashes, e.g. work, personal, client-a'

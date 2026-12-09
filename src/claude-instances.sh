@@ -2,8 +2,8 @@
 # claude-instances: create and manage independent Claude Code instances (macOS / Linux).
 #
 # Each instance gets its own command (claude-<name>) and its own config folder
-# (~/.claude-<name>): separate login, settings, history, MCP servers, plugins
-# and memory.
+# (~/.claude-instances/<name>): separate login, settings, history, MCP servers,
+# plugins and memory.
 
 set -eu
 
@@ -12,6 +12,8 @@ MARKER=claude-instance-managed
 TAG_FILE=.claude-instance
 BIN_DIR="${CLAUDE_INSTANCE_BIN:-$HOME/.local/bin}"
 MAIN_CFG="$HOME/.claude"
+# All instance config folders live here, one per instance.
+INSTANCES_DIR="${CLAUDE_INSTANCES_DIR:-$HOME/.claude-instances}"
 COPY_ITEMS="CLAUDE.md settings.json keybindings.json skills agents commands"
 
 usage() {
@@ -22,7 +24,8 @@ Usage:
   claude-instances <command> [options]
 
 Commands:
-  create <name>         Create the command 'claude-<name>' (config: ~/.claude-<name>)
+  create <name>         Create the command 'claude-<name>'
+                        (config: ~/.claude-instances/<name>)
       --copy-config       copy CLAUDE.md, settings, keybindings, skills, agents,
                           commands from your main ~/.claude
       --from <name>       copy the same items from another instance instead
@@ -37,7 +40,7 @@ Commands:
   rename <old> <new>    Rename an instance (moves its config folder)
   clone <src> <new>     Create <new> with the config of <src> (no login/history)
   rm <name>...          Remove instance commands; config folders are kept unless
-      --purge             also delete ~/.claude-<name> (login, history, settings)
+      --purge             also delete its config folder (login, history, settings)
       -y, --yes           do not ask for confirmation
   prune                 Delete config folders of removed instances
       -y, --yes           do not ask for confirmation
@@ -49,7 +52,8 @@ Commands:
 Aliases: add/new = create, list/ps = ls, remove = rm, start = run, mv = rename
 
 Names: lowercase letters, digits and dashes, e.g. work, personal, client-a.
-Logins and history are never copied.
+Logins and history are never copied. Set CLAUDE_INSTANCES_DIR to keep the
+config folders somewhere other than ~/.claude-instances.
 EOF
 }
 
@@ -73,7 +77,7 @@ check_name() {
     valid_name "$1" || die "invalid name '$1': use lowercase letters, digits and dashes"
 }
 
-cfg_dir() { printf '%s/.claude-%s' "$HOME" "$1"; }
+cfg_dir() { printf '%s/%s' "$INSTANCES_DIR" "$1"; }
 launcher() { printf '%s/claude-%s' "$BIN_DIR" "$1"; }
 
 # A launcher made by this tool has the marker on a line of its own.
@@ -93,7 +97,7 @@ confirm() {
 }
 
 # Marks a config folder as belonging to this tool, so 'prune' never touches
-# folders that other programs create under ~/.claude-*.
+# folders that something else put in ~/.claude-instances.
 set_tag() {
     mkdir -p "$(cfg_dir "$1")"
     printf '%s\n' "$1" >"$(cfg_dir "$1")/$TAG_FILE"
@@ -101,13 +105,18 @@ set_tag() {
 
 write_launcher() {
     mkdir -p "$BIN_DIR"
+    # Under the home folder the launcher uses $HOME.
+    cfg_ref=$(cfg_dir "$1")
+    case "$cfg_ref" in
+        "$HOME"/*) cfg_ref="\$HOME/${cfg_ref#"$HOME"/}" ;;
+    esac
     # 'claude' is resolved from PATH at run time, so the launcher keeps
     # working when Claude Code updates or moves.
     cat >"$(launcher "$1")" <<EOF
 #!/bin/sh
 # $MARKER
 # Claude Code instance '$1'. Manage with: claude-instances
-CLAUDE_INSTANCE=$1 CLAUDE_CONFIG_DIR="\$HOME/.claude-$1" exec claude "\$@"
+CLAUDE_INSTANCE=$1 CLAUDE_CONFIG_DIR="$cfg_ref" exec claude "\$@"
 EOF
     chmod +x "$(launcher "$1")"
 }
@@ -190,9 +199,9 @@ instances() {
 }
 
 orphans() {
-    for d in "$HOME"/.claude-*; do
+    for d in "$INSTANCES_DIR"/*; do
         [ -d "$d" ] || continue
-        n=${d##*/.claude-}
+        n=${d##*/}
         valid_name "$n" || continue
         [ -f "$d/$TAG_FILE" ] || continue
         [ -e "$(launcher "$n")" ] && continue
@@ -399,6 +408,7 @@ cmd_rename() {
         [ ! -e "$p" ] || die "$p already exists"
     done
     if [ -d "$(cfg_dir "$old")" ]; then
+        mkdir -p "$INSTANCES_DIR"
         mv "$(cfg_dir "$old")" "$(cfg_dir "$new")"
     fi
     write_launcher "$new"

@@ -10,8 +10,11 @@ export const isMac = process.platform === 'darwin'
 export const home = homedir()
 export const binDir = process.env.CLAUDE_INSTANCE_BIN || join(home, '.local', 'bin')
 
+/** Where the CLI keeps instance config folders, one per instance. */
+export const instancesDir = process.env.CLAUDE_INSTANCES_DIR || join(home, '.claude-instances')
+
 export function configDir(name: string): string {
-  return join(home, `.claude-${name}`)
+  return join(instancesDir, name)
 }
 
 /** The launcher a terminal should run: claude-<name>.cmd on Windows, claude-<name> elsewhere. */

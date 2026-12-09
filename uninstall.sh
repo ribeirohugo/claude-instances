@@ -1,6 +1,6 @@
 #!/bin/sh
 # Removes the claude-instances command on macOS / Linux.
-# Instances you created (claude-<name> commands and ~/.claude-<name> folders)
+# Instances you created (claude-<name> commands and their folders in ~/.claude-instances)
 # are left alone; remove those first with 'claude-instances rm <name>'.
 set -eu
 

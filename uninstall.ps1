@@ -4,7 +4,7 @@
 
 .DESCRIPTION
   Removes the claude-instances launchers and script. Instances you created
-  (claude-<name> commands and ~\.claude-<name> folders) are left alone;
+  (claude-<name> commands and their folders in ~\.claude-instances) are left alone;
   remove those first with 'claude-instances rm <name>' if you want.
 #>
 $ErrorActionPreference = 'Stop'

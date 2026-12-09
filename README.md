@@ -17,17 +17,20 @@ claude                             # your original Claude Code, untouched
 Think of it as `docker` for Claude Code instances: `create`, `ls`, `run`,
 `inspect`, `rename`, `rm`, `prune`.
 
+All instance config folders live together in `~/.claude-instances`, one
+folder per instance.
+
 ## How it works
 
 Claude Code reads the `CLAUDE_CONFIG_DIR` environment variable. Each instance
 is a tiny launcher script that sets it to its own folder and then runs the
 normal `claude`:
 
-| Command           | Config folder           |
-|-------------------|-------------------------|
-| `claude`          | `~/.claude` (unchanged) |
-| `claude-work`     | `~/.claude-work`        |
-| `claude-personal` | `~/.claude-personal`    |
+| Command           | Config folder                  |
+|-------------------|--------------------------------|
+| `claude`          | `~/.claude` (unchanged)        |
+| `claude-work`     | `~/.claude-instances/work`     |
+| `claude-personal` | `~/.claude-instances/personal` |
 
 | Separate per instance                         | Shared by all instances                      |
 |-----------------------------------------------|----------------------------------------------|
@@ -76,7 +79,7 @@ claude-instances help | version
 
 | Command                        | What it does                                                         |
 |--------------------------------|----------------------------------------------------------------------|
-| `create <name>`                | Creates `claude-<name>` with an empty config folder `~/.claude-<name>` |
+| `create <name>`                | Creates `claude-<name>` with an empty config folder `~/.claude-instances/<name>` |
 | `create <name> --copy-config`  | Also copies `CLAUDE.md`, `settings.json`, `keybindings.json`, `skills/`, `agents/`, `commands/` from your main `~/.claude` |
 | `create <name> --from <other>` | Copies the same items from another instance instead (same as `clone <other> <name>`) |
 | `create <name> --force`        | Rewrites the launcher of an existing instance                        |
@@ -88,7 +91,7 @@ claude-instances help | version
 | `inspect <name>`               | Details: launchers, config folder, account and org, last use, size (`--json` for scripts) |
 | `rename <old> <new>`           | Renames the command and moves the config folder (close the instance first) |
 | `rm <name>...`                 | Removes the commands, keeps the config folders                       |
-| `rm <name> --purge`            | Also deletes `~/.claude-<name>` (asks you to type the name; `--yes` skips) |
+| `rm <name> --purge`            | Also deletes its config folder (asks you to type the name; `--yes` skips) |
 | `prune`                        | Deletes config folders kept by earlier `rm`s (asks first; `--yes` skips) |
 | `env <name>`                   | Prints the line that makes plain `claude` use the instance in the current shell |
 
@@ -139,16 +142,18 @@ hooks or shell prompt can show it, for example in a status line script:
 |-------------|-----------------------------------------------------------------------|
 | Windows     | `~\.local\bin\claude-instances.cmd` and `claude-instances` (Git Bash), script in `~\.local\share\claude-instances\` |
 | macOS/Linux | `~/.local/bin/claude-instances`                                       |
-| Instances   | Launchers `~/.local/bin/claude-<name>` (+ `.cmd` on Windows), config in `~/.claude-<name>` |
+| Instances   | Launchers `~/.local/bin/claude-<name>` (+ `.cmd` on Windows), config in `~/.claude-instances/<name>` |
 
 `~/.local/bin` is where the native Claude Code installer puts `claude`, so it
 is normally on your PATH already. Set `CLAUDE_INSTANCE_BIN` to use another
-folder (set it for both the installer and the command).
+folder (set it for both the installer and the command). Set
+`CLAUDE_INSTANCES_DIR` to keep the config folders somewhere other than
+`~/.claude-instances`.
 
 Launchers created by this tool contain the marker `claude-instance-managed`;
 `ls`, `rm` and `rename` only ever touch files with that marker. Config folders
 get a `.claude-instance` file, and `prune` only deletes folders that have it, so
-folders other tools create under `~/.claude-*` are never touched.
+folders something else puts in `~/.claude-instances` are never touched.
 
 ## Desktop app
 

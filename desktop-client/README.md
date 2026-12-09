@@ -42,7 +42,7 @@ The app does not reimplement anything: every change goes through the
 | Shell lines         | `env <name> --shell <powershell\|cmd\|sh>`                                |
 | Open in terminal    | Runs the instance's launcher (`claude-<name>`) in a new terminal window |
 | Running status      | Finds Claude Code processes started by an instance's launcher           |
-| Config file editors | Reads and writes the files in `~/.claude-<name>/` directly               |
+| Config file editors | Reads and writes the files in `~/.claude-instances/<name>/` directly     |
 
 The app finds the CLI in this order: the path set in Settings, the installed
 CLI (`~\.local\share\claude-instances\claude-instances.ps1` on Windows,

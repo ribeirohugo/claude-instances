@@ -1,8 +1,8 @@
 # claude-instances: create and manage independent Claude Code instances (Windows).
 #
 # Each instance gets its own command (claude-<name>) and its own config folder
-# (%USERPROFILE%\.claude-<name>): separate login, settings, history, MCP servers,
-# plugins and memory. Works in Windows PowerShell 5.1 and PowerShell 7+.
+# (%USERPROFILE%\.claude-instances\<name>): separate login, settings, history,
+# MCP servers, plugins and memory. Works in Windows PowerShell 5.1 and 7+.
 # Keep this file ASCII-only: Windows PowerShell 5.1 reads BOM-less files as ANSI.
 
 $ErrorActionPreference = 'Stop'
@@ -14,6 +14,8 @@ $TagFile   = '.claude-instance'
 $HomeDir   = $env:USERPROFILE
 $BinDir    = if ($env:CLAUDE_INSTANCE_BIN) { $env:CLAUDE_INSTANCE_BIN } else { Join-Path $HomeDir '.local\bin' }
 $MainCfg   = Join-Path $HomeDir '.claude'
+# All instance config folders live here, one per instance.
+$InstancesDir = if ($env:CLAUDE_INSTANCES_DIR) { $env:CLAUDE_INSTANCES_DIR } else { Join-Path $HomeDir '.claude-instances' }
 $CopyItems = @('CLAUDE.md', 'settings.json', 'keybindings.json', 'skills', 'agents', 'commands')
 $Reserved  = @('instance', 'instances', 'code')
 
@@ -25,7 +27,8 @@ Usage:
   claude-instances <command> [options]
 
 Commands:
-  create <name>         Create the command 'claude-<name>' (config: ~\.claude-<name>)
+  create <name>         Create the command 'claude-<name>'
+                        (config: ~\.claude-instances\<name>)
       --copy-config       copy CLAUDE.md, settings, keybindings, skills, agents,
                           commands from your main ~\.claude
       --from <name>       copy the same items from another instance instead
@@ -40,7 +43,7 @@ Commands:
   rename <old> <new>    Rename an instance (moves its config folder)
   clone <src> <new>     Create <new> with the config of <src> (no login/history)
   rm <name>...          Remove instance commands; config folders are kept unless
-      --purge             also delete ~\.claude-<name> (login, history, settings)
+      --purge             also delete its config folder (login, history, settings)
       -y, --yes           do not ask for confirmation
   prune                 Delete config folders of removed instances
       -y, --yes           do not ask for confirmation
@@ -53,7 +56,8 @@ Commands:
 Aliases: add/new = create, list/ps = ls, remove = rm, start = run, mv = rename
 
 Names: lowercase letters, digits and dashes, e.g. work, personal, client-a.
-Logins and history are never copied.
+Logins and history are never copied. Set CLAUDE_INSTANCES_DIR to keep the
+config folders somewhere other than ~\.claude-instances.
 "@
 }
 
@@ -70,7 +74,7 @@ function Assert-Name([string]$Name) {
     if ($Reserved -contains $Name) { Stop-WithError "'$Name' is reserved, pick another name" }
 }
 
-function Get-ConfigDir([string]$Name) { Join-Path $HomeDir ".claude-$Name" }
+function Get-ConfigDir([string]$Name) { Join-Path $InstancesDir $Name }
 function Get-CmdLauncher([string]$Name) { Join-Path $BinDir "claude-$Name.cmd" }
 function Get-ShLauncher([string]$Name) { Join-Path $BinDir "claude-$Name" }
 
@@ -108,7 +112,7 @@ function Confirm-Action([string]$Prompt, [string]$Expected) {
 }
 
 # Marks a config folder as belonging to this tool, so 'prune' never touches
-# folders that other programs create under ~\.claude-*.
+# folders that something else put in ~\.claude-instances.
 function Set-Tag([string]$Name) {
     $cfg = Get-ConfigDir $Name
     New-Item -ItemType Directory -Force -Path $cfg | Out-Null
@@ -117,7 +121,12 @@ function Set-Tag([string]$Name) {
 
 function Write-Launchers([string]$Name) {
     New-Item -ItemType Directory -Force -Path $BinDir | Out-Null
-    $cfgFwd = (Get-ConfigDir $Name) -replace '\\', '/'
+    $cfg = Get-ConfigDir $Name
+    $cfgFwd = $cfg -replace '\\', '/'
+    # Under the profile folder the cmd launcher uses %USERPROFILE%.
+    $cfgCmd = if ($cfg.StartsWith($HomeDir + '\', [StringComparison]::OrdinalIgnoreCase)) {
+        '%USERPROFILE%' + $cfg.Substring($HomeDir.Length)
+    } else { $cfg }
 
     # PowerShell / cmd launcher. 'claude' is resolved from PATH at run time,
     # so the launcher keeps working when Claude Code updates.
@@ -125,7 +134,7 @@ function Write-Launchers([string]$Name) {
 @echo off
 rem $Marker
 rem Claude Code instance '$Name'. Manage with: claude-instances
-set "CLAUDE_CONFIG_DIR=%USERPROFILE%\.claude-$Name"
+set "CLAUDE_CONFIG_DIR=$cfgCmd"
 set "CLAUDE_INSTANCE=$Name"
 claude %*
 "@
@@ -251,8 +260,9 @@ function Get-Instances {
 # Config folders created by this tool whose command no longer exists.
 function Get-Orphans {
     $result = @()
-    foreach ($d in (Get-ChildItem -LiteralPath $HomeDir -Filter '.claude-*' -Directory -Force -ErrorAction SilentlyContinue)) {
-        $n = $d.Name.Substring('.claude-'.Length)
+    if (-not (Test-Path -LiteralPath $InstancesDir -PathType Container)) { return @() }
+    foreach ($d in (Get-ChildItem -LiteralPath $InstancesDir -Directory -Force -ErrorAction SilentlyContinue)) {
+        $n = $d.Name
         if ($n -cnotmatch '^[a-z0-9][a-z0-9-]*$' -or $Reserved -contains $n) { continue }
         if (-not (Test-Path -LiteralPath (Join-Path $d.FullName $TagFile))) { continue }
         if ((Test-Path -LiteralPath (Get-CmdLauncher $n)) -or (Test-Path -LiteralPath (Get-ShLauncher $n))) { continue }
@@ -464,6 +474,7 @@ function Invoke-Rename([string[]]$Argv) {
     }
     $oldCfg = Get-ConfigDir $old
     if (Test-Path -LiteralPath $oldCfg) {
+        New-Item -ItemType Directory -Force -Path $InstancesDir | Out-Null
         try { Move-Item -LiteralPath $oldCfg -Destination (Get-ConfigDir $new) }
         catch { Stop-WithError "could not move $oldCfg (is claude-$old still running?): $($_.Exception.Message)" }
     }
