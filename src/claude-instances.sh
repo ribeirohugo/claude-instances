@@ -7,7 +7,7 @@
 
 set -eu
 
-VERSION=1.1.0
+VERSION=1.2.0
 MARKER=claude-instance-managed
 TAG_FILE=.claude-instance
 BIN_DIR="${CLAUDE_INSTANCE_BIN:-$HOME/.local/bin}"
@@ -27,6 +27,7 @@ Commands:
                           commands from your main ~/.claude
       --from <name>       copy the same items from another instance instead
       --force             rewrite the launcher if it already exists
+      --no-badge          do not show the instance name in Claude Code
   ls                    List instances
       -a, --all           also show config folders left behind by 'rm'
       -q, --quiet         print names only
@@ -106,7 +107,7 @@ write_launcher() {
 #!/bin/sh
 # $MARKER
 # Claude Code instance '$1'. Manage with: claude-instances
-CLAUDE_CONFIG_DIR="\$HOME/.claude-$1" exec claude "\$@"
+CLAUDE_INSTANCE=$1 CLAUDE_CONFIG_DIR="\$HOME/.claude-$1" exec claude "\$@"
 EOF
     chmod +x "$(launcher "$1")"
 }
@@ -121,6 +122,44 @@ copy_config() {
         cp -R "$src/$item" "$dst/"
         printf '  copied %s\n' "$item"
     done
+}
+
+# ---- name badge -------------------------------------------------------------
+# Shows the instance name inside Claude Code: in the status line and as a
+# message on the startup screen. Written into the instance's settings.json
+# only for keys that are not set yet, so a user's own status line is kept.
+
+badge_status() { printf '"statusLine": { "type": "command", "command": "echo claude-%s" }' "$1"; }
+badge_notice() { printf '"companyAnnouncements": ["Claude Code instance: %s"]' "$1"; }
+
+add_badge() {
+    f="$(cfg_dir "$1")/settings.json"
+    mkdir -p "$(cfg_dir "$1")"
+    if [ ! -s "$f" ] || [ -z "$(tr -d ' \t\r\n{}' <"$f")" ]; then
+        printf '{\n  %s,\n  %s\n}\n' "$(badge_status "$1")" "$(badge_notice "$1")" >"$f"
+        printf '  added name badge to %s\n' "$f"
+        return 0
+    fi
+    add=""
+    grep -q '"statusLine"' "$f" || add="$add\n  $(badge_status "$1"),"
+    grep -q '"companyAnnouncements"' "$f" || add="$add\n  $(badge_notice "$1"),"
+    if [ -z "$add" ]; then
+        printf '  kept status line and announcements already in %s\n' "$f"
+        return 0
+    fi
+    # Insert the keys right after the first '{' of the file.
+    awk -v add="$add" 'done != 1 && sub(/\{/, "{" add) { done = 1 } { print }' "$f" >"$f.tmp" &&
+        mv "$f.tmp" "$f"
+    printf '  added name badge to %s\n' "$f"
+}
+
+# Rewrites a badge written for <old> so it shows <new>; other text is untouched.
+move_badge() { # move_badge <old> <new>
+    f="$(cfg_dir "$2")/settings.json"
+    [ -f "$f" ] || return 0
+    sed -e "s/\"echo claude-$1\"/\"echo claude-$2\"/" \
+        -e "s/\"Claude Code instance: $1\"/\"Claude Code instance: $2\"/" "$f" >"$f.tmp" &&
+        mv "$f.tmp" "$f"
 }
 
 # ---- instance details -------------------------------------------------------
@@ -167,6 +206,7 @@ cmd_create() {
     name=""
     copy_from=""
     force=0
+    badge=1
     while [ $# -gt 0 ]; do
         case "$1" in
             --copy-config) copy_from=main ;;
@@ -176,6 +216,7 @@ cmd_create() {
                 copy_from=$1
                 ;;
             -f|--force) force=1 ;;
+            --no-badge) badge=0 ;;
             -h|--help) usage; exit 0 ;;
             -*) die "unknown option '$1'" ;;
             *)
@@ -219,7 +260,9 @@ cmd_create() {
     if [ -n "$src" ]; then
         printf 'Copying config from %s\n' "$src"
         copy_config "$src" "$cfg"
+        [ "$copy_from" = main ] || move_badge "$copy_from" "$name"
     fi
+    [ "$badge" -eq 0 ] || add_badge "$name"
 
     case ":$PATH:" in
         *":$BIN_DIR:"*) ;;
@@ -279,7 +322,8 @@ cmd_run() {
     check_instance "$name"
     [ "${1:-}" != "--" ] || shift
     CLAUDE_CONFIG_DIR=$(cfg_dir "$name")
-    export CLAUDE_CONFIG_DIR
+    CLAUDE_INSTANCE=$name
+    export CLAUDE_CONFIG_DIR CLAUDE_INSTANCE
     exec claude "$@"
 }
 
@@ -359,6 +403,7 @@ cmd_rename() {
     fi
     write_launcher "$new"
     set_tag "$new"
+    move_badge "$old" "$new"
     rm -f "$(launcher "$old")"
     printf "Renamed '%s' to '%s'\n" "$old" "$new"
     printf '  command: claude-%s\n' "$new"
@@ -447,11 +492,11 @@ cmd_env() {
         shift
     done
     if [ "$unset_" -eq 1 ]; then
-        echo "unset CLAUDE_CONFIG_DIR"
+        echo "unset CLAUDE_CONFIG_DIR CLAUDE_INSTANCE"
         return 0
     fi
     check_instance "$name"
-    printf "export CLAUDE_CONFIG_DIR='%s'\n" "$(cfg_dir "$name")"
+    printf "export CLAUDE_CONFIG_DIR='%s' CLAUDE_INSTANCE='%s'\n" "$(cfg_dir "$name")" "$name"
     printf '# Run: eval "$(claude-instances env %s)"\n' "$name"
 }
 

@@ -7,7 +7,7 @@
 
 $ErrorActionPreference = 'Stop'
 
-$Version   = '1.1.0'
+$Version   = '1.2.0'
 $Marker    = 'claude-instance-managed'
 $MarkerRe  = '^(#|rem) claude-instance-managed$'
 $TagFile   = '.claude-instance'
@@ -30,6 +30,7 @@ Commands:
                           commands from your main ~\.claude
       --from <name>       copy the same items from another instance instead
       --force             rewrite the launcher if it already exists
+      --no-badge          do not show the instance name in Claude Code
   ls                    List instances
       -a, --all           also show config folders left behind by 'rm'
       -q, --quiet         print names only
@@ -125,6 +126,7 @@ function Write-Launchers([string]$Name) {
 rem $Marker
 rem Claude Code instance '$Name'. Manage with: claude-instances
 set "CLAUDE_CONFIG_DIR=%USERPROFILE%\.claude-$Name"
+set "CLAUDE_INSTANCE=$Name"
 claude %*
 "@
     Write-TextFile (Get-CmdLauncher $Name) $cmd "`r`n"
@@ -134,7 +136,7 @@ claude %*
 #!/bin/sh
 # $Marker
 # Claude Code instance '$Name'. Manage with: claude-instances
-CLAUDE_CONFIG_DIR="$cfgFwd" exec claude "`$@"
+CLAUDE_INSTANCE=$Name CLAUDE_CONFIG_DIR="$cfgFwd" exec claude "`$@"
 "@
     Write-TextFile (Get-ShLauncher $Name) $sh "`n"
 }
@@ -156,6 +158,54 @@ function Copy-Config([string]$Source, [string]$Dest) {
         }
         Write-Host "  copied $item"
     }
+}
+
+# ---- name badge -------------------------------------------------------------
+# Shows the instance name inside Claude Code: in the status line and as a
+# message on the startup screen. Written into the instance's settings.json
+# only for keys that are not set yet, so a user's own status line is kept.
+# 'echo claude-<name>' works in both shells Claude Code may use for the
+# status line on Windows: Git Bash and PowerShell.
+
+function Get-BadgeStatus([string]$Name) { '"statusLine": { "type": "command", "command": "echo claude-' + $Name + '" }' }
+function Get-BadgeNotice([string]$Name) { '"companyAnnouncements": ["Claude Code instance: ' + $Name + '"]' }
+
+function Write-Utf8([string]$Path, [string]$Text) {
+    [IO.File]::WriteAllText($Path, $Text, (New-Object Text.UTF8Encoding $false))
+}
+
+function Add-Badge([string]$Name) {
+    $cfg = Get-ConfigDir $Name
+    New-Item -ItemType Directory -Force -Path $cfg | Out-Null
+    $f = Join-Path $cfg 'settings.json'
+    $text = if (Test-Path -LiteralPath $f) { [IO.File]::ReadAllText($f) } else { '' }
+    if (($text -replace '[\s{}]', '') -eq '') {
+        Write-Utf8 $f ("{`n  " + (Get-BadgeStatus $Name) + ",`n  " + (Get-BadgeNotice $Name) + "`n}`n")
+        Write-Host "  added name badge to $f"
+        return
+    }
+    $nl = if ($text.Contains("`r`n")) { "`r`n" } else { "`n" }
+    $add = ''
+    if ($text -notmatch '"statusLine"') { $add += $nl + '  ' + (Get-BadgeStatus $Name) + ',' }
+    if ($text -notmatch '"companyAnnouncements"') { $add += $nl + '  ' + (Get-BadgeNotice $Name) + ',' }
+    if (-not $add) {
+        Write-Host "  kept status line and announcements already in $f"
+        return
+    }
+    # Insert the keys right after the first '{' of the file.
+    $i = $text.IndexOf('{')
+    Write-Utf8 $f ($text.Substring(0, $i + 1) + $add + $text.Substring($i + 1))
+    Write-Host "  added name badge to $f"
+}
+
+# Rewrites a badge written for <old> so it shows <new>; other text is untouched.
+function Move-Badge([string]$Old, [string]$New) {
+    $f = Join-Path (Get-ConfigDir $New) 'settings.json'
+    if (-not (Test-Path -LiteralPath $f)) { return }
+    $text = [IO.File]::ReadAllText($f)
+    $out = $text.Replace("""echo claude-$Old""", """echo claude-$New""")
+    $out = $out.Replace("""Claude Code instance: $Old""", """Claude Code instance: $New""")
+    if ($out -cne $text) { Write-Utf8 $f $out }
 }
 
 # ---- instance details -------------------------------------------------------
@@ -230,7 +280,7 @@ function Format-Size([long]$Bytes) {
 # ---- commands ---------------------------------------------------------------
 
 function Invoke-Create([string[]]$Argv) {
-    $name = $null; $copyFrom = $null; $force = $false
+    $name = $null; $copyFrom = $null; $force = $false; $badge = $true
     for ($i = 0; $i -lt $Argv.Count; $i++) {
         $a = $Argv[$i]
         switch -Regex ($a) {
@@ -243,6 +293,7 @@ function Invoke-Create([string[]]$Argv) {
                 break
             }
             '^(--force|-f|-Force)$' { $force = $true; break }
+            '^(--no-badge|-NoBadge)$' { $badge = $false; break }
             '^(-h|--help)$' { Show-Help; exit 0 }
             '^-' { Stop-WithError "unknown option '$a'" }
             default {
@@ -286,7 +337,9 @@ function Invoke-Create([string[]]$Argv) {
     if ($src) {
         Write-Host "Copying config from $src"
         Copy-Config $src $cfgDir
+        if ($copyFrom -ne 'main') { Move-Badge $copyFrom $name }
     }
+    if ($badge) { Add-Badge $name }
 
     if (-not (Test-OnPath $BinDir)) {
         Write-Host ''
@@ -352,6 +405,7 @@ function Invoke-Run([string[]]$Argv) {
         $rest = @($rest)
     }
     $env:CLAUDE_CONFIG_DIR = Get-ConfigDir $name
+    $env:CLAUDE_INSTANCE = $name
     & claude @rest
     exit $LASTEXITCODE
 }
@@ -415,6 +469,7 @@ function Invoke-Rename([string[]]$Argv) {
     }
     Write-Launchers $new
     Set-Tag $new
+    Move-Badge $old $new
     foreach ($p in @((Get-CmdLauncher $old), (Get-ShLauncher $old))) {
         if (Test-Managed $p) { Remove-Item -LiteralPath $p -Force }
     }
@@ -507,20 +562,20 @@ function Invoke-Env([string[]]$Argv) {
     $cfg = if ($name) { Get-ConfigDir $name } else { $null }
     switch ($shell) {
         { $_ -in 'powershell', 'pwsh', 'ps' } {
-            if ($unset) { Write-Output 'Remove-Item Env:\CLAUDE_CONFIG_DIR -ErrorAction SilentlyContinue' }
+            if ($unset) { Write-Output 'Remove-Item Env:\CLAUDE_CONFIG_DIR, Env:\CLAUDE_INSTANCE -ErrorAction SilentlyContinue' }
             else {
-                Write-Output "`$env:CLAUDE_CONFIG_DIR = '$cfg'"
+                Write-Output "`$env:CLAUDE_CONFIG_DIR = '$cfg'; `$env:CLAUDE_INSTANCE = '$name'"
                 Write-Output "# Run: claude-instances env $name | Invoke-Expression"
             }
         }
         'cmd' {
-            if ($unset) { Write-Output 'set CLAUDE_CONFIG_DIR=' }
-            else { Write-Output "set `"CLAUDE_CONFIG_DIR=$cfg`"" }
+            if ($unset) { Write-Output 'set CLAUDE_CONFIG_DIR=& set CLAUDE_INSTANCE=' }
+            else { Write-Output "set `"CLAUDE_CONFIG_DIR=$cfg`"& set `"CLAUDE_INSTANCE=$name`"" }
         }
         { $_ -in 'sh', 'bash', 'zsh' } {
-            if ($unset) { Write-Output 'unset CLAUDE_CONFIG_DIR' }
+            if ($unset) { Write-Output 'unset CLAUDE_CONFIG_DIR CLAUDE_INSTANCE' }
             else {
-                Write-Output "export CLAUDE_CONFIG_DIR='$($cfg -replace '\\', '/')'"
+                Write-Output "export CLAUDE_CONFIG_DIR='$($cfg -replace '\\', '/')' CLAUDE_INSTANCE='$name'"
                 Write-Output "# Run: eval `"`$(claude-instances env $name)`""
             }
         }

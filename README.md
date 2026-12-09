@@ -62,7 +62,7 @@ Then open a new terminal. Run the installer again any time to update.
 ## Usage
 
 ```
-claude-instances create <name> [--copy-config | --from <name>] [--force]
+claude-instances create <name> [--copy-config | --from <name>] [--force] [--no-badge]
 claude-instances ls [-a] [-q]
 claude-instances run <name> [claude args...]
 claude-instances inspect <name> [--json]
@@ -80,6 +80,7 @@ claude-instances help | version
 | `create <name> --copy-config`  | Also copies `CLAUDE.md`, `settings.json`, `keybindings.json`, `skills/`, `agents/`, `commands/` from your main `~/.claude` |
 | `create <name> --from <other>` | Copies the same items from another instance instead (same as `clone <other> <name>`) |
 | `create <name> --force`        | Rewrites the launcher of an existing instance                        |
+| `create <name> --no-badge`     | Does not add the instance name to Claude Code's screen (see below)   |
 | `ls`                           | Lists instances: name, command, account, last used, config folder    |
 | `ls -a`                        | Also lists config folders kept by `rm` (shown as `(removed)`)        |
 | `ls -q`                        | Names only, for scripts                                              |
@@ -106,6 +107,31 @@ Logins, history and project data are never copied.
 
 On first run, each new instance asks you to log in. Use `/status` inside
 Claude Code (or `claude-instances ls`) to confirm which account an instance is using.
+
+## Seeing which instance you are in
+
+`create` adds two settings to the instance's `settings.json`, so each
+instance shows its name inside Claude Code:
+
+```json
+{
+  "statusLine": { "type": "command", "command": "echo claude-work" },
+  "companyAnnouncements": ["Claude Code instance: work"]
+}
+```
+
+- **Status line**: `claude-work` stays visible at the bottom of the screen.
+- **Startup message**: `Claude Code instance: work` is shown when it starts.
+
+A setting is only added if it is not already there, so a status line of your
+own (for example one copied with `--copy-config`) is kept. `rename` and
+`clone` update the name in these settings. Use `--no-badge` to skip them, or
+edit or delete them in the settings file at any time. Claude Code's banner
+and logo themselves cannot be changed.
+
+Launchers also set `CLAUDE_INSTANCE=<name>`, so your own status line script,
+hooks or shell prompt can show it, for example in a status line script:
+`echo "[$CLAUDE_INSTANCE] $(pwd)"`.
 
 ## Where things are installed
 
