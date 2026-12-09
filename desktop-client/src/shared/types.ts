@@ -1,0 +1,136 @@
+// Types shared by the Electron main process, the preload bridge and the UI.
+
+/** One Claude Code instance, as reported by `claude-instances inspect --json`. */
+export interface Instance {
+  name: string
+  /** `claude-<name>`, or null when the instance was removed and only its config folder is left. */
+  command: string | null
+  config: string
+  launchers: string[]
+  account: string | null
+  org: string | null
+  /** ISO date of the last use, or null if never used. */
+  lastUsed: string | null
+  sizeBytes: number
+  /** True for config folders kept by `rm` (shown by `ls -a` as "(removed)"). */
+  removed: boolean
+}
+
+/** Instance name -> process ids of the Claude Code processes running for it. */
+export type RunningMap = Record<string, number[]>
+
+export type CliSource = 'custom' | 'installed' | 'bundled' | 'none'
+
+export interface SystemInfo {
+  platform: string
+  appVersion: string
+  electronVersion: string
+  home: string
+  binDir: string
+  cli: {
+    found: boolean
+    source: CliSource
+    path: string | null
+    version: string | null
+    error: string | null
+  }
+  claude: {
+    found: boolean
+    version: string | null
+  }
+  hasWindowsTerminal: boolean
+}
+
+/** One execution of the CLI, streamed to the UI's terminal panel. */
+export interface CliRun {
+  id: number
+  args: string[]
+  /** Shown instead of the args when one run covers several commands. */
+  display?: string
+  /** Background calls the app makes on its own (refreshing the list, etc.). */
+  quiet: boolean
+  startedAt: number
+  finishedAt: number | null
+  exitCode: number | null
+  stdout: string
+  stderr: string
+}
+
+export type ThemeSetting = 'system' | 'light' | 'dark'
+export type TerminalSetting = 'auto' | 'wt' | 'console'
+
+export interface AppSettings {
+  theme: ThemeSetting
+  /** Windows only: which terminal opens an instance. */
+  terminal: TerminalSetting
+  /** Folder instances start in; empty means the home folder. */
+  defaultCwd: string
+  /** Path to the claude-instances script; empty means detect automatically. */
+  cliPath: string
+  /** Show the app's own background CLI calls in the terminal panel. */
+  showBackground: boolean
+}
+
+export const DEFAULT_SETTINGS: AppSettings = {
+  theme: 'system',
+  terminal: 'auto',
+  defaultCwd: '',
+  cliPath: '',
+  showBackground: false
+}
+
+export type CreateSource = { kind: 'empty' } | { kind: 'main' } | { kind: 'instance'; name: string }
+
+export interface CreateOptions {
+  name: string
+  source: CreateSource
+  badge: boolean
+}
+
+export interface StartOptions {
+  /** Working folder; empty uses the default from settings. */
+  cwd?: string
+  /** Extra arguments for claude, as typed (e.g. `-c`). */
+  args?: string
+}
+
+export const CONFIG_FILES = ['settings.json', 'CLAUDE.md', 'keybindings.json'] as const
+export type ConfigFile = (typeof CONFIG_FILES)[number]
+
+export interface ConfigFileContent {
+  path: string
+  exists: boolean
+  text: string
+}
+
+export type EnvShell = 'powershell' | 'cmd' | 'sh'
+
+/** The API the preload script exposes to the UI as `window.api`. */
+export interface Api {
+  platform: string
+  getSystemInfo(refresh?: boolean): Promise<SystemInfo>
+  listInstances(): Promise<Instance[]>
+  getRunning(): Promise<RunningMap>
+  create(options: CreateOptions): Promise<CliRun>
+  clone(source: string, name: string): Promise<CliRun>
+  rename(oldName: string, newName: string): Promise<CliRun>
+  remove(names: string[], purge: boolean): Promise<CliRun>
+  restore(name: string): Promise<CliRun>
+  prune(): Promise<CliRun>
+  envCommand(name: string, shell: EnvShell): Promise<string>
+  /** Runs a line typed in the terminal panel, e.g. `ls -a`. */
+  exec(line: string): Promise<CliRun>
+  start(name: string, options?: StartOptions): Promise<void>
+  readConfigFile(name: string, file: ConfigFile): Promise<ConfigFileContent>
+  writeConfigFile(name: string, file: ConfigFile, text: string): Promise<void>
+  openPath(path: string): Promise<void>
+  openConfigFile(name: string, file: ConfigFile): Promise<void>
+  openExternal(url: string): Promise<void>
+  pickFolder(defaultPath?: string): Promise<string | null>
+  pickFile(): Promise<string | null>
+  copyText(text: string): Promise<void>
+  getSettings(): Promise<AppSettings>
+  setSettings(patch: Partial<AppSettings>): Promise<AppSettings>
+  setTitleBarColors(color: string, symbolColor: string): void
+  onCliRun(listener: (run: CliRun) => void): () => void
+}

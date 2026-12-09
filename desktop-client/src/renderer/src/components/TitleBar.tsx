@@ -1,0 +1,107 @@
+import HelpOutlineRounded from '@mui/icons-material/HelpOutlineRounded'
+import SearchRounded from '@mui/icons-material/SearchRounded'
+import SettingsOutlined from '@mui/icons-material/SettingsOutlined'
+import TerminalRounded from '@mui/icons-material/TerminalRounded'
+import { Box, IconButton, InputAdornment, InputBase, Stack, Tooltip, Typography } from '@mui/material'
+import { alpha } from '@mui/material/styles'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { api, isMac, REPO_URL } from '../api'
+import { useStore } from '../store'
+import { Logo } from './common'
+
+export const HEADER_HEIGHT = 48
+
+export function TitleBar(): ReactNode {
+  const { query, setQuery, navigate, view, consoleOpen, setConsoleOpen } = useStore()
+  const searchRef = useRef<HTMLInputElement>(null)
+
+  // Ctrl/Cmd+K focuses search, as in Docker Desktop.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        searchRef.current?.focus()
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key === '`') {
+        e.preventDefault()
+        setConsoleOpen(!consoleOpen)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [consoleOpen, setConsoleOpen])
+
+  return (
+    <Box
+      className="drag"
+      sx={{
+        height: HEADER_HEIGHT,
+        flexShrink: 0,
+        display: 'flex',
+        alignItems: 'center',
+        bgcolor: 'shell.header',
+        borderBottom: 1,
+        borderColor: 'divider',
+        pl: isMac ? '84px' : 2,
+        // Leaves room for the window controls drawn by the system.
+        pr: isMac ? 1.5 : '148px'
+      }}
+    >
+      <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', width: 220, flexShrink: 0 }}>
+        <Logo />
+        <Typography sx={{ fontWeight: 700, fontSize: 14, letterSpacing: 0.1 }}>Claude Instances</Typography>
+      </Stack>
+
+      <Box sx={{ flex: 1, display: 'flex', justifyContent: 'center', px: 2 }}>
+        <InputBase
+          className="no-drag"
+          inputRef={searchRef}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
+          placeholder="Search instances, accounts, folders"
+          startAdornment={
+            <InputAdornment position="start">
+              <SearchRounded fontSize="small" sx={{ color: 'text.secondary' }} />
+            </InputAdornment>
+          }
+          endAdornment={
+            <Typography variant="caption" sx={{ color: 'text.disabled', border: 1, borderColor: 'divider', borderRadius: 0.75, px: 0.75, lineHeight: '18px' }}>
+              {isMac ? '⌘K' : 'Ctrl+K'}
+            </Typography>
+          }
+          sx={{
+            width: '100%',
+            maxWidth: 520,
+            height: 32,
+            px: 1.25,
+            fontSize: 13,
+            borderRadius: 1.5,
+            bgcolor: (t) => alpha(t.palette.text.primary, t.palette.mode === 'dark' ? 0.06 : 0.04),
+            border: 1,
+            borderColor: 'divider',
+            '&.Mui-focused': { borderColor: 'primary.main' }
+          }}
+        />
+      </Box>
+
+      <Stack direction="row" spacing={0.5} className="no-drag" sx={{ alignItems: 'center' }}>
+        <Tooltip title={`Terminal (${isMac ? '⌘' : 'Ctrl+'}\`)`}>
+          <IconButton size="small" onClick={() => setConsoleOpen(!consoleOpen)} color={consoleOpen ? 'primary' : 'default'}>
+            <TerminalRounded fontSize="small" />
+          </IconButton>
+        </Tooltip>
+        <Tooltip title="Documentation">
+          <IconButton size="small" onClick={() => void api.openExternal(`${REPO_URL}#readme`)}>
+            <HelpOutlineRounded fontSize="small" />
+          </IconButton>
+        </Tooltip>
+        <Tooltip title="Settings">
+          <IconButton size="small" onClick={() => navigate({ page: 'settings' })} color={view.page === 'settings' ? 'primary' : 'default'}>
+            <SettingsOutlined fontSize="small" />
+          </IconButton>
+        </Tooltip>
+      </Stack>
+    </Box>
+  )
+}

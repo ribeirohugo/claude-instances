@@ -1,0 +1,36 @@
+import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
+import type { Api, CliRun } from '../shared/types'
+
+const api: Api = {
+  platform: process.platform,
+  getSystemInfo: (refresh = false) => ipcRenderer.invoke('system:info', refresh),
+  listInstances: () => ipcRenderer.invoke('instances:list'),
+  getRunning: () => ipcRenderer.invoke('instances:running'),
+  create: (options) => ipcRenderer.invoke('instances:create', options),
+  clone: (source, name) => ipcRenderer.invoke('instances:clone', source, name),
+  rename: (oldName, newName) => ipcRenderer.invoke('instances:rename', oldName, newName),
+  remove: (names, purge) => ipcRenderer.invoke('instances:remove', names, purge),
+  restore: (name) => ipcRenderer.invoke('instances:restore', name),
+  prune: () => ipcRenderer.invoke('instances:prune'),
+  envCommand: (name, shell) => ipcRenderer.invoke('instances:env', name, shell),
+  exec: (line) => ipcRenderer.invoke('cli:exec', line),
+  start: (name, options) => ipcRenderer.invoke('instances:start', name, options),
+  readConfigFile: (name, file) => ipcRenderer.invoke('config:read', name, file),
+  writeConfigFile: (name, file, text) => ipcRenderer.invoke('config:write', name, file, text),
+  openPath: (path) => ipcRenderer.invoke('shell:openPath', path),
+  openConfigFile: (name, file) => ipcRenderer.invoke('shell:openConfigFile', name, file),
+  openExternal: (url) => ipcRenderer.invoke('shell:openExternal', url),
+  pickFolder: (defaultPath) => ipcRenderer.invoke('dialog:pickFolder', defaultPath),
+  pickFile: () => ipcRenderer.invoke('dialog:pickFile'),
+  copyText: (text) => ipcRenderer.invoke('clipboard:write', text),
+  getSettings: () => ipcRenderer.invoke('settings:get'),
+  setSettings: (patch) => ipcRenderer.invoke('settings:set', patch),
+  setTitleBarColors: (color, symbolColor) => ipcRenderer.send('window:titleBarColors', color, symbolColor),
+  onCliRun: (listener) => {
+    const handler = (_e: IpcRendererEvent, run: CliRun): void => listener(run)
+    ipcRenderer.on('cli:run', handler)
+    return () => ipcRenderer.removeListener('cli:run', handler)
+  }
+}
+
+contextBridge.exposeInMainWorld('api', api)

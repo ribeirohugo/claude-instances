@@ -1,0 +1,373 @@
+import AddRounded from '@mui/icons-material/AddRounded'
+import DeleteOutlineRounded from '@mui/icons-material/DeleteOutlineRounded'
+import FolderOpenOutlined from '@mui/icons-material/FolderOpenOutlined'
+import LayersOutlined from '@mui/icons-material/LayersOutlined'
+import PlayArrowRounded from '@mui/icons-material/PlayArrowRounded'
+import RefreshRounded from '@mui/icons-material/RefreshRounded'
+import SearchOffRounded from '@mui/icons-material/SearchOffRounded'
+import {
+  Alert,
+  Box,
+  Button,
+  Checkbox,
+  FormControlLabel,
+  IconButton,
+  Link,
+  Paper,
+  Skeleton,
+  Stack,
+  Switch,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  TableSortLabel,
+  Tooltip,
+  Typography
+} from '@mui/material'
+import { alpha } from '@mui/material/styles'
+import { useMemo, useState, type ReactNode } from 'react'
+import type { Instance } from '../../../shared/types'
+import { api, isWindows, REPO_URL } from '../api'
+import { absoluteTime, formatSize, relativeTime, tildePath } from '../format'
+import { useStore } from '../store'
+import { cleanError, CommandBox, EmptyState, InstanceAvatar, Mono, PageHeader, StatusLabel } from './common'
+import { InstanceMenu } from './InstanceMenu'
+
+type SortKey = 'name' | 'status' | 'account' | 'lastUsed' | 'size'
+
+export function matches(i: Instance, q: string): boolean {
+  if (!q) return true
+  const s = q.toLowerCase()
+  return [i.name, i.command, i.account, i.org, i.config].some((v) => v?.toLowerCase().includes(s))
+}
+
+function StatCard({ label, value, hint }: { label: string; value: ReactNode; hint?: string }): ReactNode {
+  return (
+    <Paper sx={{ flex: 1, p: 2, border: 1, borderColor: 'divider', minWidth: 0 }}>
+      <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
+        {label}
+      </Typography>
+      <Typography sx={{ fontSize: 24, fontWeight: 700, lineHeight: 1.3, mt: 0.25 }}>{value}</Typography>
+      {hint && (
+        <Typography variant="caption" sx={{ color: 'text.disabled' }} noWrap component="div">
+          {hint}
+        </Typography>
+      )}
+    </Paper>
+  )
+}
+
+export function CliMissing(): ReactNode {
+  const { system, navigate } = useStore()
+  if (!system || (system.cli.found && system.cli.version)) return null
+  return (
+    <Alert
+      severity="error"
+      sx={{ mb: 2 }}
+      action={
+        <Button color="inherit" size="small" onClick={() => navigate({ page: 'settings' })}>
+          Settings
+        </Button>
+      }
+    >
+      <Typography variant="body2" sx={{ fontWeight: 600 }}>
+        {system.cli.error ?? 'claude-instances was not found'}
+      </Typography>
+      <Typography variant="body2" sx={{ mb: 1 }}>
+        Install the command line tool, then reopen the app (or set its path in Settings):
+      </Typography>
+      <CommandBox
+        prompt={isWindows ? 'PS>' : '$'}
+        command={
+          isWindows
+            ? 'irm https://raw.githubusercontent.com/ribeirohugo/claude-instances/main/install.ps1 | iex'
+            : 'curl -fsSL https://raw.githubusercontent.com/ribeirohugo/claude-instances/main/install.sh | sh'
+        }
+      />
+    </Alert>
+  )
+}
+
+export function InstancesPage(): ReactNode {
+  const { instances, active, running, query, setQuery, refresh, refreshing, loadError, openDialog, navigate, start, notify, system } = useStore()
+  const [selected, setSelected] = useState<string[]>([])
+  const [onlyRunning, setOnlyRunning] = useState(false)
+  const [sort, setSort] = useState<{ key: SortKey; dir: 'asc' | 'desc' }>({ key: 'name', dir: 'asc' })
+
+  const isRunning = (n: string): boolean => (running[n]?.length ?? 0) > 0
+
+  const rows = useMemo(() => {
+    const list = active.filter((i) => matches(i, query) && (!onlyRunning || (running[i.name]?.length ?? 0) > 0))
+    const val = (i: Instance): string | number => {
+      switch (sort.key) {
+        case 'status':
+          return running[i.name]?.length ?? 0
+        case 'account':
+          return i.account ?? '~'
+        case 'lastUsed':
+          return i.lastUsed ? new Date(i.lastUsed).getTime() : 0
+        case 'size':
+          return i.sizeBytes
+        default:
+          return i.name
+      }
+    }
+    return list.sort((a, b) => {
+      const va = val(a)
+      const vb = val(b)
+      const c = typeof va === 'number' && typeof vb === 'number' ? va - vb : String(va).localeCompare(String(vb))
+      return sort.dir === 'asc' ? c : -c
+    })
+  }, [active, query, onlyRunning, running, sort])
+
+  const visibleSelected = selected.filter((n) => rows.some((r) => r.name === n))
+  const allChecked = rows.length > 0 && visibleSelected.length === rows.length
+  const runningCount = active.filter((i) => isRunning(i.name)).length
+  const loggedIn = active.filter((i) => i.account).length
+  const totalSize = active.reduce((n, i) => n + i.sizeBytes, 0)
+  const loading = instances === null
+
+  const toggle = (name: string): void =>
+    setSelected((s) => (s.includes(name) ? s.filter((n) => n !== name) : [...s, name]))
+
+  const sortHeader = (key: SortKey, label: string): ReactNode => (
+    <TableSortLabel
+      active={sort.key === key}
+      direction={sort.key === key ? sort.dir : 'asc'}
+      onClick={() => setSort((s) => ({ key, dir: s.key === key && s.dir === 'asc' ? 'desc' : 'asc' }))}
+    >
+      {label}
+    </TableSortLabel>
+  )
+
+  return (
+    <Box sx={{ p: 3, maxWidth: 1400 }}>
+      <PageHeader
+        title="Instances"
+        subtitle={
+          <>
+            Independent Claude Code instances, each with its own login, settings, MCP servers and history.{' '}
+            <Link component="button" variant="body2" onClick={() => void api.openExternal(`${REPO_URL}#readme`)} sx={{ verticalAlign: 'baseline' }}>
+              Learn more
+            </Link>
+          </>
+        }
+      />
+
+      <CliMissing />
+      {loadError && (
+        <Alert severity="error" sx={{ mb: 2 }} action={<Button color="inherit" size="small" onClick={() => void refresh()}>Retry</Button>}>
+          Could not list instances: {loadError}
+        </Alert>
+      )}
+
+      <Stack direction="row" spacing={2} sx={{ mb: 2.5 }}>
+        <StatCard label="Instances" value={loading ? <Skeleton width={40} /> : active.length} hint={`Launchers in ${tildePath(system?.binDir ?? '', system?.home)}`} />
+        <StatCard label="Running" value={loading ? <Skeleton width={40} /> : runningCount} hint="Detected Claude Code processes" />
+        <StatCard label="Logged in" value={loading ? <Skeleton width={40} /> : `${loggedIn} / ${active.length}`} hint="Instances with an account" />
+        <StatCard label="Disk usage" value={loading ? <Skeleton width={80} /> : formatSize(totalSize)} hint="Total of all config folders" />
+      </Stack>
+
+      <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 1.5 }}>
+        <FormControlLabel
+          control={<Switch size="small" checked={onlyRunning} onChange={(e) => setOnlyRunning(e.target.checked)} />}
+          label={<Typography variant="body2">Only show running</Typography>}
+          sx={{ ml: 0 }}
+        />
+        {query && (
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+            Filtered by “{query}” ·{' '}
+            <Link component="button" variant="body2" onClick={() => setQuery('')}>
+              clear
+            </Link>
+          </Typography>
+        )}
+        <Box sx={{ flex: 1 }} />
+        {visibleSelected.length > 0 && (
+          <Button
+            color="error"
+            variant="outlined"
+            startIcon={<DeleteOutlineRounded />}
+            onClick={() => openDialog({ kind: 'delete', names: visibleSelected })}
+          >
+            Delete {visibleSelected.length} selected
+          </Button>
+        )}
+        <Tooltip title="Refresh">
+          <span>
+            <IconButton onClick={() => void refresh()} disabled={refreshing}>
+              <RefreshRounded fontSize="small" sx={refreshing ? { animation: 'spin 1s linear infinite', '@keyframes spin': { to: { transform: 'rotate(360deg)' } } } : undefined} />
+            </IconButton>
+          </span>
+        </Tooltip>
+        <Button variant="contained" startIcon={<AddRounded />} onClick={() => openDialog({ kind: 'create' })}>
+          Create instance
+        </Button>
+      </Stack>
+
+      <Paper sx={{ border: 1, borderColor: 'divider', overflow: 'hidden' }}>
+        {!loading && active.length === 0 ? (
+          <EmptyState
+            icon={<LayersOutlined />}
+            title="No instances yet"
+            action={
+              <Button variant="contained" startIcon={<AddRounded />} onClick={() => openDialog({ kind: 'create' })}>
+                Create your first instance
+              </Button>
+            }
+          >
+            An instance is a separate Claude Code with its own command, e.g. <Mono>claude-work</Mono> and <Mono>claude-personal</Mono>,
+            so you can use two accounts side by side. Your original <Mono>claude</Mono> stays untouched.
+          </EmptyState>
+        ) : !loading && rows.length === 0 ? (
+          <EmptyState icon={<SearchOffRounded />} title="No matching instances">
+            Nothing matches your search{onlyRunning ? ' among running instances' : ''}.
+          </EmptyState>
+        ) : (
+          <TableContainer>
+            <Table size="small">
+              <TableHead>
+                <TableRow>
+                  <TableCell padding="checkbox">
+                    <Checkbox
+                      size="small"
+                      checked={allChecked}
+                      indeterminate={visibleSelected.length > 0 && !allChecked}
+                      onChange={() => setSelected(allChecked ? [] : rows.map((r) => r.name))}
+                      disabled={loading}
+                    />
+                  </TableCell>
+                  <TableCell>{sortHeader('name', 'Name')}</TableCell>
+                  <TableCell>{sortHeader('status', 'Status')}</TableCell>
+                  <TableCell>{sortHeader('account', 'Account')}</TableCell>
+                  <TableCell>{sortHeader('lastUsed', 'Last used')}</TableCell>
+                  <TableCell align="right">{sortHeader('size', 'Size')}</TableCell>
+                  <TableCell align="right">Actions</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {loading
+                  ? [0, 1, 2].map((k) => (
+                      <TableRow key={k}>
+                        <TableCell padding="checkbox" />
+                        <TableCell>
+                          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+                            <Skeleton variant="rounded" width={32} height={32} />
+                            <Box>
+                              <Skeleton width={90} />
+                              <Skeleton width={120} height={14} />
+                            </Box>
+                          </Stack>
+                        </TableCell>
+                        {[60, 160, 90, 50, 100].map((w, j) => (
+                          <TableCell key={j}>
+                            <Skeleton width={w} />
+                          </TableCell>
+                        ))}
+                      </TableRow>
+                    ))
+                  : rows.map((i) => {
+                      const pids = running[i.name]
+                      return (
+                        <TableRow
+                          key={i.name}
+                          hover
+                          selected={selected.includes(i.name)}
+                          onClick={() => navigate({ page: 'instance', name: i.name })}
+                          sx={{
+                            cursor: 'pointer',
+                            '& .row-actions': { opacity: 0.55 },
+                            '&:hover .row-actions': { opacity: 1 },
+                            '&.Mui-selected': { bgcolor: (t) => alpha(t.palette.primary.main, 0.08) }
+                          }}
+                        >
+                          <TableCell padding="checkbox" onClick={(e) => e.stopPropagation()}>
+                            <Checkbox size="small" checked={selected.includes(i.name)} onChange={() => toggle(i.name)} />
+                          </TableCell>
+                          <TableCell>
+                            <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+                              <InstanceAvatar name={i.name} />
+                              <Box sx={{ minWidth: 0 }}>
+                                <Typography variant="body2" sx={{ fontWeight: 600, color: 'primary.main' }}>
+                                  {i.name}
+                                </Typography>
+                                <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                                  <Mono>{i.command}</Mono>
+                                </Typography>
+                              </Box>
+                            </Stack>
+                          </TableCell>
+                          <TableCell>
+                            <StatusLabel pids={pids} />
+                          </TableCell>
+                          <TableCell sx={{ maxWidth: 280 }}>
+                            {i.account ? (
+                              <>
+                                <Typography variant="body2" noWrap>
+                                  {i.account}
+                                </Typography>
+                                {i.org && (
+                                  <Typography variant="caption" sx={{ color: 'text.secondary' }} noWrap component="div">
+                                    {i.org}
+                                  </Typography>
+                                )}
+                              </>
+                            ) : (
+                              <Typography variant="body2" sx={{ color: 'text.disabled', fontStyle: 'italic' }}>
+                                Not logged in
+                              </Typography>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            <Tooltip title={absoluteTime(i.lastUsed)}>
+                              <Typography variant="body2" sx={{ color: i.lastUsed ? 'text.primary' : 'text.disabled', whiteSpace: 'nowrap' }}>
+                                {relativeTime(i.lastUsed)}
+                              </Typography>
+                            </Tooltip>
+                          </TableCell>
+                          <TableCell align="right">
+                            <Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}>
+                              {formatSize(i.sizeBytes)}
+                            </Typography>
+                          </TableCell>
+                          <TableCell align="right" onClick={(e) => e.stopPropagation()} sx={{ whiteSpace: 'nowrap' }}>
+                            <Stack direction="row" spacing={0.25} className="row-actions" sx={{ justifyContent: 'flex-end', transition: 'opacity .15s' }}>
+                              <Tooltip title="Open in terminal">
+                                <IconButton size="small" color="primary" onClick={() => void start(i.name)} aria-label={`Open ${i.name} in terminal`}>
+                                  <PlayArrowRounded fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                              <Tooltip title="Open config folder">
+                                <IconButton size="small" onClick={() => void api.openPath(i.config).catch((e) => notify(cleanError(e), 'error'))}>
+                                  <FolderOpenOutlined fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                              <Tooltip title="Delete">
+                                <IconButton size="small" onClick={() => openDialog({ kind: 'delete', names: [i.name] })}>
+                                  <DeleteOutlineRounded fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                              <InstanceMenu instance={i} running={(pids?.length ?? 0) > 0} />
+                            </Stack>
+                          </TableCell>
+                        </TableRow>
+                      )
+                    })}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        )}
+      </Paper>
+
+      {!loading && active.length > 0 && (
+        <Typography variant="caption" sx={{ display: 'block', color: 'text.disabled', mt: 1.5 }}>
+          Showing {rows.length} of {active.length} instance{active.length === 1 ? '' : 's'}. Running status is detected from
+          Claude Code processes started with an instance's command.
+        </Typography>
+      )}
+    </Box>
+  )
+}

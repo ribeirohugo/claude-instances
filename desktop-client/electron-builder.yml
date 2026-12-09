@@ -1,0 +1,31 @@
+appId: io.github.ribeirohugo.claude-instances-desktop
+productName: Claude Instances
+directories:
+  buildResources: build
+  output: dist
+files:
+  - out/**/*
+  - package.json
+# The claude-instances CLI scripts ship with the app, as a fallback for when
+# the CLI is not installed.
+extraResources:
+  - from: ../src
+    to: cli
+    filter:
+      - claude-instances.ps1
+      - claude-instances.sh
+asar: true
+win:
+  target:
+    - nsis
+    - portable
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+mac:
+  category: public.app-category.developer-tools
+  target: dmg
+linux:
+  category: Development
+  target: AppImage

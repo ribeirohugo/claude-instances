@@ -1,0 +1,95 @@
+import { Alert, Box, CssBaseline, Snackbar, useMediaQuery } from '@mui/material'
+import { ThemeProvider } from '@mui/material/styles'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { api } from './api'
+import { ConsolePanel } from './components/ConsolePanel'
+import { Dialogs } from './components/Dialogs'
+import { InstancePage } from './components/InstancePage'
+import { InstancesPage } from './components/InstancesPage'
+import { RemovedPage } from './components/RemovedPage'
+import { SettingsPage } from './components/SettingsPage'
+import { Sidebar } from './components/Sidebar'
+import { StatusBar } from './components/StatusBar'
+import { TitleBar } from './components/TitleBar'
+import { StoreProvider, useStore } from './store'
+import { makeTheme } from './theme'
+
+function Page(): ReactNode {
+  const { view } = useStore()
+  switch (view.page) {
+    case 'instance':
+      return <InstancePage key={view.name} name={view.name} />
+    case 'removed':
+      return <RemovedPage />
+    case 'settings':
+      return <SettingsPage />
+    default:
+      return <InstancesPage />
+  }
+}
+
+function Notifications(): ReactNode {
+  const { notice, dismissNotice } = useStore()
+  const [open, setOpen] = useState(false)
+  useEffect(() => setOpen(notice !== null), [notice])
+  return (
+    <Snackbar
+      key={notice?.id}
+      open={open}
+      autoHideDuration={notice?.severity === 'error' ? 9000 : 4000}
+      onClose={(_e, reason) => reason !== 'clickaway' && setOpen(false)}
+      slotProps={{ transition: { onExited: dismissNotice } }}
+      anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+      sx={{ bottom: { xs: 44 } }}
+    >
+      <Alert severity={notice?.severity ?? 'info'} variant="filled" onClose={() => setOpen(false)} sx={{ maxWidth: 560 }}>
+        {notice?.message}
+      </Alert>
+    </Snackbar>
+  )
+}
+
+function Shell(): ReactNode {
+  const { consoleOpen } = useStore()
+  return (
+    <Box sx={{ height: '100vh', display: 'flex', flexDirection: 'column', bgcolor: 'background.default' }}>
+      <TitleBar />
+      <Box sx={{ flex: 1, minHeight: 0, display: 'flex' }}>
+        <Sidebar />
+        <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+          <Box component="main" sx={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
+            <Page />
+          </Box>
+          {consoleOpen && <ConsolePanel />}
+        </Box>
+      </Box>
+      <StatusBar />
+      <Dialogs />
+      <Notifications />
+    </Box>
+  )
+}
+
+function Themed(): ReactNode {
+  const { settings } = useStore()
+  const prefersDark = useMediaQuery('(prefers-color-scheme: dark)')
+  const mode = settings.theme === 'system' ? (prefersDark ? 'dark' : 'light') : settings.theme
+  const theme = useMemo(() => makeTheme(mode), [mode])
+  useEffect(() => {
+    api.setTitleBarColors(theme.palette.shell.header, theme.palette.text.primary)
+  }, [theme])
+  return (
+    <ThemeProvider theme={theme}>
+      <CssBaseline />
+      <Shell />
+    </ThemeProvider>
+  )
+}
+
+export default function App(): ReactNode {
+  return (
+    <StoreProvider>
+      <Themed />
+    </StoreProvider>
+  )
+}

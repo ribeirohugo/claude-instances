@@ -150,6 +150,20 @@ Launchers created by this tool contain the marker `claude-instance-managed`;
 get a `.claude-instance` file, and `prune` only deletes folders that have it, so
 folders other tools create under `~/.claude-*` are never touched.
 
+## Desktop app
+
+[`desktop-client/`](desktop-client/README.md) has a desktop app (Electron +
+React + Material UI) to manage instances visually, Docker Desktop style: list,
+create, clone, rename and delete instances, open them in a terminal, see which
+are running, and edit their `settings.json` and `CLAUDE.md`. It runs
+`claude-instances` for every change.
+
+```sh
+cd desktop-client
+npm install
+npm run dev
+```
+
 ## Uninstall
 
 ```powershell
