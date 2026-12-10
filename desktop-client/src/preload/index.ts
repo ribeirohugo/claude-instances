@@ -6,6 +6,8 @@ const api: Api = {
   getSystemInfo: (refresh = false) => ipcRenderer.invoke('system:info', refresh),
   listInstances: () => ipcRenderer.invoke('instances:list'),
   getRunning: () => ipcRenderer.invoke('instances:running'),
+  checkLogin: (names) => ipcRenderer.invoke('account:login', names),
+  checkUsage: (name) => ipcRenderer.invoke('account:usage', name),
   create: (options) => ipcRenderer.invoke('instances:create', options),
   clone: (source, name) => ipcRenderer.invoke('instances:clone', source, name),
   rename: (oldName, newName) => ipcRenderer.invoke('instances:rename', oldName, newName),

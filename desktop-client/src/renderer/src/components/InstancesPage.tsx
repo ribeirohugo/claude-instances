@@ -29,14 +29,14 @@ import {
 } from '@mui/material'
 import { alpha } from '@mui/material/styles'
 import { useMemo, useState, type ReactNode } from 'react'
-import type { Instance } from '../../../shared/types'
+import type { Instance, LoginStatus } from '../../../shared/types'
 import { api, isWindows, REPO_URL } from '../api'
-import { absoluteTime, formatSize, relativeTime, tildePath } from '../format'
+import { absoluteTime, formatSize, planLabel, relativeTime, tildePath } from '../format'
 import { useStore } from '../store'
-import { cleanError, CommandBox, EmptyState, InstanceAvatar, Mono, PageHeader, StatusLabel } from './common'
+import { cleanError, CommandBox, EmptyState, InstanceAvatar, LoginLabel, Mono, PageHeader, StatusLabel, UsageMini } from './common'
 import { InstanceMenu } from './InstanceMenu'
 
-type SortKey = 'name' | 'status' | 'account' | 'lastUsed' | 'size'
+type SortKey = 'name' | 'status' | 'account' | 'usage' | 'lastUsed' | 'size'
 
 export function matches(i: Instance, q: string): boolean {
   if (!q) return true
@@ -57,6 +57,38 @@ function StatCard({ label, value, hint }: { label: string; value: ReactNode; hin
         </Typography>
       )}
     </Paper>
+  )
+}
+
+/** Account, plan and organization; or what is wrong with the login. */
+function AccountCell({ instance, login }: { instance: Instance; login: LoginStatus | undefined }): ReactNode {
+  const email = login?.email ?? instance.account
+  const loggedOut = login ? login.state === 'logged-out' : !instance.account
+  if (loggedOut || !email) {
+    return login && login.state !== 'logged-out' ? (
+      <LoginLabel status={login} />
+    ) : (
+      <Typography variant="body2" sx={{ color: 'text.disabled', fontStyle: 'italic' }}>
+        Not logged in
+      </Typography>
+    )
+  }
+  const details = [planLabel(login?.plan ?? null), login?.org ?? instance.org].filter(Boolean).join(' · ')
+  return (
+    <>
+      <Typography variant="body2" noWrap>
+        {email}
+      </Typography>
+      {login && login.state !== 'logged-in' ? (
+        <LoginLabel status={login} variant="caption" />
+      ) : (
+        details && (
+          <Typography variant="caption" sx={{ color: 'text.secondary' }} noWrap component="div">
+            {details}
+          </Typography>
+        )
+      )}
+    </>
   )
 }
 
@@ -92,7 +124,8 @@ export function CliMissing(): ReactNode {
 }
 
 export function InstancesPage(): ReactNode {
-  const { instances, active, running, query, setQuery, refresh, refreshing, loadError, openDialog, navigate, start, notify, system } = useStore()
+  const { instances, active, running, login, usage, query, setQuery, refresh, refreshing, loadError, openDialog, navigate, start, notify, system } =
+    useStore()
   const [selected, setSelected] = useState<string[]>([])
   const [onlyRunning, setOnlyRunning] = useState(false)
   const [sort, setSort] = useState<{ key: SortKey; dir: 'asc' | 'desc' }>({ key: 'name', dir: 'asc' })
@@ -106,7 +139,9 @@ export function InstancesPage(): ReactNode {
         case 'status':
           return running[i.name]?.length ?? 0
         case 'account':
-          return i.account ?? '~'
+          return login[i.name]?.email ?? i.account ?? '~'
+        case 'usage':
+          return usage[i.name]?.limits[0]?.percent ?? -1
         case 'lastUsed':
           return i.lastUsed ? new Date(i.lastUsed).getTime() : 0
         case 'size':
@@ -121,12 +156,12 @@ export function InstancesPage(): ReactNode {
       const c = typeof va === 'number' && typeof vb === 'number' ? va - vb : String(va).localeCompare(String(vb))
       return sort.dir === 'asc' ? c : -c
     })
-  }, [active, query, onlyRunning, running, sort])
+  }, [active, query, onlyRunning, running, sort, login, usage])
 
   const visibleSelected = selected.filter((n) => rows.some((r) => r.name === n))
   const allChecked = rows.length > 0 && visibleSelected.length === rows.length
   const runningCount = active.filter((i) => isRunning(i.name)).length
-  const loggedIn = active.filter((i) => i.account).length
+  const loggedIn = active.filter((i) => (login[i.name] ? login[i.name].state === 'logged-in' : !!i.account)).length
   const totalSize = active.reduce((n, i) => n + i.sizeBytes, 0)
   const loading = instances === null
 
@@ -167,7 +202,7 @@ export function InstancesPage(): ReactNode {
       <Stack direction="row" spacing={2} sx={{ mb: 2.5 }}>
         <StatCard label="Instances" value={loading ? <Skeleton width={40} /> : active.length} hint={`Launchers in ${tildePath(system?.binDir ?? '', system?.home)}`} />
         <StatCard label="Running" value={loading ? <Skeleton width={40} /> : runningCount} hint="Detected Claude Code processes" />
-        <StatCard label="Logged in" value={loading ? <Skeleton width={40} /> : `${loggedIn} / ${active.length}`} hint="Instances with an account" />
+        <StatCard label="Logged in" value={loading ? <Skeleton width={40} /> : `${loggedIn} / ${active.length}`} hint="Checked with claude auth status" />
         <StatCard label="Disk usage" value={loading ? <Skeleton width={80} /> : formatSize(totalSize)} hint="Total of all config folders" />
       </Stack>
 
@@ -243,6 +278,11 @@ export function InstancesPage(): ReactNode {
                   <TableCell>{sortHeader('name', 'Name')}</TableCell>
                   <TableCell>{sortHeader('status', 'Status')}</TableCell>
                   <TableCell>{sortHeader('account', 'Account')}</TableCell>
+                  <TableCell>
+                    <Tooltip title="Plan usage, as /usage shows it. Checking it does not use tokens.">
+                      <span>{sortHeader('usage', 'Usage')}</span>
+                    </Tooltip>
+                  </TableCell>
                   <TableCell>{sortHeader('lastUsed', 'Last used')}</TableCell>
                   <TableCell align="right">{sortHeader('size', 'Size')}</TableCell>
                   <TableCell align="right">Actions</TableCell>
@@ -262,7 +302,7 @@ export function InstancesPage(): ReactNode {
                             </Box>
                           </Stack>
                         </TableCell>
-                        {[60, 160, 90, 50, 100].map((w, j) => (
+                        {[60, 160, 120, 90, 50, 100].map((w, j) => (
                           <TableCell key={j}>
                             <Skeleton width={w} />
                           </TableCell>
@@ -304,22 +344,10 @@ export function InstancesPage(): ReactNode {
                             <StatusLabel pids={pids} />
                           </TableCell>
                           <TableCell sx={{ maxWidth: 280 }}>
-                            {i.account ? (
-                              <>
-                                <Typography variant="body2" noWrap>
-                                  {i.account}
-                                </Typography>
-                                {i.org && (
-                                  <Typography variant="caption" sx={{ color: 'text.secondary' }} noWrap component="div">
-                                    {i.org}
-                                  </Typography>
-                                )}
-                              </>
-                            ) : (
-                              <Typography variant="body2" sx={{ color: 'text.disabled', fontStyle: 'italic' }}>
-                                Not logged in
-                              </Typography>
-                            )}
+                            <AccountCell instance={i} login={login[i.name]} />
+                          </TableCell>
+                          <TableCell sx={{ width: 190 }}>
+                            <UsageMini login={login[i.name]} usage={usage[i.name]} />
                           </TableCell>
                           <TableCell>
                             <Tooltip title={absoluteTime(i.lastUsed)}>

@@ -160,8 +160,9 @@ folders something else puts in `~/.claude-instances` are never touched.
 [`desktop-client/`](desktop-client/README.md) has a desktop app (Electron +
 React + Material UI) to manage instances visually, Docker Desktop style: list,
 create, clone, rename and delete instances, open them in a terminal, see which
-are running, and edit their `settings.json` and `CLAUDE.md`. It runs
-`claude-instances` for every change.
+are running and which are logged in, see each one's plan usage (the session and
+weekly limits `/usage` shows), and edit their `settings.json` and `CLAUDE.md`.
+It runs `claude-instances` for every change.
 
 ```sh
 cd desktop-client

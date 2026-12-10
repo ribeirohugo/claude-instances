@@ -2,6 +2,7 @@ import ArrowBackRounded from '@mui/icons-material/ArrowBackRounded'
 import DeleteOutlineRounded from '@mui/icons-material/DeleteOutlineRounded'
 import FolderOpenOutlined from '@mui/icons-material/FolderOpenOutlined'
 import PlayArrowRounded from '@mui/icons-material/PlayArrowRounded'
+import RefreshRounded from '@mui/icons-material/RefreshRounded'
 import RestoreFromTrashRounded from '@mui/icons-material/RestoreFromTrashRounded'
 import TravelExploreRounded from '@mui/icons-material/TravelExploreRounded'
 import {
@@ -10,6 +11,7 @@ import {
   Breadcrumbs,
   Button,
   Chip,
+  CircularProgress,
   IconButton,
   Link,
   Paper,
@@ -23,10 +25,10 @@ import {
 import { useEffect, useState, type ReactNode } from 'react'
 import type { EnvShell, Instance } from '../../../shared/types'
 import { api, isWindows } from '../api'
-import { absoluteTime, formatSize, relativeTime } from '../format'
+import { absoluteTime, formatSize, planLabel, relativeTime } from '../format'
 import { useStore, type InstanceTab } from '../store'
 import { MONO } from '../theme'
-import { cleanError, CommandBox, CopyButton, EmptyState, InstanceAvatar, Mono, StatusLabel } from './common'
+import { cleanError, CommandBox, CopyButton, EmptyState, InstanceAvatar, LoginLabel, Mono, StatusLabel, UsageMeter } from './common'
 import { ConfigEditor } from './ConfigEditor'
 import { InstanceMenu } from './InstanceMenu'
 
@@ -56,9 +58,82 @@ function Section({ title, children, action }: { title: string; children: ReactNo
   )
 }
 
+const muted = { color: 'text.disabled', fontSize: 'inherit' } as const
+
+function UsageSection({ name }: { name: string }): ReactNode {
+  const { login, usage, rechecking, recheck } = useStore()
+  const status = login[name]
+  const u = usage[name]
+  const busy = !!rechecking[name]
+  const loading = (
+    <Stack spacing={2}>
+      <Skeleton variant="rounded" height={44} />
+      <Skeleton variant="rounded" height={44} />
+    </Stack>
+  )
+  let body: ReactNode
+  if (!status || (status.state === 'logged-in' && !u)) body = loading
+  else if (status.state === 'rejected') body = <Alert severity="error">The server rejected this login. Open the instance and log in again.</Alert>
+  else if (status.state !== 'logged-in') {
+    body = (
+      <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+        {status.state === 'unknown' ? (status.error ?? 'The login could not be checked.') : 'Log in to this instance to see its plan usage.'}
+      </Typography>
+    )
+  } else if (u.error) body = <Alert severity="info">{u.error}</Alert>
+  else if (u.limits.length === 0) {
+    body = (
+      <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+        This plan reports no usage limits.
+      </Typography>
+    )
+  } else {
+    body = (
+      <Stack spacing={2}>
+        {u.limits.map((l) => (
+          <UsageMeter key={l.kind} limit={l} />
+        ))}
+        {u.extraUsage && (
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+            Extra usage: {u.extraUsage.enabled ? 'on' : 'off'}
+            {u.extraUsage.enabled && u.extraUsage.percent !== null && ` · ${Math.round(u.extraUsage.percent)}% of the monthly limit used`}
+          </Typography>
+        )}
+      </Stack>
+    )
+  }
+  return (
+    <Section
+      title="Plan usage"
+      action={
+        <Tooltip title="Check the login and usage again now">
+          <span>
+            <Button
+              size="small"
+              disabled={busy}
+              startIcon={busy ? <CircularProgress size={14} color="inherit" /> : <RefreshRounded fontSize="small" />}
+              onClick={() => void recheck(name)}
+            >
+              Recheck
+            </Button>
+          </span>
+        </Tooltip>
+      }
+    >
+      {body}
+      <Typography variant="caption" sx={{ color: 'text.disabled', display: 'block', mt: 2 }}>
+        {u && status?.state === 'logged-in' ? `Checked ${relativeTime(new Date(u.checkedAt).toISOString()).toLowerCase()}. ` : ''}
+        Checking the login and usage does not use tokens.
+      </Typography>
+    </Section>
+  )
+}
+
 function Overview({ instance, pids }: { instance: Instance; pids: number[] }): ReactNode {
-  const { openDialog, notify } = useStore()
+  const { openDialog, notify, login } = useStore()
   const n = instance.name
+  const status = instance.removed ? undefined : login[n]
+  const email = status ? status.email ?? (status.state === 'logged-out' ? null : instance.account) : instance.account
   return (
     <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '3fr 2fr' }, gap: 2, alignItems: 'start' }}>
       <Section title="Details">
@@ -76,9 +151,28 @@ function Overview({ instance, pids }: { instance: Instance; pids: number[] }): R
           </Field>
         ))}
         <Field label="Account">
-          {instance.account ?? <Typography component="span" sx={{ color: 'text.disabled', fontStyle: 'italic', fontSize: 'inherit' }}>Not logged in. Start it to log in.</Typography>}
+          {email ?? <Typography component="span" sx={{ ...muted, fontStyle: 'italic' }}>Not logged in. Start it to log in.</Typography>}
         </Field>
-        <Field label="Organization">{instance.org ?? <Typography component="span" sx={{ color: 'text.disabled', fontSize: 'inherit' }}>—</Typography>}</Field>
+        {!instance.removed && (
+          <Field label="Login">
+            {status ? (
+              <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+                <LoginLabel status={status} />
+                {status.state === 'logged-in' && status.expiresAt && (
+                  <Typography component="span" sx={{ color: 'text.secondary', fontSize: 'inherit' }}>
+                    · valid until {new Date(status.expiresAt).toLocaleDateString()}
+                  </Typography>
+                )}
+              </Stack>
+            ) : (
+              <Skeleton width={120} />
+            )}
+          </Field>
+        )}
+        {!instance.removed && (
+          <Field label="Plan">{planLabel(status?.plan ?? null) ?? <Typography component="span" sx={muted}>—</Typography>}</Field>
+        )}
+        <Field label="Organization">{(status?.org ?? instance.org) || <Typography component="span" sx={muted}>—</Typography>}</Field>
         <Field label="Last used">
           {relativeTime(instance.lastUsed)}
           {instance.lastUsed && (
@@ -95,6 +189,7 @@ function Overview({ instance, pids }: { instance: Instance; pids: number[] }): R
       </Section>
 
       <Stack spacing={2}>
+        {!instance.removed && <UsageSection name={n} />}
         {!instance.removed && (
           <Section
             title="Run it"
@@ -172,7 +267,8 @@ function ShellTab({ name }: { name: string }): ReactNode {
 }
 
 function InspectTab({ instance, pids }: { instance: Instance; pids: number[] }): ReactNode {
-  const json = JSON.stringify({ ...instance, running: pids }, null, 2)
+  const { login, usage } = useStore()
+  const json = JSON.stringify({ ...instance, running: pids, login: login[instance.name] ?? null, usage: usage[instance.name] ?? null }, null, 2)
   return (
     <Paper sx={{ border: 1, borderColor: 'divider', position: 'relative' }}>
       <Box sx={{ position: 'absolute', top: 8, right: 8 }}>
@@ -186,7 +282,7 @@ function InspectTab({ instance, pids }: { instance: Instance; pids: number[] }):
 }
 
 export function InstancePage({ name }: { name: string }): ReactNode {
-  const { instances, running, view, navigate, start, openDialog, restore, notify } = useStore()
+  const { instances, running, login, view, navigate, start, openDialog, restore, notify } = useStore()
   const instance = instances?.find((i) => i.name === name)
   const pids = running[name] ?? []
   const tab: InstanceTab = view.page === 'instance' && view.tab ? view.tab : 'overview'
@@ -228,6 +324,8 @@ export function InstancePage({ name }: { name: string }): ReactNode {
     { value: 'inspect', label: 'Inspect' }
   ]
   const current = tabs.some((t) => t.value === tab) ? tab : 'overview'
+  const status = instance.removed ? undefined : login[name]
+  const headerEmail = status ? (status.email ?? (status.state === 'logged-out' ? null : instance.account)) : instance.account
 
   return (
     <Box sx={{ p: 3, maxWidth: 1400 }}>
@@ -252,7 +350,7 @@ export function InstancePage({ name }: { name: string }): ReactNode {
           </Stack>
           <Typography variant="body2" sx={{ color: 'text.secondary' }} noWrap>
             {instance.command ? <Mono>{instance.command}</Mono> : 'Config folder kept by rm'}
-            {instance.account && <> · {instance.account}</>}
+            {headerEmail && <> · {headerEmail}</>}
           </Typography>
         </Box>
         {instance.removed ? (

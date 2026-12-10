@@ -16,6 +16,55 @@ export interface Instance {
   removed: boolean
 }
 
+/**
+ * - logged-in: Claude Code has a login it considers valid.
+ * - logged-out: never logged in, or logged out.
+ * - expired: the login itself has expired.
+ * - rejected: the login looks valid locally, but the server refused it.
+ * - unknown: the check could not run (see error).
+ */
+export type LoginState = 'logged-in' | 'logged-out' | 'expired' | 'rejected' | 'unknown'
+
+/** An instance's login, from `claude auth status`. */
+export interface LoginStatus {
+  state: LoginState
+  /** How it logs in, as Claude Code names it, e.g. `claude.ai`. */
+  method: string | null
+  email: string | null
+  org: string | null
+  /** Subscription plan, e.g. `pro` or `max`. */
+  plan: string | null
+  /** ISO date the login expires (not the short-lived access token). */
+  expiresAt: string | null
+  /** Why the state is unknown. */
+  error: string | null
+  checkedAt: number
+}
+
+/** One usage limit of a plan, e.g. the 5-hour session or the weekly limit. */
+export interface UsageLimit {
+  kind: string
+  label: string
+  /** 0-100 */
+  percent: number
+  /** ISO date the limit resets. */
+  resetsAt: string | null
+  /** As the server rates it, e.g. `normal`. */
+  severity: string | null
+}
+
+/** Plan usage, as Claude Code's /usage shows it. */
+export interface PlanUsage {
+  limits: UsageLimit[]
+  /** Extra usage (pay as you go past the plan limits), when the plan has it. */
+  extraUsage: { enabled: boolean; percent: number | null } | null
+  /** Why there are no numbers. */
+  error: string | null
+  /** True when the server refused the login. */
+  rejected: boolean
+  checkedAt: number
+}
+
 /** Instance name -> process ids of the Claude Code processes running for it. */
 export type RunningMap = Record<string, number[]>
 
@@ -111,6 +160,10 @@ export interface Api {
   getSystemInfo(refresh?: boolean): Promise<SystemInfo>
   listInstances(): Promise<Instance[]>
   getRunning(): Promise<RunningMap>
+  /** Local login check (`claude auth status`) of each instance. No network, no tokens. */
+  checkLogin(names: string[]): Promise<Record<string, LoginStatus>>
+  /** Plan usage from Anthropic's server. Also confirms the login is still accepted. No tokens. */
+  checkUsage(name: string): Promise<PlanUsage>
   create(options: CreateOptions): Promise<CliRun>
   clone(source: string, name: string): Promise<CliRun>
   rename(oldName: string, newName: string): Promise<CliRun>

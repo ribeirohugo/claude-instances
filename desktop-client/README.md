@@ -10,9 +10,14 @@ and Ubuntu 24.04; macOS not tested yet).
 
 ## Features
 
-- **Instances list**: status (running / idle), account and organization,
-  last use and size on disk, with search (`Ctrl+K`), sorting, a "running only"
-  filter and bulk delete.
+- **Instances list**: status (running / idle), account, plan and organization,
+  login state, plan usage (session and weekly limits), last use and size on
+  disk, with search (`Ctrl+K`), sorting, a "running only" filter and bulk
+  delete.
+- **Login and usage**: whether each instance is really logged in (not logged
+  in, expired, or rejected by the server), and its plan usage as Claude Code's
+  `/usage` shows it, with reset times. **Recheck** on the instance page checks
+  again now. Neither check sends a prompt, so neither uses tokens.
 - **Create, clone, rename and delete** instances, with the same options as the
   CLI (copy your main `~/.claude` setup or another instance, name badge,
   `--purge`). Every dialog shows the equivalent command.
@@ -42,6 +47,8 @@ The app does not reimplement anything: every change goes through the
 | Shell lines         | `env <name> --shell <powershell\|cmd\|sh>`                                |
 | Open in terminal    | Runs the instance's launcher (`claude-<name>`) in a new terminal window |
 | Running status      | Finds Claude Code processes started by an instance's launcher           |
+| Login               | `claude auth status --json` with `CLAUDE_CONFIG_DIR` set to the instance  |
+| Plan usage          | `GET https://api.anthropic.com/api/oauth/usage` with the instance's login |
 | Config file editors | Reads and writes the files in `~/.claude-instances/<name>/` directly     |
 
 The app finds the CLI in this order: the path set in Settings, the installed
@@ -52,6 +59,32 @@ bundled with the app. So the app works even before the CLI is installed.
 On Windows, starting PowerShell takes a second or two, so the app lists all
 instances in a single PowerShell process and keeps one PowerShell process open
 for the running-status check (every 8 seconds while the window is visible).
+
+**Login and usage.** The login check runs `claude auth status`, which answers
+from the instance's own files (no network). It runs when the list loads or
+refreshes (including when the window regains focus), every minute for running
+instances, and right after an instance's session ends, since that is where
+`/login` and `/logout` happen. An instance that was never started is reported
+as not logged in without running anything, because running `claude` would
+create its `.claude.json` and make it look used; if Claude Code updates
+`.claude.json` during the check, the app puts back its modified time, which is
+the instance's "last used".
+
+Plan usage comes from the endpoint Claude Code's `/usage` reads, called with
+the OAuth access token in the instance's `.credentials.json`. It is fetched for
+logged-in instances when missing or older than 5 minutes, right after a
+session ends, and on **Recheck**; at most once every 15 seconds per instance. A
+`401` answer marks the login as rejected by the server, which the local check
+cannot see (for example after signing out of all devices on claude.ai). Notes:
+
+- The endpoint is not a documented API and may change; if it does, the app
+  shows "usage unavailable" and everything else keeps working.
+- The token is sent only to `api.anthropic.com` and is never logged. The app
+  never renews tokens itself (Claude Code rotates them, and renewing from
+  outside could log out a running session), so an instance not used for
+  about 8 hours shows "access token expired" until it runs again.
+- macOS keeps the login in the Keychain, so there the app shows the login
+  state but not the usage.
 
 **Running status** is detected from processes: on Linux and macOS from the
 `CLAUDE_INSTANCE` variable the launchers set; on Windows from the process that
@@ -103,6 +136,7 @@ the default Electron icon.
 src/
   main/          Electron main process
     cli.ts         finds and runs the claude-instances CLI
+    account.ts     login status and plan usage
     processes.ts   running-status detection
     terminal.ts    opens an instance in a terminal window
     settings.ts    app preferences (stored in Electron's userData folder)

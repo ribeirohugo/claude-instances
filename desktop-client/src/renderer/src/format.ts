@@ -52,3 +52,21 @@ export function tildePath(path: string, home: string | undefined): string {
   if (home && path.toLowerCase().startsWith(home.toLowerCase())) return '~' + path.slice(home.length)
   return path
 }
+
+/** "in 2 h 15 min" style time until a future date. */
+export function untilTime(iso: string | null): string {
+  if (!iso) return ''
+  const min = Math.round((new Date(iso).getTime() - Date.now()) / 60000)
+  if (min <= 0) return 'now'
+  if (min < 60) return `in ${min} min`
+  const hours = Math.floor(min / 60)
+  if (hours < 24) return min % 60 ? `in ${hours} h ${min % 60} min` : `in ${hours} h`
+  const days = Math.round(hours / 24)
+  return `in ${days} day${days === 1 ? '' : 's'}`
+}
+
+/** Plan names as Claude shows them: pro -> Pro, max -> Max. */
+export function planLabel(plan: string | null): string | null {
+  if (!plan) return null
+  return plan.replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+}

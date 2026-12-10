@@ -8,9 +8,11 @@ import {
   type ConfigFile,
   type CreateOptions,
   type EnvShell,
+  type LoginStatus,
   type StartOptions,
   type SystemInfo
 } from '../shared/types'
+import { checkLogin, checkUsage } from './account'
 import { Cli, claudeVersion, splitArgs } from './cli'
 import { binDir, configDir, home, isMac, isWindows, launcherPath } from './paths'
 import { getRunning, stopProcessWorker } from './processes'
@@ -106,6 +108,23 @@ function registerIpc(): void {
   })
 
   ipcMain.handle('instances:running', () => getRunning(knownNames))
+
+  ipcMain.handle('account:login', async (_e, names: string[]) => {
+    const valid = [...new Set((Array.isArray(names) ? names : []).map(assertName))]
+    const result: Record<string, LoginStatus> = {}
+    // Each check starts claude (a few hundred ms); a few at a time.
+    let next = 0
+    const worker = async (): Promise<void> => {
+      while (next < valid.length) {
+        const n = valid[next++]
+        result[n] = await checkLogin(n)
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(3, valid.length) }, worker))
+    return result
+  })
+
+  ipcMain.handle('account:usage', (_e, name: string) => checkUsage(assertName(name)))
 
   ipcMain.handle('instances:create', (_e, o: CreateOptions) => {
     const args = ['create', assertName(o.name)]

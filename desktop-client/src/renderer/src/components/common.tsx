@@ -1,8 +1,9 @@
 import ContentCopyRounded from '@mui/icons-material/ContentCopyRounded'
-import { Avatar, Box, IconButton, Stack, Tooltip, Typography, type SxProps, type Theme } from '@mui/material'
+import { Avatar, Box, IconButton, LinearProgress, Skeleton, Stack, Tooltip, Typography, type SxProps, type Theme } from '@mui/material'
 import { alpha, useTheme } from '@mui/material/styles'
 import type { ReactNode } from 'react'
-import { nameHue } from '../format'
+import type { LoginState, LoginStatus, PlanUsage, UsageLimit } from '../../../shared/types'
+import { nameHue, untilTime } from '../format'
 import { useStore } from '../store'
 import { MONO } from '../theme'
 
@@ -176,4 +177,153 @@ export function EquivalentCommand({ command }: { command: string }): ReactNode {
 /** Removes Electron's "Error invoking remote method" prefix from IPC errors. */
 export function cleanError(err: unknown): string {
   return String((err as Error)?.message ?? err).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
+}
+
+// ---- login and usage -------------------------------------------------------------
+
+const LOGIN_TEXT: Record<LoginState, string> = {
+  'logged-in': 'Logged in',
+  'logged-out': 'Not logged in',
+  expired: 'Login expired',
+  rejected: 'Login rejected',
+  unknown: 'Login unknown'
+}
+
+const LOGIN_HINT: Record<LoginState, string> = {
+  'logged-in': '',
+  'logged-out': 'Start the instance and log in.',
+  expired: 'Start the instance and log in again.',
+  rejected: 'The server no longer accepts this login. Start the instance and log in again.',
+  unknown: ''
+}
+
+/** Colour for a login state; null for the normal case. */
+export function loginColor(state: LoginState): string | null {
+  if (state === 'rejected') return 'error.main'
+  if (state === 'expired' || state === 'unknown') return 'warning.main'
+  return null
+}
+
+/** "Login expired" style text with an explanation on hover. */
+export function LoginLabel({ status, variant = 'body2' }: { status: LoginStatus; variant?: 'body2' | 'caption' }): ReactNode {
+  const ok = status.state === 'logged-in'
+  const color = loginColor(status.state) ?? (ok ? 'success.main' : 'text.disabled')
+  return (
+    <Tooltip title={status.error ?? LOGIN_HINT[status.state]}>
+      <Stack direction="row" spacing={0.75} component="span" sx={{ alignItems: 'center', display: 'inline-flex', whiteSpace: 'nowrap' }}>
+        <Box component="span" sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: color, flexShrink: 0 }} />
+        <Typography component="span" variant={variant} sx={{ color: ok ? 'text.primary' : color, fontWeight: ok ? 400 : 600 }}>
+          {LOGIN_TEXT[status.state]}
+        </Typography>
+      </Stack>
+    </Tooltip>
+  )
+}
+
+function usageColor(limit: UsageLimit): 'primary' | 'warning' | 'error' {
+  const sev = (limit.severity ?? '').toLowerCase()
+  if (limit.percent >= 90 || /critical|exceeded|blocked/.test(sev)) return 'error'
+  if (limit.percent >= 70 || /warn|high/.test(sev)) return 'warning'
+  return 'primary'
+}
+
+const SHORT_LABELS: Record<string, string> = {
+  session: 'Session',
+  five_hour: 'Session',
+  weekly_all: 'Week',
+  seven_day: 'Week',
+  weekly_opus: 'Opus',
+  seven_day_opus: 'Opus',
+  weekly_sonnet: 'Sonnet',
+  seven_day_sonnet: 'Sonnet'
+}
+
+function resetText(limit: UsageLimit): string {
+  if (!limit.resetsAt) return ''
+  const at = new Date(limit.resetsAt)
+  const sameDay = at.toDateString() === new Date().toDateString()
+  const when = sameDay
+    ? at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    : at.toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+  return `Resets ${untilTime(limit.resetsAt)} (${when})`
+}
+
+function pct(n: number): string {
+  return `${Math.round(n)}%`
+}
+
+/** A usage limit with its bar, percentage and reset time (instance page). */
+export function UsageMeter({ limit }: { limit: UsageLimit }): ReactNode {
+  return (
+    <Box>
+      <Stack direction="row" sx={{ alignItems: 'baseline', mb: 0.5 }}>
+        <Typography variant="body2" sx={{ flex: 1, fontWeight: 600 }}>
+          {limit.label}
+        </Typography>
+        <Typography variant="body2" sx={{ fontWeight: 600, color: `${usageColor(limit)}.main` }}>
+          {pct(limit.percent)} used
+        </Typography>
+      </Stack>
+      <LinearProgress
+        variant="determinate"
+        value={Math.min(100, Math.max(0, limit.percent))}
+        color={usageColor(limit)}
+        sx={{ height: 8, borderRadius: 4 }}
+        aria-label={`${limit.label}: ${pct(limit.percent)} used`}
+      />
+      {limit.resetsAt && (
+        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.5 }}>
+          {resetText(limit)}
+        </Typography>
+      )}
+    </Box>
+  )
+}
+
+/** Compact usage for the instances table: up to two small bars. */
+export function UsageMini({ login, usage }: { login: LoginStatus | undefined; usage: PlanUsage | undefined }): ReactNode {
+  const dash = (hint: string): ReactNode => (
+    <Tooltip title={hint}>
+      <Typography variant="body2" component="span" sx={{ color: 'text.disabled' }}>
+        —
+      </Typography>
+    </Tooltip>
+  )
+  if (!login) return <Skeleton width={110} />
+  if (login.state !== 'logged-in') return dash(login.state === 'rejected' ? 'The server rejected this login' : 'Not logged in')
+  if (!usage) return <Skeleton width={110} />
+  if (usage.error || usage.limits.length === 0) return dash(usage.error ?? 'No usage limits reported')
+  const shown = usage.limits.slice(0, 2)
+  return (
+    <Tooltip
+      title={
+        <Box>
+          {usage.limits.map((l) => (
+            <div key={l.kind}>
+              {l.label}: {pct(l.percent)} used{l.resetsAt ? ` · resets ${untilTime(l.resetsAt)}` : ''}
+            </div>
+          ))}
+        </Box>
+      }
+    >
+      <Stack spacing={0.5} sx={{ minWidth: 130 }}>
+        {shown.map((l) => (
+          <Stack key={l.kind} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+            <Typography variant="caption" sx={{ width: 48, color: 'text.secondary', flexShrink: 0 }}>
+              {SHORT_LABELS[l.kind] ?? l.label}
+            </Typography>
+            <LinearProgress
+              variant="determinate"
+              value={Math.min(100, Math.max(0, l.percent))}
+              color={usageColor(l)}
+              sx={{ flex: 1, height: 5, borderRadius: 3, minWidth: 40 }}
+            />
+            <Typography variant="caption" sx={{ width: 32, textAlign: 'right', fontWeight: 600, color: `${usageColor(l)}.main` }}>
+              {pct(l.percent)}
+            </Typography>
+          </Stack>
+        ))}
+      </Stack>
+    </Tooltip>
+  )
 }

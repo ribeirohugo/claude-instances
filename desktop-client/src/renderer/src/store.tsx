@@ -2,7 +2,17 @@
 // current page, dialogs and notifications.
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import type { AppSettings, CliRun, CreateOptions, Instance, RunningMap, StartOptions, SystemInfo } from '../../shared/types'
+import type {
+  AppSettings,
+  CliRun,
+  CreateOptions,
+  Instance,
+  LoginStatus,
+  PlanUsage,
+  RunningMap,
+  StartOptions,
+  SystemInfo
+} from '../../shared/types'
 import { DEFAULT_SETTINGS } from '../../shared/types'
 import { api } from './api'
 
@@ -36,6 +46,12 @@ interface Store {
   active: Instance[]
   removed: Instance[]
   running: RunningMap
+  /** Login state per instance name, once checked. */
+  login: Record<string, LoginStatus>
+  /** Plan usage per instance name, once fetched. */
+  usage: Record<string, PlanUsage>
+  /** Instances with a recheck in progress. */
+  rechecking: Record<string, boolean>
   loadError: string | null
   refreshing: boolean
   settings: AppSettings
@@ -48,6 +64,8 @@ interface Store {
 
   refresh(): Promise<void>
   refreshSystem(): Promise<void>
+  /** Checks an instance's login and usage again now. */
+  recheck(name: string): Promise<void>
   updateSettings(patch: Partial<AppSettings>): Promise<void>
   navigate(view: View): void
   setQuery(q: string): void
@@ -94,12 +112,21 @@ function errorText(run: CliRun): string {
 }
 
 const MAX_RUNS = 300
+/** Usage fetched automatically is refreshed when older than this. */
+const USAGE_TTL_MS = 5 * 60 * 1000
+/** How often the login of running instances is checked (a /login or /logout inside a session). */
+const LOGIN_POLL_MS = 60 * 1000
 
 export function StoreProvider({ children }: { children: ReactNode }): ReactNode {
   const start0 = useMemo(initialView, [])
   const [system, setSystem] = useState<SystemInfo | null>(null)
   const [instances, setInstances] = useState<Instance[] | null>(null)
   const [running, setRunning] = useState<RunningMap>({})
+  const [login, setLogin] = useState<Record<string, LoginStatus>>({})
+  const [usage, setUsage] = useState<Record<string, PlanUsage>>({})
+  const [rechecking, setRechecking] = useState<Record<string, boolean>>({})
+  const usageRef = useRef<Record<string, PlanUsage>>({})
+  const runningRef = useRef<RunningMap>({})
   const [loadError, setLoadError] = useState<string | null>(null)
   const [refreshing, setRefreshing] = useState(false)
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS)
@@ -116,13 +143,78 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
     setNotice({ id: ++noticeId.current, message, severity })
   }, [])
 
-  const refreshRunning = useCallback(async () => {
+  const fetchUsage = useCallback(async (name: string) => {
+    let u: PlanUsage
     try {
-      setRunning(await api.getRunning())
+      u = await api.checkUsage(name)
     } catch {
-      // Keep the last known state.
+      return
     }
+    usageRef.current = { ...usageRef.current, [name]: u }
+    setUsage(usageRef.current)
+    if (u.rejected) setLogin((prev) => (prev[name] ? { ...prev, [name]: { ...prev[name], state: 'rejected' } } : prev))
   }, [])
+
+  /**
+   * Checks the login of the given instances (local, no network), then fetches
+   * the plan usage of the logged-in ones when it is missing, stale or forced.
+   */
+  const checkLogins = useCallback(
+    async (names: string[], forceUsage = false) => {
+      if (names.length === 0) return
+      let result: Record<string, LoginStatus>
+      try {
+        result = await api.checkLogin(names)
+      } catch {
+        return
+      }
+      const fetches: Promise<void>[] = []
+      for (const [n, status] of Object.entries(result)) {
+        const u = usageRef.current[n]
+        if (status.state !== 'logged-in') {
+          if (u) {
+            usageRef.current = { ...usageRef.current }
+            delete usageRef.current[n]
+          }
+          continue
+        }
+        // Locally fine, but the server refused it last time: keep saying so until usage is fetched again.
+        if (u?.rejected && !forceUsage && Date.now() - u.checkedAt < USAGE_TTL_MS) result[n] = { ...status, state: 'rejected' }
+        if (forceUsage || !u || Date.now() - u.checkedAt > USAGE_TTL_MS) fetches.push(fetchUsage(n))
+      }
+      setUsage(usageRef.current)
+      setLogin((prev) => ({ ...prev, ...result }))
+      await Promise.all(fetches)
+    },
+    [fetchUsage]
+  )
+
+  const refreshRunning = useCallback(async () => {
+    let next: RunningMap
+    try {
+      next = await api.getRunning()
+    } catch {
+      return // Keep the last known state.
+    }
+    // A session that just ended may have logged in or out: check those again.
+    const prev = runningRef.current
+    runningRef.current = next
+    const stopped = Object.keys(prev).filter((n) => prev[n].length > 0 && !(next[n]?.length > 0))
+    if (stopped.length > 0) void checkLogins(stopped, true)
+    setRunning(next)
+  }, [checkLogins])
+
+  const recheck = useCallback(
+    async (name: string) => {
+      setRechecking((r) => ({ ...r, [name]: true }))
+      try {
+        await checkLogins([name], true)
+      } finally {
+        setRechecking((r) => ({ ...r, [name]: false }))
+      }
+    },
+    [checkLogins]
+  )
 
   const refresh = useCallback(async () => {
     const seq = ++refreshSeq.current
@@ -133,6 +225,7 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
       setInstances(list)
       setLoadError(null)
       void refreshRunning()
+      void checkLogins(list.filter((i) => !i.removed).map((i) => i.name))
     } catch (err) {
       if (seq !== refreshSeq.current) return
       setLoadError((err as Error).message.replace(/^Error invoking remote method '[^']+': (Error: )?/, ''))
@@ -140,7 +233,7 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
     } finally {
       if (seq === refreshSeq.current) setRefreshing(false)
     }
-  }, [refreshRunning])
+  }, [refreshRunning, checkLogins])
 
   const refreshSystem = useCallback(async () => {
     setSystem(await api.getSystemInfo(true))
@@ -171,6 +264,11 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
       if (document.visibilityState === 'visible') void refreshRunning()
     }
     const timer = window.setInterval(tick, 8000)
+    const loginTimer = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return
+      const r = runningRef.current
+      void checkLogins(Object.keys(r).filter((n) => r[n].length > 0))
+    }, LOGIN_POLL_MS)
     let lastFocus = Date.now()
     const onFocus = (): void => {
       // Pick up changes made with the CLI in a terminal.
@@ -180,9 +278,10 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
     window.addEventListener('focus', onFocus)
     return () => {
       window.clearInterval(timer)
+      window.clearInterval(loginTimer)
       window.removeEventListener('focus', onFocus)
     }
-  }, [refresh, refreshRunning])
+  }, [refresh, refreshRunning, checkLogins])
 
   const updateSettings = useCallback(
     async (patch: Partial<AppSettings>) => {
@@ -236,6 +335,9 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
     active: (instances ?? []).filter((i) => !i.removed),
     removed: (instances ?? []).filter((i) => i.removed),
     running,
+    login,
+    usage,
+    rechecking,
     loadError,
     refreshing,
     settings,
@@ -248,6 +350,7 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
 
     refresh,
     refreshSystem,
+    recheck,
     updateSettings,
     navigate: (v) => {
       setView(v)
