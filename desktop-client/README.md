@@ -127,8 +127,9 @@ Linux, macOS ones on a Mac.
 - On a minimal system (e.g. WSL), Electron needs `libnss3` and `libasound2`.
 
 The CLI scripts from `../src` are bundled into the package (`resources/cli`).
-Builds are unsigned; add an app icon at `build/icon.png` (512x512) to replace
-the default Electron icon.
+Builds are unsigned. The app icon is drawn in `build/icon.svg`; after changing
+it, run `sh build/make-icons.sh` (needs ImageMagick 7) to regenerate
+`build/icon.ico` (Windows) and `build/icon.png` (macOS and Linux).
 
 ## Project layout
 

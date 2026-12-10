@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- App icon: the in-app logo (Logo in src/renderer/src/components/common.tsx)
+     with opaque tints instead of opacity, so it reads on any background.
+     Regenerate icon.png and icon.ico from this file with build/make-icons.sh. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 32 32">
+  <rect x="10" y="2" width="20" height="20" rx="5" fill="#b3c0f6"/>
+  <rect x="6" y="6" width="20" height="20" rx="5" fill="#7a91ee"/>
+  <rect x="2" y="10" width="20" height="20" rx="5" fill="#3456e0"/>
+  <path d="M8 16.5l3.5 3.5L8 23.5M13.5 23.5h4" stroke="#ffffff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
