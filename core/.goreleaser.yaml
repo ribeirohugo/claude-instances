@@ -31,7 +31,9 @@ archives:
       - goos: windows
         formats: [zip]
     files:
+      # LICENSE lives outside core/: strip_parent puts it at the archive root.
       - src: ../LICENSE
+        strip_parent: true
       - src: README.md
 
 checksum:
