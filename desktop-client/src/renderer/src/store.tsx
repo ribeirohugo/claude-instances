@@ -14,10 +14,11 @@ import type {
   SystemInfo
 } from '../../shared/types'
 import { DEFAULT_SETTINGS } from '../../shared/types'
+import { actionCommand, getAction, type ActionId } from '../../shared/actions'
 import { commandFor } from '../../shared/names'
 import { api } from './api'
 
-export type InstanceTab = 'overview' | 'settings' | 'memory' | 'keybindings' | 'shell' | 'inspect'
+export type InstanceTab = 'overview' | 'actions' | 'settings' | 'memory' | 'keybindings' | 'shell' | 'inspect'
 
 export type View =
   | { page: 'instances' }
@@ -32,6 +33,7 @@ export type DialogState =
   | { kind: 'delete'; names: string[] }
   | { kind: 'start'; name: string }
   | { kind: 'prune' }
+  | { kind: 'action'; name: string; action: ActionId }
   | null
 
 export type Severity = 'success' | 'error' | 'info' | 'warning'
@@ -56,6 +58,8 @@ interface Store {
   usage: Record<string, PlanUsage>
   /** Instances with a recheck in progress. */
   rechecking: Record<string, boolean>
+  /** Claude Code actions in progress, keyed `<name>:<action>`. */
+  actionsBusy: Record<string, boolean>
   loadError: string | null
   refreshing: boolean
   settings: AppSettings
@@ -82,6 +86,11 @@ interface Store {
   copy(text: string, what?: string): void
 
   start(name: string, options?: StartOptions): Promise<void>
+  /**
+   * Runs a Claude Code action for an instance (log out, doctor, ...). Actions
+   * that need confirming open their dialog unless `confirmed`.
+   */
+  runAction(name: string, action: ActionId, confirmed?: boolean): Promise<boolean>
   create(options: CreateOptions, startAfter: boolean): Promise<boolean>
   clone(source: string, name: string): Promise<boolean>
   rename(oldName: string, newName: string): Promise<boolean>
@@ -139,6 +148,7 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
   const [query, setQuery] = useState('')
   const [consoleOpen, setConsoleOpen] = useState(start0.console)
   const [dialog, setDialog] = useState<DialogState>(start0.create ? { kind: 'create' } : null)
+  const [actionsBusy, setActionsBusy] = useState<Record<string, boolean>>({})
   const [notice, setNotice] = useState<Notice | null>(null)
   const noticeId = useRef(0)
   const refreshSeq = useRef(0)
@@ -333,6 +343,44 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
     [notify, refreshRunning]
   )
 
+  const runAction = useCallback(
+    async (name: string, id: ActionId, confirmed = false): Promise<boolean> => {
+      const action = getAction(id)
+      if (!action) return false
+      if (action.confirm && !confirmed) {
+        setDialog({ kind: 'action', name, action: id })
+        return false
+      }
+      const key = `${name}:${id}`
+      setActionsBusy((b) => ({ ...b, [key]: true }))
+      try {
+        const run = await api.runAction(name, id)
+        if (run.exitCode !== 0) {
+          notify(errorText(run), 'error')
+          // The full output explains what went wrong.
+          if (!action.terminal) setConsoleOpen(true)
+          return false
+        }
+        if (action.terminal) {
+          notify(`Opened ${actionCommand(commandFor(name), action)} in a new terminal`, 'success')
+          window.setTimeout(() => void refreshRunning(), 4000)
+        } else if (action.done) {
+          notify(`${action.done} (${name})`, 'success')
+        }
+        if (action.showsOutput) setConsoleOpen(true)
+        // A terminal login is picked up when it ends or the app gets focus again.
+        if (action.changesLogin && !action.terminal) await recheck(name)
+        return true
+      } catch (err) {
+        notify((err as Error).message.replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 'error')
+        return false
+      } finally {
+        setActionsBusy((b) => ({ ...b, [key]: false }))
+      }
+    },
+    [notify, recheck, refreshRunning]
+  )
+
   const store: Store = {
     system,
     instances,
@@ -343,6 +391,7 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
     login,
     usage,
     rechecking,
+    actionsBusy,
     loadError,
     refreshing,
     settings,
@@ -376,6 +425,7 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
     },
 
     start,
+    runAction,
     create: async (options, startAfter) => {
       const ok = await mutate(() => api.create(options), `Created instance '${options.name}'`)
       if (ok && startAfter) await start(options.name)

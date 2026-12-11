@@ -30,6 +30,11 @@ and Ubuntu 24.04; macOS not tested yet).
 - **Instance page** with tabs: Overview, `settings.json`, `CLAUDE.md` and
   keybindings editors (with JSON validation), Shell (the `env` lines for
   PowerShell, cmd and bash) and Inspect (raw JSON).
+- **Claude Code actions** (Actions tab, and Log in / Log out in the ⋮ menu and
+  on the Overview): log in, log out, show login details, create a long-lived
+  token, run `doctor`, list MCP servers and plugins, and show or reset the auto
+  mode config, each run with the instance's own config. Log out and reset ask
+  first.
 - **Removed**: config folders kept by `rm`, with Restore and Prune.
 - **Terminal panel** (Ctrl+backtick): shows every `claude-instances` command the
   app runs and its output, and lets you type any command (`ls -a`,
@@ -52,6 +57,7 @@ The app does not reimplement anything: every change goes through the
 | Running status      | Finds Claude Code processes started by an instance's launcher; any other counts as main |
 | Login               | `claude auth status --json` with `CLAUDE_CONFIG_DIR` set to the instance (unset for main) |
 | Plan usage          | `GET https://api.anthropic.com/api/oauth/usage` with the instance's login |
+| Claude Code actions | `claude <args>` with `CLAUDE_CONFIG_DIR` set to the instance (unset for main); log in and long-lived token open in a terminal through the launcher |
 | Config file editors | Reads and writes the files in `~/.claude-instances/<name>/` (or `~/.claude/`) directly |
 
 The app finds the CLI in this order: the path set in Settings, the installed
@@ -72,6 +78,11 @@ as not logged in without running anything, because running `claude` would
 create its `.claude.json` and make it look used; if Claude Code updates
 `.claude.json` during the check, the app puts back its modified time, which is
 the instance's "last used".
+
+**Actions.** The UI sends only an action's id; the arguments come from a fixed
+list in `src/shared/actions.ts`, so the app cannot be made to run any other
+`claude` command. Actions that print something open the terminal panel with
+their output. Like the login check, they keep the instance's "last used" time.
 
 Plan usage comes from the endpoint Claude Code's `/usage` reads, called with
 the OAuth access token in the instance's `.credentials.json`. It is fetched for

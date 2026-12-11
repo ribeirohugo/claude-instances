@@ -13,6 +13,7 @@ import {
   type SystemInfo
 } from '../shared/types'
 import { checkLogin, checkUsage } from './account'
+import { runAction } from './actions'
 import { Cli, claudeVersion, splitArgs } from './cli'
 import { binDir, configDir, home, isMac, isWindows, launcherPath } from './paths'
 import { getRunning, stopProcessWorker } from './processes'
@@ -171,6 +172,12 @@ function registerIpc(): void {
   })
 
   ipcMain.handle('instances:start', (_e, name: string, options?: StartOptions) => startInstance(assertTarget(name), options))
+
+  // Claude Code commands for one instance (log out, doctor, ...). The id picks
+  // the arguments from a fixed list; nothing else is passed to claude.
+  ipcMain.handle('instances:action', (_e, name: string, id: unknown) =>
+    runAction(cli, assertTarget(name), id, (n, args) => startInstance(n, { args }))
+  )
 
   ipcMain.handle('cli:exec', async (_e, line: string) => {
     const args = splitArgs(String(line))

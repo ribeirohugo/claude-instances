@@ -12,10 +12,11 @@
 // here could log a running session out.
 
 import { spawn } from 'node:child_process'
-import { readFile, stat, utimes } from 'node:fs/promises'
+import { readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { net } from 'electron'
 import type { LoginState, LoginStatus, PlanUsage, UsageLimit } from '../shared/types'
+import { keepLastUsed } from './lastUsed'
 import { configDir, instanceEnv, isMac, isWindows, stateFile } from './paths'
 
 const USAGE_URL = 'https://api.anthropic.com/api/oauth/usage'
@@ -85,18 +86,11 @@ function loginStatus(state: LoginState, fields: Partial<LoginStatus> = {}): Logi
 
 /** Login state of one instance, from `claude auth status`. */
 export async function checkLogin(name: string): Promise<LoginStatus> {
-  const file = stateFile(name)
-  const before = await stat(file).catch(() => null)
   // Never started: it cannot be logged in, and running claude here would
   // create the file and make the instance look used.
-  if (!before) return loginStatus('logged-out')
+  if (!(await stat(stateFile(name)).catch(() => null))) return loginStatus('logged-out')
 
-  const r = await runClaude(['auth', 'status', '--json'], instanceEnv(name))
-
-  // Claude Code may update .claude.json on its first run after an update. Its
-  // modified time is the instance's "last used", so put it back.
-  const after = await stat(file).catch(() => null)
-  if (after && after.mtimeMs !== before.mtimeMs) await utimes(file, before.atime, before.mtime).catch(() => undefined)
+  const r = await keepLastUsed(name, () => runClaude(['auth', 'status', '--json'], instanceEnv(name)))
 
   if (r.code === null) return loginStatus('unknown', { error: 'Claude Code (claude) was not found on PATH' })
   let j: Record<string, unknown>

@@ -1,14 +1,18 @@
+import BoltRounded from '@mui/icons-material/BoltRounded'
 import ContentCopyRounded from '@mui/icons-material/ContentCopyRounded'
 import DeleteOutlineRounded from '@mui/icons-material/DeleteOutlineRounded'
 import DriveFileRenameOutlineRounded from '@mui/icons-material/DriveFileRenameOutlineRounded'
 import FileCopyOutlined from '@mui/icons-material/FileCopyOutlined'
 import FolderOpenOutlined from '@mui/icons-material/FolderOpenOutlined'
 import LockOutlined from '@mui/icons-material/LockOutlined'
+import LoginRounded from '@mui/icons-material/LoginRounded'
+import LogoutRounded from '@mui/icons-material/LogoutRounded'
 import MoreVertRounded from '@mui/icons-material/MoreVertRounded'
 import PlayCircleOutlineRounded from '@mui/icons-material/PlayCircleOutlineRounded'
 import TuneRounded from '@mui/icons-material/TuneRounded'
 import { Divider, IconButton, ListItemIcon, ListItemText, Menu, MenuItem, Tooltip } from '@mui/material'
 import { useState, type ReactNode } from 'react'
+import { actionAvailable, getAction } from '../../../shared/actions'
 import { commandFor } from '../../../shared/names'
 import type { Instance } from '../../../shared/types'
 import { api } from '../api'
@@ -17,7 +21,7 @@ import { cleanError } from './common'
 
 /** The "⋮" menu of an instance, used in the list and on the details page. */
 export function InstanceMenu({ instance, running }: { instance: Instance; running: boolean }): ReactNode {
-  const { openDialog, navigate, copy, notify } = useStore()
+  const { openDialog, navigate, copy, notify, login, runAction } = useStore()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const close = (): void => setAnchor(null)
   const act = (fn: () => void) => () => {
@@ -26,6 +30,8 @@ export function InstanceMenu({ instance, running }: { instance: Instance; runnin
   }
   const name = instance.name
   const command = commandFor(name)
+  const state = login[name]?.state
+  const canLogOut = state !== undefined && state !== 'logged-out' && actionAvailable(getAction('logout')!, state)
 
   return (
     <>
@@ -73,6 +79,29 @@ export function InstanceMenu({ instance, running }: { instance: Instance; runnin
             <TuneRounded fontSize="small" />
           </ListItemIcon>
           <ListItemText>Edit settings.json</ListItemText>
+        </MenuItem>
+        <Divider />
+        {state !== 'logged-in' && (
+          <MenuItem onClick={act(() => void runAction(name, 'login'))}>
+            <ListItemIcon>
+              <LoginRounded fontSize="small" />
+            </ListItemIcon>
+            <ListItemText secondary="Opens a terminal">{state === 'logged-out' || state === undefined ? 'Log in' : 'Log in again'}</ListItemText>
+          </MenuItem>
+        )}
+        {canLogOut && (
+          <MenuItem onClick={act(() => void runAction(name, 'logout'))}>
+            <ListItemIcon>
+              <LogoutRounded fontSize="small" />
+            </ListItemIcon>
+            <ListItemText>Log out…</ListItemText>
+          </MenuItem>
+        )}
+        <MenuItem onClick={act(() => navigate({ page: 'instance', name, tab: 'actions' }))}>
+          <ListItemIcon>
+            <BoltRounded fontSize="small" />
+          </ListItemIcon>
+          <ListItemText secondary="Doctor, MCP servers, plugins…">Claude Code actions</ListItemText>
         </MenuItem>
         <Divider />
         {!instance.main && (

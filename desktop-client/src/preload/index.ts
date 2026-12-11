@@ -17,6 +17,7 @@ const api: Api = {
   envCommand: (name, shell) => ipcRenderer.invoke('instances:env', name, shell),
   exec: (line) => ipcRenderer.invoke('cli:exec', line),
   start: (name, options) => ipcRenderer.invoke('instances:start', name, options),
+  runAction: (name, action) => ipcRenderer.invoke('instances:action', name, action),
   readConfigFile: (name, file) => ipcRenderer.invoke('config:read', name, file),
   writeConfigFile: (name, file, text) => ipcRenderer.invoke('config:write', name, file, text),
   openPath: (path) => ipcRenderer.invoke('shell:openPath', path),

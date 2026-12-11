@@ -1,5 +1,7 @@
 // Types shared by the Electron main process, the preload bridge and the UI.
 
+import type { ActionId } from './actions'
+
 /** One Claude Code instance, as reported by `claude-instances inspect --json`. */
 export interface Instance {
   name: string
@@ -178,6 +180,8 @@ export interface Api {
   /** Runs a line typed in the terminal panel, e.g. `ls -a`. */
   exec(line: string): Promise<CliRun>
   start(name: string, options?: StartOptions): Promise<void>
+  /** Runs a Claude Code action for an instance: in a terminal window or in the background. */
+  runAction(name: string, action: ActionId): Promise<CliRun>
   readConfigFile(name: string, file: ConfigFile): Promise<ConfigFileContent>
   writeConfigFile(name: string, file: ConfigFile, text: string): Promise<void>
   openPath(path: string): Promise<void>

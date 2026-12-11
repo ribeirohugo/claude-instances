@@ -18,6 +18,7 @@ import {
   Typography
 } from '@mui/material'
 import { useState, type FormEvent, type ReactNode } from 'react'
+import { actionCommand, getAction, type ActionId } from '../../../shared/actions'
 import { commandFor, nameProblem } from '../../../shared/names'
 import type { CreateSource } from '../../../shared/types'
 import { api, SEP } from '../api'
@@ -406,6 +407,30 @@ function PruneDialog(): ReactNode {
   )
 }
 
+/** Confirms a Claude Code action that changes something, e.g. logging out. */
+function ActionDialog({ name, action: id }: { name: string; action: ActionId }): ReactNode {
+  const { runAction, login, running } = useStore()
+  const [busy, submit] = useSubmit()
+  const action = getAction(id)
+  if (!action) return null
+  const email = login[name]?.email
+  const isRunning = (running[name]?.length ?? 0) > 0
+  return (
+    <Frame title={`${action.label}: ${name}`} submitLabel={action.label} danger busy={busy} onSubmit={() => void submit(() => runAction(name, id, true))}>
+      <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+        {action.confirm}
+      </Typography>
+      {id === 'logout' && email && (
+        <Typography variant="body2">
+          Account: <strong>{email}</strong>
+        </Typography>
+      )}
+      {isRunning && <Alert severity="warning">{commandFor(name)} is running now.</Alert>}
+      <EquivalentCommand command={actionCommand(commandFor(name), action)} />
+    </Frame>
+  )
+}
+
 export function Dialogs(): ReactNode {
   const { dialog } = useStore()
   if (!dialog) return null
@@ -422,5 +447,7 @@ export function Dialogs(): ReactNode {
       return <StartDialog name={dialog.name} />
     case 'prune':
       return <PruneDialog />
+    case 'action':
+      return <ActionDialog name={dialog.name} action={dialog.action} />
   }
 }

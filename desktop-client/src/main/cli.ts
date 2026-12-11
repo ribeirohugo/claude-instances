@@ -189,65 +189,71 @@ export class Cli {
     build: (loc: CliLocation) => { program: string; args: string[] },
     display?: string
   ): Promise<CliRun> {
-    const run: CliRun = {
-      id: this.nextId++,
-      args,
-      display,
-      quiet,
-      startedAt: Date.now(),
-      finishedAt: null,
-      exitCode: null,
-      stdout: '',
-      stderr: ''
-    }
-    const emit = (): void => this.options.onRun({ ...run })
+    const run = this.newRun(args, quiet, display)
     const loc = this.locate()
     if (!loc) {
       run.stderr = 'claude-instances: the claude-instances command was not found. Install it, or set its path in Settings.'
-      run.exitCode = 127
-      run.finishedAt = Date.now()
-      emit()
-      return Promise.resolve({ ...run })
+      return Promise.resolve(this.finish(run, 127))
     }
-    emit()
     const { program, args: argv } = build(loc)
+    return this.spawnRun(run, program, argv, childEnv(), TIMEOUT_MS)
+  }
+
+  /**
+   * Runs another program (Claude Code itself) and records it in the terminal
+   * panel like a CLI run, shown as `display`.
+   */
+  external(display: string, program: string, argv: string[], env: NodeJS.ProcessEnv, timeoutMs: number): Promise<CliRun> {
+    return this.spawnRun(this.newRun([], false, display), program, argv, env, timeoutMs)
+  }
+
+  private newRun(args: string[], quiet: boolean, display?: string): CliRun {
+    return { id: this.nextId++, args, display, quiet, startedAt: Date.now(), finishedAt: null, exitCode: null, stdout: '', stderr: '' }
+  }
+
+  private finish(run: CliRun, code: number): CliRun {
+    run.exitCode = code
+    run.finishedAt = Date.now()
+    this.options.onRun({ ...run })
+    return { ...run }
+  }
+
+  private spawnRun(run: CliRun, program: string, argv: string[], env: NodeJS.ProcessEnv, timeoutMs: number): Promise<CliRun> {
+    this.options.onRun({ ...run })
     return new Promise((resolve) => {
       let settled = false
-      const finish = (code: number | null): void => {
+      const done = (code: number | null): void => {
         if (settled) return
         settled = true
         clearTimeout(timer)
-        run.exitCode = code ?? -1
-        run.finishedAt = Date.now()
-        emit()
-        resolve({ ...run })
+        resolve(this.finish(run, code ?? -1))
       }
       const child = spawn(program, argv, {
         cwd: home,
-        env: childEnv(),
+        env,
         stdio: ['ignore', 'pipe', 'pipe'],
         windowsHide: true
       })
       const timer = setTimeout(() => {
-        run.stderr += '\nclaude-instances: timed out'
+        run.stderr += `\n${program}: timed out`
         child.kill()
-      }, TIMEOUT_MS)
+      }, timeoutMs)
       child.stdout.setEncoding('utf8')
       child.stderr.setEncoding('utf8')
       child.stdout.on('data', (chunk: string) => (run.stdout += chunk))
       child.stderr.on('data', (chunk: string) => (run.stderr += chunk))
       child.on('error', (err) => {
-        run.stderr += `claude-instances: could not start ${program}: ${err.message}`
-        finish(-1)
+        run.stderr += `could not start ${program}: ${err.message}`
+        done(-1)
       })
-      child.on('close', (code) => finish(code))
+      child.on('close', (code) => done(code))
     })
   }
 
   /** Records a run the app handled itself (e.g. `run` typed in the terminal panel). */
-  note(args: string[], stdout: string, stderr = '', exitCode = 0): CliRun {
+  note(args: string[], stdout: string, stderr = '', exitCode = 0, display?: string): CliRun {
     const now = Date.now()
-    const run: CliRun = { id: this.nextId++, args, quiet: false, startedAt: now, finishedAt: now, exitCode, stdout, stderr }
+    const run: CliRun = { id: this.nextId++, args, display, quiet: false, startedAt: now, finishedAt: now, exitCode, stdout, stderr }
     this.options.onRun({ ...run })
     return run
   }

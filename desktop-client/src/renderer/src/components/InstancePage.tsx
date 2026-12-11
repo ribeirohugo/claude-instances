@@ -1,6 +1,7 @@
 import ArrowBackRounded from '@mui/icons-material/ArrowBackRounded'
 import DeleteOutlineRounded from '@mui/icons-material/DeleteOutlineRounded'
 import FolderOpenOutlined from '@mui/icons-material/FolderOpenOutlined'
+import OpenInNewRounded from '@mui/icons-material/OpenInNewRounded'
 import PlayArrowRounded from '@mui/icons-material/PlayArrowRounded'
 import RefreshRounded from '@mui/icons-material/RefreshRounded'
 import RestoreFromTrashRounded from '@mui/icons-material/RestoreFromTrashRounded'
@@ -23,6 +24,7 @@ import {
   Typography
 } from '@mui/material'
 import { useEffect, useState, type ReactNode } from 'react'
+import { ACTION_GROUPS, ACTIONS, actionAvailable, actionCommand, getAction } from '../../../shared/actions'
 import { commandFor } from '../../../shared/names'
 import type { EnvShell, Instance } from '../../../shared/types'
 import { api, isWindows } from '../api'
@@ -132,7 +134,7 @@ function UsageSection({ name }: { name: string }): ReactNode {
 }
 
 function Overview({ instance, pids }: { instance: Instance; pids: number[] }): ReactNode {
-  const { openDialog, notify, login } = useStore()
+  const { openDialog, notify, login, runAction } = useStore()
   const n = instance.name
   const cmd = commandFor(n)
   const status = instance.removed ? undefined : login[n]
@@ -165,6 +167,17 @@ function Overview({ instance, pids }: { instance: Instance; pids: number[] }): R
                   <Typography component="span" sx={{ color: 'text.secondary', fontSize: 'inherit' }}>
                     · valid until {new Date(status.expiresAt).toLocaleDateString()}
                   </Typography>
+                )}
+                <Box sx={{ flex: 1 }} />
+                {status.state !== 'logged-in' && (
+                  <Button size="small" onClick={() => void runAction(n, 'login')}>
+                    {status.state === 'logged-out' ? 'Log in' : 'Log in again'}
+                  </Button>
+                )}
+                {status.state !== 'logged-out' && actionAvailable(getAction('logout')!, status.state) && (
+                  <Button size="small" color="error" onClick={() => void runAction(n, 'logout')}>
+                    Log out
+                  </Button>
                 )}
               </Stack>
             ) : (
@@ -228,6 +241,70 @@ function Overview({ instance, pids }: { instance: Instance; pids: number[] }): R
         )}
       </Stack>
     </Box>
+  )
+}
+
+function ActionsTab({ instance }: { instance: Instance }): ReactNode {
+  const { login, actionsBusy, runAction } = useStore()
+  const n = instance.name
+  const cmd = commandFor(n)
+  const state = login[n]?.state
+  return (
+    <Stack spacing={2}>
+      <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+        Claude Code commands run with this instance's own config, the same as typing them after <Mono>{cmd}</Mono>. Their output appears in the terminal
+        panel. Commands that need you, like logging in, open a terminal window.
+      </Typography>
+      {ACTION_GROUPS.map((group) => (
+        <Section key={group} title={group}>
+          {ACTIONS.filter((a) => a.group === group).map((a) => {
+            const busy = !!actionsBusy[`${n}:${a.id}`]
+            const available = actionAvailable(a, state)
+            return (
+              <Stack
+                key={a.id}
+                direction="row"
+                spacing={2}
+                sx={{ py: 1.25, borderBottom: 1, borderColor: 'divider', alignItems: 'center', '&:last-of-type': { borderBottom: 0 } }}
+              >
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                    {a.label}
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
+                    {a.description}
+                  </Typography>
+                  <Mono sx={{ fontSize: 11.5, color: 'text.disabled', display: 'block', mt: 0.25 }}>{actionCommand(cmd, a)}</Mono>
+                </Box>
+                <Tooltip title={available ? '' : 'This instance is not logged in'}>
+                  <span>
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      color={a.confirm ? 'error' : 'primary'}
+                      disabled={busy || !available}
+                      startIcon={
+                        busy ? (
+                          <CircularProgress size={14} color="inherit" />
+                        ) : a.terminal ? (
+                          <OpenInNewRounded fontSize="small" />
+                        ) : (
+                          <PlayArrowRounded fontSize="small" />
+                        )
+                      }
+                      onClick={() => void runAction(n, a.id)}
+                      sx={{ minWidth: 96 }}
+                    >
+                      {a.terminal ? 'Open' : a.confirm ? 'Run…' : 'Run'}
+                    </Button>
+                  </span>
+                </Tooltip>
+              </Stack>
+            )
+          })}
+        </Section>
+      ))}
+    </Stack>
   )
 }
 
@@ -339,6 +416,7 @@ export function InstancePage({ name }: { name: string }): ReactNode {
 
   const tabs: { value: InstanceTab; label: string }[] = [
     { value: 'overview', label: 'Overview' },
+    ...(instance.removed ? [] : [{ value: 'actions' as const, label: 'Actions' }]),
     { value: 'settings', label: 'settings.json' },
     { value: 'memory', label: 'CLAUDE.md' },
     { value: 'keybindings', label: 'Keybindings' },
@@ -416,6 +494,7 @@ export function InstancePage({ name }: { name: string }): ReactNode {
       </Tabs>
 
       {current === 'overview' && <Overview instance={instance} pids={pids} />}
+      {current === 'actions' && <ActionsTab instance={instance} />}
       {current === 'settings' && <ConfigEditor name={name} file="settings.json" running={pids.length > 0} />}
       {current === 'memory' && <ConfigEditor name={name} file="CLAUDE.md" running={pids.length > 0} />}
       {current === 'keybindings' && <ConfigEditor name={name} file="keybindings.json" running={pids.length > 0} />}
