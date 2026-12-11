@@ -113,9 +113,6 @@ func (a *App) root(s *streams) *cobra.Command {
 		Version:       a.Version,
 		SilenceErrors: true,
 		SilenceUsage:  true,
-		// Shell completion is not offered: instance names change too often
-		// for a generated script to keep up.
-		CompletionOptions: cobra.CompletionOptions{DisableDefaultCmd: true},
 	}
 	root.SetVersionTemplate("claude-instances {{.Version}}\n")
 	root.Flags().BoolP("version", "v", false, "print the version")
@@ -132,11 +129,12 @@ func (a *App) root(s *streams) *cobra.Command {
 		c.GroupID = "instances"
 		root.AddCommand(c)
 	}
-	for _, c := range []*cobra.Command{a.versionCmd(s), a.selfCmd(s)} {
+	for _, c := range []*cobra.Command{a.doctorCmd(s), a.versionCmd(s), a.selfCmd(s)} {
 		c.GroupID = "tool"
 		root.AddCommand(c)
 	}
 	root.SetHelpCommandGroupID("tool")
+	a.wireCompletion(root)
 	return root
 }
 

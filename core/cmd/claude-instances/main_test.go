@@ -782,3 +782,154 @@ func TestSelfInstallReplacesScript(t *testing.T) {
 		mustNotExist(t, filepath.Join(s.home, ".local", "share", "claude-instances"))
 	}
 }
+
+// ---- doctor ------------------------------------------------------------------------------
+
+type doctorReport struct {
+	OK     bool `json:"ok"`
+	Checks []struct {
+		Status string `json:"status"`
+		Title  string `json:"title"`
+		Fix    string `json:"fix"`
+	} `json:"checks"`
+}
+
+func (s *sandbox) doctor() doctorReport {
+	s.t.Helper()
+	r := s.cli("doctor", "--json")
+	var rep doctorReport
+	if err := json.Unmarshal([]byte(r.out), &rep); err != nil {
+		s.t.Fatalf("doctor --json: %v\n%s\n%s", err, r.out, r.err)
+	}
+	if rep.OK != (r.code == 0) {
+		s.t.Fatalf("doctor: ok=%v but exit code %d", rep.OK, r.code)
+	}
+	return rep
+}
+
+// find returns the first check of a status whose title contains text, or fails.
+func (r doctorReport) find(t *testing.T, status, text string) string {
+	t.Helper()
+	for _, c := range r.Checks {
+		if c.Status == status && strings.Contains(c.Title, text) {
+			return c.Title + "\n" + c.Fix
+		}
+	}
+	t.Fatalf("no %s check containing %q in %+v", status, text, r.Checks)
+	return ""
+}
+
+func (r doctorReport) count(status string) int {
+	n := 0
+	for _, c := range r.Checks {
+		if c.Status == status {
+			n++
+		}
+	}
+	return n
+}
+
+func TestDoctorHealthy(t *testing.T) {
+	s := newSandbox(t)
+	s.cli("create", "work").ok(t)
+	rep := s.doctor()
+	if !rep.OK || rep.count("warn") != 0 || rep.count("fail") != 0 {
+		t.Fatalf("doctor on a fresh setup: %+v", rep.Checks)
+	}
+	rep.find(t, "ok", "1 instance(s)")
+	contains(t, s.cli("doctor").ok(t).out, "Everything looks good.")
+}
+
+func TestDoctorWithoutClaude(t *testing.T) {
+	s := newSandbox(t)
+	s.path = s.path[1:] // drop the fake claude
+	rep := s.doctor()
+	if rep.OK {
+		t.Fatal("doctor passed without claude on PATH")
+	}
+	rep.find(t, "fail", "not on PATH")
+	contains(t, s.cli("doctor").fails(t).out, "FAIL")
+}
+
+func TestDoctorSameAccount(t *testing.T) {
+	s := newSandbox(t)
+	s.cli("create", "work").ok(t)
+	s.cli("create", "personal").ok(t)
+	s.write(filepath.Join(s.idir, "work", ".claude.json"), `{"oauthAccount":{"emailAddress":"me@example.com"}}`)
+	s.write(filepath.Join(s.idir, "personal", ".claude.json"), `{"oauthAccount":{"emailAddress":"Me@Example.com"}}`)
+	rep := s.doctor()
+	if !rep.OK {
+		t.Fatal("a shared account is a warning, not a failure")
+	}
+	got := rep.find(t, "warn", "same account")
+	contains(t, got, "personal and work")
+}
+
+func TestDoctorMisdirectedLauncher(t *testing.T) {
+	s := newSandbox(t)
+	s.cli("create", "work").ok(t)
+	s.env["CLAUDE_INSTANCES_DIR"] = filepath.Join(s.home, "elsewhere")
+	rep := s.doctor()
+	contains(t, rep.find(t, "warn", "does not use the config folder"), "create work --force")
+	rep.find(t, "warn", "config folder of 'work' is missing")
+
+	s.cli("create", "work", "--force").ok(t)
+	if rep := s.doctor(); rep.count("warn") != 0 {
+		t.Fatalf("still warns after create --force: %+v", rep.Checks)
+	}
+}
+
+func TestDoctorShellAndRemoved(t *testing.T) {
+	s := newSandbox(t)
+	s.cli("create", "work").ok(t)
+	s.cli("create", "old").ok(t)
+	s.cli("rm", "old").ok(t)
+	s.env["CLAUDE_CONFIG_DIR"] = filepath.Join(s.idir, "work")
+	s.env["CLAUDE_INSTANCE"] = "work"
+	rep := s.doctor()
+	rep.find(t, "info", "plain 'claude' uses instance 'work'")
+	contains(t, rep.find(t, "info", "kept by 'rm': old"), "prune")
+}
+
+// ---- completion ----------------------------------------------------------------------------
+
+func completions(t *testing.T, s *sandbox, args ...string) []string {
+	t.Helper()
+	out := s.cli(append([]string{"__complete"}, args...)...).ok(t).out
+	var names []string
+	for _, line := range strings.Split(strings.TrimSpace(out), "\n") {
+		if line == "" || strings.HasPrefix(line, ":") {
+			continue
+		}
+		name, _, _ := strings.Cut(line, "\t")
+		names = append(names, name)
+	}
+	return names
+}
+
+func TestCompletion(t *testing.T) {
+	s := newSandbox(t)
+	s.cli("create", "work").ok(t)
+	s.cli("create", "personal").ok(t)
+	s.cli("create", "gone").ok(t)
+	s.cli("rm", "gone").ok(t)
+
+	if got := strings.Join(completions(t, s, "run", ""), " "); got != "main personal work" {
+		t.Fatalf("run completes %q", got)
+	}
+	if got := strings.Join(completions(t, s, "rm", "work", ""), " "); got != "personal" {
+		t.Fatalf("rm work <tab> completes %q", got)
+	}
+	if got := strings.Join(completions(t, s, "inspect", ""), " "); got != "main personal work gone" {
+		t.Fatalf("inspect completes %q", got)
+	}
+	if got := completions(t, s, "rename", "work", ""); len(got) != 0 {
+		t.Fatalf("the new name of rename should not complete: %q", got)
+	}
+	if got := strings.Join(completions(t, s, "create", "x", "--from", ""), " "); got != "main personal work" {
+		t.Fatalf("create --from completes %q", got)
+	}
+	for _, sh := range []string{"bash", "zsh", "fish", "powershell"} {
+		contains(t, s.cli("completion", sh).ok(t).out, "claude-instances")
+	}
+}

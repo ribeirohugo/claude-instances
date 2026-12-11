@@ -23,6 +23,9 @@ type Launchers interface {
 	IsManaged(path string) bool
 	// Write writes (or rewrites) the launchers of name, pointing at configDir.
 	Write(name domain.Name, configDir string) error
+	// Misdirected returns the managed launchers of name that point Claude
+	// Code at a folder other than configDir.
+	Misdirected(name domain.Name, configDir string) []string
 	// Remove deletes the managed launchers of name. Other files are kept.
 	Remove(name domain.Name) error
 	// List returns the names that have a managed launcher, sorted.

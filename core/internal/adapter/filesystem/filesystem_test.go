@@ -3,6 +3,7 @@ package filesystem
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -131,5 +132,37 @@ func TestStateRead(t *testing.T) {
 	acct, used := (State{}).Read(f)
 	if acct.Email != "a@b.c" || acct.Org != "Org" || time.Since(used) > time.Minute {
 		t.Fatalf("Read = %+v, %v", acct, used)
+	}
+}
+
+func TestMisdirected(t *testing.T) {
+	home := t.TempDir()
+	l := Launchers{Dirs: platform.New(runtime.GOOS, home, func(string) string { return "" })}
+	dir := filepath.Join(home, ".claude-instances", "work")
+	if err := l.Write("work", dir); err != nil {
+		t.Fatal(err)
+	}
+	if got := l.Misdirected("work", dir); len(got) != 0 {
+		t.Fatalf("fresh launchers reported as misdirected: %v", got)
+	}
+	if got := l.Misdirected("work", filepath.Join(home, "elsewhere", "work")); len(got) != len(l.Existing("work")) {
+		t.Fatalf("Misdirected = %v, want every launcher", got)
+	}
+	// A launcher without the folder in it (an older format) is not reported.
+	for _, p := range l.Existing("work") {
+		if err := os.WriteFile(p, []byte("#!/bin/sh\n# claude-instance-managed\nexec claude \"$@\"\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := l.Misdirected("work", filepath.Join(home, "elsewhere", "work")); len(got) != 0 {
+		t.Fatalf("old-format launchers reported: %v", got)
+	}
+}
+
+func TestLauncherTargetGitBashPath(t *testing.T) {
+	l := Launchers{Dirs: platform.New("windows", `C:\Users\me`, func(string) string { return "" })}
+	got, ok := l.launcherTarget(`CLAUDE_CONFIG_DIR="/c/Users/me/.claude-instances/work" exec claude`, false)
+	if !ok || got != "c:/Users/me/.claude-instances/work" {
+		t.Fatalf("launcherTarget = %q, %v", got, ok)
 	}
 }

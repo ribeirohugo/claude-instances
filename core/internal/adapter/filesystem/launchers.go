@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -116,6 +117,74 @@ func ShLauncher(name domain.Name, configDir, home string) string {
 	}
 	return fmt.Sprintf("#!/bin/sh\n# %s\n# Claude Code instance '%s'. Manage with: claude-instances\nCLAUDE_INSTANCE=%s CLAUDE_CONFIG_DIR=\"%s\" exec claude \"$@\"\n",
 		Marker, name, name, ref)
+}
+
+var (
+	shConfigDir  = regexp.MustCompile(`CLAUDE_CONFIG_DIR="([^"]*)"`)
+	cmdConfigDir = regexp.MustCompile(`(?i)set "CLAUDE_CONFIG_DIR=([^"]*)"`)
+	msysDrive    = regexp.MustCompile(`^/([a-zA-Z])(/|$)`)
+)
+
+// Misdirected returns the managed launchers of name that point Claude Code at
+// a folder other than configDir, for example after CLAUDE_INSTANCES_DIR
+// changed. A launcher the folder cannot be read from (an older format) is
+// not reported.
+func (l Launchers) Misdirected(name domain.Name, configDir string) []string {
+	want := l.normalize(configDir)
+	var out []string
+	for _, p := range l.Existing(name) {
+		if !l.IsManaged(p) {
+			continue
+		}
+		data, err := os.ReadFile(p) //nolint:gosec // path is a launcher in the bin folder.
+		if err != nil {
+			continue
+		}
+		got, ok := l.launcherTarget(string(data), strings.HasSuffix(p, ".cmd"))
+		if ok && l.normalize(got) != want {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+// launcherTarget reads the config folder a launcher sets, with $HOME or
+// %USERPROFILE% expanded.
+func (l Launchers) launcherTarget(text string, cmd bool) (string, bool) {
+	if cmd {
+		m := cmdConfigDir.FindStringSubmatch(text)
+		if m == nil {
+			return "", false
+		}
+		const profile = "%USERPROFILE%"
+		if len(m[1]) >= len(profile) && strings.EqualFold(m[1][:len(profile)], profile) {
+			return l.Dirs.Home + m[1][len(profile):], true
+		}
+		return m[1], true
+	}
+	m := shConfigDir.FindStringSubmatch(text)
+	if m == nil {
+		return "", false
+	}
+	dir := m[1]
+	for _, v := range []string{"$HOME", "${HOME}"} {
+		if rest, ok := strings.CutPrefix(dir, v); ok {
+			return l.Dirs.Home + rest, true
+		}
+	}
+	if l.Dirs.Windows() {
+		// Git Bash paths such as /c/Users/me.
+		dir = msysDrive.ReplaceAllString(dir, "$1:/")
+	}
+	return dir, true
+}
+
+func (l Launchers) normalize(dir string) string {
+	dir = filepath.Clean(filepath.FromSlash(dir))
+	if l.Dirs.Windows() {
+		dir = strings.ToLower(dir)
+	}
+	return dir
 }
 
 // Remove deletes the managed launchers of name.
