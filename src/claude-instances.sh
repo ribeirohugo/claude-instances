@@ -548,6 +548,7 @@ cmd_env() {
     fi
     check_instance "$name"
     printf "export CLAUDE_CONFIG_DIR='%s' CLAUDE_INSTANCE='%s'\n" "$(cfg_dir "$name")" "$name"
+    # shellcheck disable=SC2016 # printed for the user to run, not expanded here.
     printf '# Run: eval "$(claude-instances env %s)"\n' "$name"
 }
 

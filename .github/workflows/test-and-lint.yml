@@ -1,0 +1,91 @@
+name: Test and Lint
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint and audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: desktop-client/package-lock.json
+
+      - name: Lint shell scripts (shellcheck)
+        run: git ls-files '*.sh' .githooks/pre-commit | xargs shellcheck
+
+      - name: Lint PowerShell scripts (PSScriptAnalyzer)
+        shell: pwsh
+        run: ./scripts/lint-powershell.ps1
+
+      - run: npm ci
+        working-directory: desktop-client
+
+      - name: Lint desktop app (oxlint)
+        run: npm run lint
+        working-directory: desktop-client
+
+      - name: Typecheck desktop app (tsc)
+        run: npm run typecheck
+        working-directory: desktop-client
+
+      # Fails when a Claude Code login, token or key is committed, or when a
+      # locked npm package has a high or critical security advisory.
+      - name: Security audit
+        run: sh scripts/audit.sh
+
+  test-cli-sh:
+    name: Test CLI (sh)
+    # ubuntu's /bin/sh is dash, so this also checks the script stays POSIX.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh tests/claude-instances.test.sh
+
+  test-cli-powershell:
+    name: Test CLI (PowerShell, Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: PowerShell 7
+        shell: pwsh
+        run: ./tests/claude-instances.test.ps1
+
+      # The CLI must keep working in the Windows PowerShell that ships with Windows.
+      - name: Windows PowerShell 5.1
+        shell: powershell
+        run: ./tests/claude-instances.test.ps1
+
+  test-desktop:
+    name: Test desktop app (vitest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: desktop-client
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: desktop-client/package-lock.json
+
+      - run: npm ci
+
+      - run: npm test
+
+      # electron-vite build (typecheck + bundle), without packaging installers.
+      - run: npm run build

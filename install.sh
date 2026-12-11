@@ -23,7 +23,7 @@ mkdir -p "$BIN_DIR"
 src=""
 case "$0" in
     */install.sh|install.sh)
-        here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+        here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
         [ -f "$here/src/claude-instances.sh" ] && src="$here/src/claude-instances.sh"
         ;;
 esac
@@ -50,6 +50,7 @@ printf '#!/bin/sh\nexec claude-instances "$@"\n' >"$BIN_DIR/claude-instance"
 chmod +x "$BIN_DIR/claude-instance"
 
 echo "Installed $target (alias: claude-instance)"
+# shellcheck disable=SC2016 # $PATH is printed for the user to paste, not expanded here.
 case ":$PATH:" in
     *":$BIN_DIR:"*) ;;
     *) printf '\nWarning: %s is not on your PATH. Add this to your shell profile:\n  export PATH="%s:$PATH"\n' "$BIN_DIR" "$BIN_DIR" ;;

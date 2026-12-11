@@ -187,6 +187,43 @@ npm install
 npm run dev
 ```
 
+## Development
+
+The [Test and Lint](.github/workflows/test-and-lint.yml) workflow runs on every
+push to `main` and every pull request:
+
+| Job                  | What it runs                                                              |
+|----------------------|---------------------------------------------------------------------------|
+| Lint and audit       | shellcheck, PSScriptAnalyzer, oxlint and `tsc` for the desktop app, then `scripts/audit.sh` |
+| Test CLI (sh)        | `tests/claude-instances.test.sh` on Ubuntu (dash)                        |
+| Test CLI (PowerShell)| `tests/claude-instances.test.ps1` in PowerShell 7 and Windows PowerShell 5.1 |
+| Test desktop app     | `npm test` (vitest) and `npm run build` in `desktop-client`              |
+
+The CLI tests run the real scripts in a throwaway home folder with a fake
+`claude`, so they never touch your instances. They include the safety rules:
+unsafe names are refused, files without the marker or tag are never changed or
+deleted, `main` is never touched, and logins are never copied.
+
+`scripts/audit.sh` is the security audit. It fails when a Claude Code login,
+state or config folder (`.credentials.json`, `.claude.json`, `.claude/`,
+`.claude-*/`) or an `.env` / key file is tracked by git; when a tracked file
+contains an Anthropic API key, OAuth token or private key; or when a locked npm
+package of the desktop app has a high or critical advisory.
+
+```sh
+sh scripts/audit.sh                          # security audit
+sh tests/claude-instances.test.sh            # CLI tests (sh)
+pwsh -File tests/claude-instances.test.ps1   # CLI tests (PowerShell, Windows)
+pwsh -File scripts/lint-powershell.ps1       # PSScriptAnalyzer
+cd desktop-client && npm run lint && npm run typecheck && npm test
+```
+
+`npm install` in `desktop-client` turns on the pre-commit hook in
+[`.githooks/`](.githooks/pre-commit) (or run `git config core.hooksPath
+.githooks`). It runs the audit on every commit, and the lint and tests for the
+parts you changed. A tool that is not installed (shellcheck, PSScriptAnalyzer)
+is skipped with a warning.
+
 ## Uninstall
 
 ```powershell

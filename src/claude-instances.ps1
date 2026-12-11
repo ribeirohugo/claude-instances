@@ -119,7 +119,8 @@ function Test-OnPath([string]$Dir) {
     $full = [IO.Path]::GetFullPath($Dir).TrimEnd('\')
     foreach ($p in ($env:PATH -split ';')) {
         if (-not $p) { continue }
-        try { if ([IO.Path]::GetFullPath($p).TrimEnd('\') -ieq $full) { return $true } } catch { }
+        # A PATH entry that is not a valid path cannot be the bin folder: skip it.
+        try { if ([IO.Path]::GetFullPath($p).TrimEnd('\') -ieq $full) { return $true } } catch { continue }
     }
     return $false
 }

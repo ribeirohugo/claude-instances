@@ -1,0 +1,94 @@
+#!/bin/sh
+# Blocks the commit if the security audit fails (same checks as CI: no Claude
+# Code logins or tokens committed, no high npm advisories), or if the staged
+# changes fail their lint or tests:
+#
+#   *.sh                            shellcheck
+#   src/claude-instances.sh         tests/claude-instances.test.sh
+#   *.ps1 / *.psd1                  PSScriptAnalyzer
+#   src/claude-instances.ps1        tests/claude-instances.test.ps1 (Windows)
+#   desktop-client/                 npm run lint, typecheck and test
+#
+# Installed automatically by 'npm install' in desktop-client (its prepare
+# script runs 'git config core.hooksPath .githooks'), or run that command from
+# the repository root. A missing tool is reported and its check skipped.
+
+root=$(git rev-parse --show-toplevel) || exit 1
+cd "$root" || exit 1
+
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+
+fail() {
+    echo "" >&2
+    echo "pre-commit: $1 Commit aborted." >&2
+    [ -z "${2:-}" ] || echo "$2" >&2
+    exit 1
+}
+
+staged_match() { printf '%s\n' "$staged" | grep -E "$1"; }
+
+# ---- security audit (every commit) ----------------------------------------
+# Runs on every commit, not only when package-lock.json changes: advisories
+# are published against versions that are already locked.
+
+echo "pre-commit: running the security audit..."
+sh scripts/audit.sh ||
+    fail "the security audit reported problems." "Fix them, check 'sh scripts/audit.sh' passes, then commit again."
+
+# ---- shell scripts ------------------------------------------------------------
+
+staged_sh=$(staged_match '\.sh$')
+if [ -n "$staged_sh" ]; then
+    if command -v shellcheck >/dev/null 2>&1; then
+        echo "pre-commit: running shellcheck on staged shell scripts..."
+        # shellcheck disable=SC2086 # one file per word; repository paths have no spaces.
+        shellcheck $staged_sh || fail "shellcheck found problems in staged files."
+    else
+        echo "pre-commit: shellcheck not found on PATH. Skipping the shell lint." >&2
+    fi
+fi
+
+if [ -n "$(staged_match '^(src/claude-instances\.sh|tests/claude-instances\.test\.sh)$')" ]; then
+    echo "pre-commit: running the sh CLI tests..."
+    sh tests/claude-instances.test.sh >/dev/null ||
+        fail "the sh CLI tests failed." "Run 'sh tests/claude-instances.test.sh' to see the failures."
+fi
+
+# ---- PowerShell scripts ---------------------------------------------------------
+
+staged_ps=$(staged_match '\.(ps1|psd1)$')
+ps=$(command -v pwsh || command -v powershell)
+if [ -n "$staged_ps" ]; then
+    if [ -n "$ps" ]; then
+        echo "pre-commit: running PSScriptAnalyzer on staged PowerShell scripts..."
+        # shellcheck disable=SC2086 # one file per word; repository paths have no spaces.
+        "$ps" -NoProfile -ExecutionPolicy Bypass -File scripts/lint-powershell.ps1 $staged_ps ||
+            fail "PSScriptAnalyzer found problems in staged files."
+    else
+        echo "pre-commit: PowerShell not found on PATH. Skipping the PowerShell lint." >&2
+    fi
+fi
+
+if [ -n "$(staged_match '^(src/claude-instances\.ps1|tests/claude-instances\.test\.ps1)$')" ]; then
+    if [ "${OS:-}" = Windows_NT ] && [ -n "$ps" ]; then
+        echo "pre-commit: running the PowerShell CLI tests..."
+        "$ps" -NoProfile -ExecutionPolicy Bypass -File tests/claude-instances.test.ps1 >/dev/null ||
+            fail "the PowerShell CLI tests failed." "Run 'pwsh -File tests/claude-instances.test.ps1' to see the failures."
+    else
+        echo "pre-commit: the PowerShell CLI tests need Windows. Skipping them (CI runs them)." >&2
+    fi
+fi
+
+# ---- desktop app ------------------------------------------------------------------
+
+if [ -n "$(staged_match '^desktop-client/')" ]; then
+    if [ ! -d desktop-client/node_modules ]; then
+        echo "pre-commit: desktop-client/node_modules not found: run 'npm install' there first. Skipping its checks." >&2
+    else
+        echo "pre-commit: running the desktop app's lint, typecheck and tests..."
+        (cd desktop-client && npm run --silent lint && npm run --silent typecheck && npm test --silent) ||
+            fail "the desktop app's lint, typecheck or tests failed." "Run 'npm run lint', 'npm run typecheck' and 'npm test' in desktop-client."
+    fi
+fi
+
+exit 0
