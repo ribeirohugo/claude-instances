@@ -45,6 +45,62 @@ jobs:
       - name: Security audit
         run: sh scripts/audit.sh
 
+  lint-core:
+    name: Lint and audit core (Go)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: core
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          # Newest patch release, for its security fixes. Keep in step with core/go.mod.
+          go-version: '1.26.x'
+          cache-dependency-path: core/go.sum
+
+      - uses: golangci/golangci-lint-action@v8
+        with:
+          version: v2.9
+          working-directory: core
+
+      # Fails on known vulnerabilities in the Go toolchain or a dependency
+      # that the code actually reaches.
+      - name: Vulnerability check (govulncheck)
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+
+  test-core:
+    name: Test core (Go, ${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: core
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          # Newest patch release, for its security fixes. Keep in step with core/go.mod.
+          go-version: '1.26.x'
+          cache-dependency-path: core/go.sum
+
+      - run: go vet ./...
+
+      - run: go test -race ./...
+
+      # Every release target must at least build.
+      - name: Cross-compile
+        shell: bash
+        run: |
+          for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64; do
+            GOOS=${target%/*} GOARCH=${target#*/} CGO_ENABLED=0 go build -o /dev/null ./cmd/claude-instances
+          done
+
   test-cli-sh:
     name: Test CLI (sh)
     # ubuntu's /bin/sh is dash, so this also checks the script stays POSIX.

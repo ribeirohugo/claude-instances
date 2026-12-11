@@ -1,0 +1,46 @@
+# Builds the claude-instances binaries and publishes them as a GitHub release.
+# Run from this folder: goreleaser release --clean   (CI: .github/workflows/release-core.yml)
+version: 2
+
+project_name: claude-instances
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - id: claude-instances
+    main: ./cmd/claude-instances
+    binary: claude-instances
+    env:
+      - CGO_ENABLED=0
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X github.com/ribeirohugo/claude-instances/core/internal/release.Version={{ .Version }}
+
+archives:
+  - id: claude-instances
+    # No version in the name, so install scripts can always download
+    # releases/latest/download/claude-instances_<os>_<arch>.<ext>.
+    name_template: "claude-instances_{{ .Os }}_{{ .Arch }}"
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    files:
+      - src: ../LICENSE
+      - src: README.md
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  use: github
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^chore:"

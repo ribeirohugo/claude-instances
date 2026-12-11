@@ -1,0 +1,96 @@
+// Package usecase holds what claude-instances does: create, list, inspect,
+// rename, remove and run instances, and install itself. It talks to the file
+// system and to Claude Code only through the interfaces in this file, which
+// the adapter packages implement.
+package usecase
+
+import (
+	"context"
+	"time"
+
+	"github.com/ribeirohugo/claude-instances/core/internal/domain"
+)
+
+// Launchers manages the small files that start instances (claude-<name>).
+// Only files that carry the claude-instances marker count as managed.
+type Launchers interface {
+	// Paths returns every launcher file name would have on this system,
+	// whether it exists or not.
+	Paths(name domain.Name) []string
+	// Existing returns the launcher files of name that exist.
+	Existing(name domain.Name) []string
+	// IsManaged reports whether the file at path was written by claude-instances.
+	IsManaged(path string) bool
+	// Write writes (or rewrites) the launchers of name, pointing at configDir.
+	Write(name domain.Name, configDir string) error
+	// Remove deletes the managed launchers of name. Other files are kept.
+	Remove(name domain.Name) error
+	// List returns the names that have a managed launcher, sorted.
+	List() ([]domain.Name, error)
+}
+
+// BadgeResult says what adding the name badge did.
+type BadgeResult int
+
+// Outcomes of Configs.AddBadge.
+const (
+	BadgeAdded BadgeResult = iota
+	// BadgeKept means settings.json already had a status line and
+	// announcements, so it was left alone.
+	BadgeKept
+)
+
+// Configs manages instance config folders.
+type Configs interface {
+	// Dir is the config folder of name.
+	Dir(name domain.Name) string
+	// Exists reports whether anything exists where the config folder of name goes.
+	Exists(name domain.Name) bool
+	// DirExists reports whether path is a folder.
+	DirExists(path string) bool
+	// Tag marks the config folder as made by claude-instances, so prune
+	// never deletes folders that something else put there.
+	Tag(name domain.Name) error
+	// Tagged returns the names of tagged config folders, sorted.
+	Tagged() ([]domain.Name, error)
+	// Copy copies domain.CopyItems from srcDir into the config folder of
+	// name and returns the items it copied.
+	Copy(srcDir string, name domain.Name) ([]string, error)
+	// Move renames a config folder.
+	Move(from, to domain.Name) error
+	// Delete removes the config folder of name and everything in it.
+	Delete(name domain.Name) error
+	// Size is the total size of the files under dir, in bytes.
+	Size(dir string) int64
+	// AddBadge shows the instance name inside Claude Code, through keys in
+	// settings.json that are not set yet. It returns the settings file.
+	AddBadge(name domain.Name) (string, BadgeResult, error)
+	// MoveBadge rewrites a badge written for from so it shows to.
+	MoveBadge(from, to domain.Name) error
+}
+
+// State reads Claude Code's state file (.claude.json).
+type State interface {
+	// Read returns the account in the state file and when it last changed.
+	// A missing file gives a zero account and time.
+	Read(path string) (domain.Account, time.Time)
+}
+
+// RunTarget is what Claude.Run points Claude Code at.
+type RunTarget struct {
+	// ConfigDir and Instance are set for an instance and empty for main,
+	// which runs with CLAUDE_CONFIG_DIR unset.
+	ConfigDir string
+	Instance  string
+}
+
+// Claude is Claude Code itself.
+type Claude interface {
+	// Available reports whether 'claude' is on PATH.
+	Available() bool
+	// Run starts claude with args and waits for it; it returns its exit code.
+	Run(ctx context.Context, target RunTarget, args []string) (int, error)
+}
+
+// Confirm asks the user to type expected to go on.
+type Confirm func(prompt, expected string) bool

@@ -8,6 +8,7 @@
 #   *.ps1 / *.psd1                  PSScriptAnalyzer
 #   src/claude-instances.ps1        tests/claude-instances.test.ps1 (Windows)
 #   desktop-client/                 npm run lint, typecheck and test
+#   core/                           go vet, go test and golangci-lint
 #
 # Installed automatically by 'npm install' in desktop-client (its prepare
 # script runs 'git config core.hooksPath .githooks'), or run that command from
@@ -76,6 +77,24 @@ if [ -n "$(staged_match '^(src/claude-instances\.ps1|tests/claude-instances\.tes
             fail "the PowerShell CLI tests failed." "Run 'pwsh -File tests/claude-instances.test.ps1' to see the failures."
     else
         echo "pre-commit: the PowerShell CLI tests need Windows. Skipping them (CI runs them)." >&2
+    fi
+fi
+
+# ---- core (Go) ----------------------------------------------------------------------
+
+if [ -n "$(staged_match '^core/')" ]; then
+    if command -v go >/dev/null 2>&1; then
+        echo "pre-commit: running go vet and the core tests..."
+        (cd core && go vet ./... && go test ./... >/dev/null) ||
+            fail "go vet or the core tests failed." "Run 'go vet ./...' and 'go test ./...' in core."
+        if command -v golangci-lint >/dev/null 2>&1; then
+            echo "pre-commit: running golangci-lint on core..."
+            (cd core && golangci-lint run ./...) || fail "golangci-lint found problems in core."
+        else
+            echo "pre-commit: golangci-lint not found on PATH. Skipping the Go lint (CI runs it)." >&2
+        fi
+    else
+        echo "pre-commit: go not found on PATH. Skipping the core checks (CI runs them)." >&2
     fi
 fi
 

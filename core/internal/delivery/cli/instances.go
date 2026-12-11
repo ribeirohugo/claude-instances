@@ -1,0 +1,427 @@
+package cli
+
+import (
+	"encoding/json"
+	"fmt"
+
+	"github.com/spf13/cobra"
+
+	"github.com/ribeirohugo/claude-instances/core/internal/domain"
+	"github.com/ribeirohugo/claude-instances/core/internal/usecase"
+)
+
+// ---- create / clone -------------------------------------------------------------
+
+func (a *App) createCmd(s *streams) *cobra.Command {
+	var in usecase.CreateInput
+	var copyConfig bool
+	c := &cobra.Command{
+		Use:     "create <name>",
+		Aliases: []string{"add", "new"},
+		Short:   "Create the command 'claude-<name>' (config: ~/.claude-instances/<name>)",
+		Args:    noExtraArgs(1),
+		RunE: func(_ *cobra.Command, args []string) error {
+			in.Name = firstArg(args)
+			if copyConfig && in.CopyFrom == "" {
+				in.CopyFrom = domain.MainName
+			}
+			return a.create(s, in)
+		},
+	}
+	f := c.Flags()
+	f.BoolVar(&copyConfig, "copy-config", false, "copy CLAUDE.md, settings, keybindings, skills, agents, commands from your main ~/.claude")
+	f.StringVar(&in.CopyFrom, "from", "", "copy the same items from another instance instead ('main' is ~/.claude)")
+	f.BoolVarP(&in.Force, "force", "f", false, "rewrite the launcher if it already exists")
+	f.BoolVar(&in.NoBadge, "no-badge", false, "do not show the instance name in Claude Code")
+	return c
+}
+
+func (a *App) cloneCmd(s *streams) *cobra.Command {
+	var in usecase.CreateInput
+	c := &cobra.Command{
+		Use:     "clone <src> <new>",
+		Aliases: []string{"cp"},
+		Short:   "Create <new> with the config of <src> (no login/history)",
+		Args:    exactArgs(2, "clone <src> <new>"),
+		RunE: func(_ *cobra.Command, args []string) error {
+			in.CopyFrom, in.Name = args[0], args[1]
+			return a.create(s, in)
+		},
+	}
+	c.Flags().BoolVarP(&in.Force, "force", "f", false, "rewrite the launcher if it already exists")
+	c.Flags().BoolVar(&in.NoBadge, "no-badge", false, "do not show the instance name in Claude Code")
+	return c
+}
+
+func (a *App) create(s *streams, in usecase.CreateInput) error {
+	res, err := a.Instances.Create(in)
+	if res != nil {
+		s.printf("Created instance '%s'\n", res.Name)
+		s.printf("  command: %s\n", res.Name.Command())
+		s.printf("  config:  %s\n", res.ConfigDir)
+		if res.CopiedFrom != "" {
+			s.printf("Copying config from %s\n", res.CopiedFrom)
+			for _, item := range res.Copied {
+				s.printf("  copied %s\n", item)
+			}
+		}
+		if res.Badge != nil {
+			if *res.Badge == usecase.BadgeKept {
+				s.printf("  kept status line and announcements already in %s\n", res.SettingsFile)
+			} else {
+				s.printf("  added name badge to %s\n", res.SettingsFile)
+			}
+		}
+	}
+	if err != nil {
+		return err
+	}
+	if !res.BinDirOnPath {
+		s.printf("\nWarning: %s is not on your PATH, so '%s' will not be found.\n", res.BinDir, res.Name.Command())
+	}
+	s.printf("\nRun '%s' (or: claude-instances run %s). It will ask you to log in.\n", res.Name.Command(), res.Name)
+	return nil
+}
+
+// ---- ls / inspect -------------------------------------------------------------------
+
+func (a *App) listCmd(s *streams) *cobra.Command {
+	var all, quiet, asJSON bool
+	c := &cobra.Command{
+		Use:     "ls",
+		Aliases: []string{"list", "ps"},
+		Short:   "List instances (the first row, 'main', is your original 'claude')",
+		Args:    noExtraArgs(0),
+		RunE: func(_ *cobra.Command, _ []string) error {
+			if quiet {
+				names, err := a.Instances.Names(all)
+				for _, n := range names {
+					s.printf("%s\n", n)
+				}
+				return err
+			}
+			list, err := a.Instances.List(all)
+			if err != nil {
+				return err
+			}
+			if asJSON {
+				out := make([]instanceJSON, len(list))
+				for i, inst := range list {
+					out[i] = toJSON(inst, false)
+				}
+				return writeJSON(s, out)
+			}
+			printTable(s, list)
+			return nil
+		},
+	}
+	c.Flags().BoolVarP(&all, "all", "a", false, "also show config folders left behind by 'rm'")
+	c.Flags().BoolVarP(&quiet, "quiet", "q", false, "print names only (without 'main')")
+	c.Flags().BoolVar(&asJSON, "json", false, "print as JSON (sizes are not computed; use inspect)")
+	return c
+}
+
+func printTable(s *streams, list []domain.Instance) {
+	const row = "%-14s %-20s %-30s %-17s %s\n"
+	s.printf(row, "NAME", "COMMAND", "ACCOUNT", "LAST USED", "CONFIG")
+	for _, i := range list {
+		cmd := i.Command()
+		if i.Removed {
+			cmd = "(removed)"
+		}
+		acct := i.Account.Email
+		if acct == "" {
+			acct = "-"
+		}
+		s.printf(row, i.Name, cmd, acct, formatTime(i), i.ConfigDir)
+	}
+	if len(list) <= 1 {
+		s.printf("\nNo instances yet. Create one with: claude-instances create <name>\n")
+	}
+}
+
+func (a *App) inspectCmd(s *streams) *cobra.Command {
+	var asJSON bool
+	c := &cobra.Command{
+		Use:   "inspect <name>",
+		Short: "Show details: command, config, account, size, last use",
+		Args:  noExtraArgs(1),
+		RunE: func(_ *cobra.Command, args []string) error {
+			inst, err := a.Instances.Inspect(firstArg(args))
+			if err != nil {
+				return err
+			}
+			if asJSON {
+				return writeJSON(s, toJSON(inst, true))
+			}
+			printDetails(s, inst)
+			return nil
+		},
+	}
+	c.Flags().BoolVar(&asJSON, "json", false, "print as JSON")
+	return c
+}
+
+func printDetails(s *streams, i domain.Instance) {
+	acct := i.Account.Email
+	if acct == "" {
+		acct = "not logged in"
+	}
+	if i.Account.Org != "" {
+		acct += " (" + i.Account.Org + ")"
+	}
+	cmd := i.Command()
+	if cmd == "" {
+		cmd = "(removed)"
+	}
+	s.printf("Name:       %s\n", i.Name)
+	s.printf("Command:    %s\n", cmd)
+	if i.Main {
+		s.printf("Managed:    no (your main Claude Code; never changed or removed by claude-instances)\n")
+	}
+	s.printf("Config:     %s\n", i.ConfigDir)
+	for _, l := range i.Launchers {
+		s.printf("Launcher:   %s\n", l)
+	}
+	s.printf("Account:    %s\n", acct)
+	s.printf("Last used:  %s\n", formatTime(i))
+	s.printf("Size:       %s\n", formatSize(i.SizeBytes))
+}
+
+// ---- run ------------------------------------------------------------------------
+
+func (a *App) runCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:     "run <name> [claude args...]",
+		Aliases: []string{"start"},
+		Short:   "Start an instance ('main' runs plain claude); extra args go to claude",
+		// Everything after the name belongs to claude, flags included.
+		DisableFlagParsing: true,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if len(args) > 0 && (args[0] == "-h" || args[0] == "--help") {
+				return cmd.Help()
+			}
+			rest := []string{}
+			if len(args) > 1 {
+				rest = args[1:]
+			}
+			if len(rest) > 0 && rest[0] == "--" {
+				rest = rest[1:]
+			}
+			code, err := a.Instances.Run(cmd.Context(), firstArg(args), rest)
+			if err != nil {
+				return err
+			}
+			if code != 0 {
+				return exitError{code}
+			}
+			return nil
+		},
+	}
+}
+
+// ---- rename -----------------------------------------------------------------------
+
+func (a *App) renameCmd(s *streams) *cobra.Command {
+	return &cobra.Command{
+		Use:     "rename <old> <new>",
+		Aliases: []string{"mv"},
+		Short:   "Rename an instance (moves its config folder)",
+		Args:    exactArgs(2, "rename <old> <new>"),
+		RunE: func(_ *cobra.Command, args []string) error {
+			name, dir, err := a.Instances.Rename(args[0], args[1])
+			if err != nil {
+				return err
+			}
+			s.printf("Renamed '%s' to '%s'\n", args[0], name)
+			s.printf("  command: %s\n", name.Command())
+			s.printf("  config:  %s\n", dir)
+			return nil
+		},
+	}
+}
+
+// ---- rm / prune -------------------------------------------------------------------
+
+func (a *App) removeCmd(s *streams) *cobra.Command {
+	var purge, yes bool
+	c := &cobra.Command{
+		Use:     "rm <name>...",
+		Aliases: []string{"remove"},
+		Short:   "Remove instance commands; config folders are kept unless --purge",
+		RunE: func(_ *cobra.Command, args []string) error {
+			var confirm usecase.Confirm
+			if !yes {
+				confirm = s.confirm
+			}
+			outcomes, err := a.Instances.Remove(args, purge, confirm)
+			for _, o := range outcomes {
+				s.printf("Removed command '%s'\n", o.Name.Command())
+				switch {
+				case !o.ConfigFound:
+				case o.Deleted:
+					s.printf("Deleted %s\n", o.ConfigDir)
+				case o.Declined:
+					s.printf("Kept config folder %s\n", o.ConfigDir)
+				default:
+					s.printf("Kept config folder %s (delete later with: claude-instances prune)\n", o.ConfigDir)
+				}
+			}
+			return err
+		},
+	}
+	c.Flags().BoolVar(&purge, "purge", false, "also delete the config folder (login, history, settings)")
+	c.Flags().BoolVarP(&yes, "yes", "y", false, "do not ask for confirmation")
+	return c
+}
+
+func (a *App) pruneCmd(s *streams) *cobra.Command {
+	var yes bool
+	c := &cobra.Command{
+		Use:   "prune",
+		Short: "Delete config folders of removed instances",
+		Args:  noExtraArgs(0),
+		RunE: func(_ *cobra.Command, _ []string) error {
+			var confirm usecase.Confirm
+			if !yes {
+				confirm = s.confirm
+			}
+			shown := false
+			deleted, err := a.Instances.Prune(func(dirs []string) {
+				shown = true
+				s.printf("Config folders of removed instances:\n")
+				for _, d := range dirs {
+					s.printf("  %s\n", d)
+				}
+			}, confirm)
+			for _, d := range deleted {
+				s.printf("Deleted %s\n", d)
+			}
+			if err == nil && !shown {
+				s.printf("Nothing to prune.\n")
+			}
+			return err
+		},
+	}
+	c.Flags().BoolVarP(&yes, "yes", "y", false, "do not ask for confirmation")
+	return c
+}
+
+// ---- env --------------------------------------------------------------------------
+
+func (a *App) envCmd(s *streams) *cobra.Command {
+	var unset bool
+	var shell string
+	c := &cobra.Command{
+		Use:   "env <name>",
+		Short: "Print the line that points 'claude' in this shell at an instance",
+		Long: `Print the line that points 'claude' in this shell at an instance
+('env main' points it back at ~/.claude).
+
+  sh, bash, zsh:   eval "$(claude-instances env work)"
+  PowerShell:      claude-instances env work | Invoke-Expression`,
+		Args: noExtraArgs(1),
+		RunE: func(_ *cobra.Command, args []string) error {
+			if shell == "" {
+				shell = a.defaultShell()
+			}
+			sh, err := parseShell(shell)
+			if err != nil {
+				return err
+			}
+			t, err := a.Instances.Env(firstArg(args), unset)
+			if err != nil {
+				return err
+			}
+			s.printf("%s", envLines(sh, t))
+			return nil
+		},
+	}
+	c.Flags().BoolVarP(&unset, "unset", "u", false, "print the line that undoes it")
+	c.Flags().StringVar(&shell, "shell", "", "sh (bash, zsh), powershell (pwsh) or cmd; default: this system's shell")
+	return c
+}
+
+// defaultShell is sh, except in a Windows console outside Git Bash.
+func (a *App) defaultShell() string {
+	if v := a.Getenv("CLAUDE_INSTANCES_SHELL"); v != "" {
+		return v
+	}
+	if a.Paths.Windows() && a.Getenv("MSYSTEM") == "" {
+		return "powershell"
+	}
+	return "sh"
+}
+
+// ---- shared ---------------------------------------------------------------------
+
+// instanceJSON is the output of inspect --json and ls --json, which the
+// desktop app reads. Keys and types must stay compatible.
+type instanceJSON struct {
+	Name      string   `json:"name"`
+	Command   *string  `json:"command"`
+	Main      bool     `json:"main"`
+	Config    string   `json:"config"`
+	Launchers []string `json:"launchers"`
+	Account   *string  `json:"account"`
+	Org       *string  `json:"org"`
+	LastUsed  *string  `json:"lastUsed"`
+	SizeBytes *int64   `json:"sizeBytes,omitempty"`
+}
+
+func toJSON(i domain.Instance, withSize bool) instanceJSON {
+	out := instanceJSON{
+		Name:      string(i.Name),
+		Command:   optional(i.Command()),
+		Main:      i.Main,
+		Config:    i.ConfigDir,
+		Launchers: i.Launchers,
+		Account:   optional(i.Account.Email),
+		Org:       optional(i.Account.Org),
+	}
+	if out.Launchers == nil {
+		out.Launchers = []string{}
+	}
+	if !i.LastUsed.IsZero() {
+		t := i.LastUsed.Format("2006-01-02T15:04:05.000Z07:00")
+		out.LastUsed = &t
+	}
+	if withSize {
+		out.SizeBytes = &i.SizeBytes
+	}
+	return out
+}
+
+func optional(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
+}
+
+func writeJSON(s *streams, v any) error {
+	enc := json.NewEncoder(s.out)
+	enc.SetIndent("", "  ")
+	enc.SetEscapeHTML(false)
+	return enc.Encode(v)
+}
+
+func formatTime(i domain.Instance) string {
+	if i.LastUsed.IsZero() {
+		return "never"
+	}
+	return i.LastUsed.Format("2006-01-02 15:04")
+}
+
+func formatSize(b int64) string {
+	const k = 1024
+	switch {
+	case b >= k*k*k:
+		return fmt.Sprintf("%.1f GB", float64(b)/(k*k*k))
+	case b >= k*k:
+		return fmt.Sprintf("%.1f MB", float64(b)/(k*k))
+	case b >= k:
+		return fmt.Sprintf("%.1f KB", float64(b)/k)
+	}
+	return fmt.Sprintf("%d B", b)
+}
