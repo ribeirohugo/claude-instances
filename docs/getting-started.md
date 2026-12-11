@@ -33,6 +33,12 @@ curl -fsSL https://raw.githubusercontent.com/ribeirohugo/claude-instances/main/i
 </tr>
 </table>
 
+**Windows, from cmd or Explorer:** download [`install.bat`](install.bat) and double-click it, or run this in cmd:
+```bat
+curl -fsSLO https://raw.githubusercontent.com/ribeirohugo/claude-instances/main/install.bat && install.bat
+```
+It runs `install.ps1` for you, so it does exactly the same thing.
+
 The installer:
 
 1. downloads the release for your OS and CPU from GitHub,
@@ -43,7 +49,13 @@ It never replaces a newer version, and it replaces the earlier shell/PowerShell 
 
 ```sh
 claude-instances version
-claude-instances self status
+claude-instances doctor      # checks claude and the launcher folder are on PATH
+```
+
+Optional: <kbd>Tab</kbd> completion for commands and instance names (see [`completion`](cli-reference.md#completion) for zsh, fish and PowerShell):
+
+```sh
+echo 'eval "$(claude-instances completion bash)"' >> ~/.bashrc
 ```
 
 <details>
@@ -117,7 +129,7 @@ personal       claude-personal      me@example.org                 2026-12-10 21
 work           claude-work          me@acme.dev                    2026-12-11 14:52  ~/.claude-instances/work
 ```
 
-Inside Claude Code, `/status` shows the same thing.
+Inside Claude Code, `/status` shows the same thing. `claude-instances doctor` warns if two instances ended up on the same account.
 
 > [!NOTE]
 > **macOS:** Claude Code stores logins in the Keychain. After logging in to two instances, run `/status` in each to make sure they show different accounts. See the [FAQ](faq.md#macos-both-instances-show-the-same-account).

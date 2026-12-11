@@ -7,6 +7,41 @@
 ## General
 
 <details>
+<summary><b>Why not just an alias like <code>CLAUDE_CONFIG_DIR=~/.claude-work claude</code>?</b></summary>
+
+That's the core idea, and claude-instances uses the same variable. If one alias works for you, keep it. claude-instances adds what an alias can't do on its own: real commands that work in every shell (PowerShell, cmd and Git Bash on Windows included) and from scripts, `ls` with the account of each instance, copying your setup without copying your login, the instance name in Claude Code's status line, safe rename/remove/restore, `doctor`, and the desktop app with plan usage. See the [comparison](../README.md#-why-not-just-an-alias).
+
+</details>
+
+<details>
+<summary><b>Is it OK to use several accounts like this?</b></summary>
+
+claude-instances is meant for keeping accounts you're entitled to apart, for example a work account from your employer and your own personal one, or one per client. It never pools usage, rotates accounts or switches account for you when you hit a limit, and it won't add that. Each account is still subject to [Anthropic's terms](https://www.anthropic.com/legal), and it's on you to follow them, just as when you log in and out by hand.
+
+</details>
+
+<details>
+<summary><b>Does it send any data anywhere?</b></summary>
+
+The CLI never uses the network. The install scripts download a release from GitHub, and that's all. The desktop app has no telemetry: its only network request is the plan usage check, which sends an instance's OAuth token to `api.anthropic.com` (the server Claude Code itself uses). You can turn it off in the app's **Settings**, and then the app makes no requests at all. Details in [SECURITY.md](../SECURITY.md#how-credentials-are-handled).
+
+</details>
+
+<details>
+<summary><b>Does it work with the VS Code or JetBrains extension?</b></summary>
+
+The extensions run Claude Code with the environment the editor was started with, so by default they use your main `~/.claude`. To use an instance in an editor, start the editor from a terminal that points at it, for example `eval "$(claude-instances env work)"` then `code .` (PowerShell: `claude-instances env work | iex`, then `code .`). Or run `claude-work` in the editor's integrated terminal.
+
+</details>
+
+<details>
+<summary><b>Does it work with the Claude desktop app or claude.ai?</b></summary>
+
+No. It's for **Claude Code**, the command line tool, which is the one that reads `CLAUDE_CONFIG_DIR`.
+
+</details>
+
+<details>
 <summary><b>Does this change or patch Claude Code?</b></summary>
 
 No. It uses Claude Code's own `CLAUDE_CONFIG_DIR` environment variable. Launchers are a few lines of shell or batch script that set it and run `claude`. Uninstall claude-instances and Claude Code is exactly as it was.
@@ -64,6 +99,9 @@ Yes. Set `CLAUDE_INSTANCES_DIR` (default `~/.claude-instances`). To put the laun
 
 ## Troubleshooting
 
+> [!TIP]
+> Start with **`claude-instances doctor`**. It checks `claude` and the launcher folder on `PATH`, launchers that use the wrong folder, and instances logged in to the same account, and tells you the fix for each.
+
 <details>
 <summary><b><code>claude-work</code>: command not found</b></summary>
 
@@ -83,7 +121,7 @@ Something in your shell has set `CLAUDE_CONFIG_DIR`, for example an earlier `cla
 <details>
 <summary id="macos-both-instances-show-the-same-account"><b>macOS: both instances show the same account</b></summary>
 
-On macOS, Claude Code stores logins in the Keychain instead of the config folder. After logging in to each instance, run `/status` in each to confirm they show different accounts. If one shows the wrong account, run `/login` in it again. The desktop app shows login state on macOS, but not plan usage.
+On macOS, Claude Code stores logins in the Keychain instead of the config folder. After logging in to each instance, run `claude-instances doctor` (it warns when two instances use the same account), or `/status` in each. If one shows the wrong account, run `/login` in it again. The desktop app shows login state on macOS, but not plan usage.
 
 </details>
 
@@ -125,6 +163,13 @@ Yes. Delete the `statusLine` and `companyAnnouncements` entries from `~/.claude-
 ## Desktop app
 
 <details>
+<summary><b>Windows says the app is from an unknown publisher</b></summary>
+
+The release builds aren't code-signed yet, so SmartScreen asks before the first start. Click **More info → Run anyway**. Every release file has a signed build provenance attestation, so you can check where it came from first: `gh attestation verify <file> --repo ribeirohugo/claude-instances`. Or [build it yourself](desktop-app.md#get-the-app).
+
+</details>
+
+<details>
 <summary><b>The plan usage column says "usage unavailable"</b></summary>
 
 The usage comes from the endpoint Claude Code's `/usage` reads, which is not a documented API. If it changes, or you're offline, the app shows "usage unavailable" and everything else keeps working. On macOS usage isn't available, because the login is in the Keychain.
@@ -154,4 +199,4 @@ AppArmor blocks Electron's sandbox for AppImages. Start it with `--no-sandbox`, 
 
 ---
 
-Still stuck? [Open an issue](https://github.com/ribeirohugo/claude-instances/issues) with the output of `claude-instances version` and `claude-instances self status`.
+Still stuck? [Open an issue](https://github.com/ribeirohugo/claude-instances/issues) with the output of `claude-instances version` and `claude-instances doctor`.

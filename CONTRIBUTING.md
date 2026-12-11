@@ -10,6 +10,7 @@ claude-instances/
 ├── desktop-client/    The desktop app (Electron + React + MUI)  → desktop-client/README.md
 ├── install.sh         Installer for macOS / Linux
 ├── install.ps1        Installer for Windows
+├── install.bat        Runs install.ps1 from cmd or a double-click
 ├── scripts/           audit.sh (security audit), lint-powershell.ps1
 ├── .githooks/         pre-commit hook
 ├── .github/workflows/ test-and-lint.yml, release-core.yml
@@ -101,16 +102,16 @@ A tool that isn't installed is skipped with a warning.
 
 ## Releases
 
-Push a version tag to publish the CLI:
+Push a version tag to publish the CLI and the desktop app:
 
 ```sh
 git tag v0.2.0
 git push origin v0.2.0
 ```
 
-[Release core](.github/workflows/release-core.yml) runs the tests, then GoReleaser builds every platform and publishes the binaries and `checksums.txt` that the install scripts download. To try a release build locally: `cd core && goreleaser release --snapshot --clean`.
+The [Release](.github/workflows/release-core.yml) workflow runs the tests, then GoReleaser builds every platform and publishes the binaries and `checksums.txt` that the install scripts download. Then it builds the desktop app for Windows (installer and portable) and Linux (AppImage), stamped with the tag's version, and adds them to the same release. Every file gets a signed build provenance attestation (see [SECURITY.md](SECURITY.md#verifying-a-download)). To try a release build locally: `cd core && goreleaser release --snapshot --clean`.
 
-The desktop app is packaged per platform with `npm run dist:win`, `dist:mac` or `dist:linux`. See [`desktop-client/README.md`](desktop-client/README.md#packaging).
+The desktop app is packaged locally per platform with `npm run dist:win`, `dist:mac` or `dist:linux`. macOS builds aren't in the release yet: they need signing and notarizing to open without a warning. See [`desktop-client/README.md`](desktop-client/README.md#packaging).
 
 ## License
 

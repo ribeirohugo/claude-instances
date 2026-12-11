@@ -16,7 +16,23 @@ Built with **Electron · React · TypeScript · Material UI**. Runs on Windows, 
 
 ## Get the app
 
-Build it from source (Node.js 22 or later, and Go 1.27 for the bundled CLI):
+**Download** it from [Releases](https://github.com/ribeirohugo/claude-instances/releases):
+
+| Platform | File |
+|---|---|
+| Windows | `Claude Instances Setup <version>.exe` (installer) or `Claude Instances <version>.exe` (portable) |
+| Linux | `Claude Instances-<version>.AppImage` |
+| macOS | Not yet: build from source (below) |
+
+The builds aren't code-signed yet, so Windows SmartScreen asks you to confirm the first time (**More info → Run anyway**). Each file has a signed build provenance attestation, so you can check it was built by this repository's release workflow:
+
+```sh
+gh attestation verify "Claude Instances Setup <version>.exe" --repo ribeirohugo/claude-instances
+```
+
+### Build from source
+
+You need Node.js 22 or later, and Go 1.27 for the bundled CLI:
 
 ```sh
 cd desktop-client
@@ -108,9 +124,9 @@ Press <kbd>Ctrl</kbd>+<kbd>`</kbd> to open it. It shows every `claude-instances`
 | Check | How | Network |
 |---|---|---|
 | Login | `claude auth status --json` with the instance's `CLAUDE_CONFIG_DIR` | None, it reads local files |
-| Plan usage | The endpoint Claude Code's `/usage` reads, with the instance's OAuth token | `api.anthropic.com` only |
+| Plan usage | The endpoint Claude Code's `/usage` reads, with the instance's OAuth token | `api.anthropic.com` only. Can be turned off |
 
-Neither check sends a prompt, so **neither uses tokens**.
+Neither check sends a prompt, so **neither uses tokens**. To keep the app fully offline, turn off **Settings → Privacy → Check plan usage**. The app then never reads a token, and shows a dash instead of usage.
 
 - **When the login is checked:** when the list loads or refreshes (including when the window regains focus), every minute for running instances, and right after a session ends, since that is where `/login` and `/logout` happen.
 - **When usage is fetched:** for logged-in instances when it is missing or older than 5 minutes, after a session ends, and on **Recheck**. At most once every 15 seconds per instance.
@@ -132,8 +148,10 @@ A Claude Code process that belongs to no instance counts as `main`. An instance 
 
 ## Privacy
 
-- The OAuth token is read from the instance's `.credentials.json`, sent **only** to `api.anthropic.com`, and never logged.
-- Nothing else leaves your machine. App preferences are stored in Electron's user data folder.
+- **No telemetry**, no analytics, no update checks.
+- The plan usage check is the only network request. It reads the OAuth token from the instance's `.credentials.json`, sends it **only** to `api.anthropic.com`, and never logs it.
+- **Settings → Privacy → Check plan usage** turns it off. The setting is enforced in the app's main process, so with it off no token is read and nothing is sent.
+- App preferences are stored in Electron's user data folder.
 
 ## Platform notes
 

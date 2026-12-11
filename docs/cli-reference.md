@@ -12,11 +12,13 @@ claude-instances rename <old> <new>
 claude-instances rm <name>... [--purge] [--yes]
 claude-instances prune [--yes]
 claude-instances env <name> [--unset] [--shell sh|powershell|cmd]
+claude-instances doctor [--json]
+claude-instances completion bash|zsh|fish|powershell
 claude-instances self status | install | uninstall
 claude-instances help | version
 ```
 
-**Commands:** [`create`](#create) · [`clone`](#clone) · [`ls`](#ls) · [`run`](#run) · [`inspect`](#inspect) · [`rename`](#rename) · [`rm`](#rm) · [`prune`](#prune) · [`env`](#env) · [`self`](#self) · [`version`](#version)
+**Commands:** [`create`](#create) · [`clone`](#clone) · [`ls`](#ls) · [`run`](#run) · [`inspect`](#inspect) · [`rename`](#rename) · [`rm`](#rm) · [`prune`](#prune) · [`env`](#env) · [`doctor`](#doctor) · [`completion`](#completion) · [`self`](#self) · [`version`](#version)
 **Also:** [Aliases](#aliases) · [Names](#names) · [The `main` instance](#the-main-instance) · [Environment variables](#environment-variables) · [JSON output](#json-output)
 
 ---
@@ -175,6 +177,51 @@ It sets `CLAUDE_CONFIG_DIR` and `CLAUDE_INSTANCE`. `env main` (or `--unset`) poi
 ---
 
 ## claude-instances itself
+
+### `doctor`
+
+Checks the setup and says how to fix what's wrong. It only reads, and never changes anything.
+
+```
+$ claude-instances doctor
+  ok    Claude Code ('claude') is on PATH
+  ok    /home/me/.local/bin is on PATH
+  ok    2 instance(s), each launcher uses its own config folder
+  WARN  personal and work are logged in to the same account (me@example.com)
+        Fine if that's on purpose. Otherwise, start one of them and run /login with the other account.
+        -> claude-instances run work, then /login
+  ok    Plain 'claude' in this shell uses your main ~/.claude
+
+No problems, 1 warning(s).
+```
+
+| Check | Result when it's off |
+|---|---|
+| `claude` is on `PATH` | **FAIL**: no instance can start |
+| The launcher folder is on `PATH` | WARN: `claude-<name>` won't be found |
+| Each launcher uses its instance's config folder | WARN: e.g. after `CLAUDE_INSTANCES_DIR` changed. Fix with `create <name> --force` |
+| Each instance's config folder exists | WARN: it would start with a fresh login |
+| No two instances (or `main`) share an account | WARN: usually a login mistake |
+| This shell's `CLAUDE_CONFIG_DIR` | INFO: plain `claude` uses an instance here (after `env`) |
+| Config folders kept by `rm` | INFO: restore with `create`, or delete with `prune` |
+
+It exits with `1` only when something stops instances from working (a **FAIL**). `--json` prints `{"ok": true, "checks": [{"status", "title", "detail", "fix"}]}`. Paste its output when you [open an issue](https://github.com/ribeirohugo/claude-instances/issues).
+
+### `completion`
+
+Prints a script that completes commands, flags and **instance names** with <kbd>Tab</kbd>. Names are looked up when you press <kbd>Tab</kbd>, so new and renamed instances complete straight away.
+
+```sh
+echo 'eval "$(claude-instances completion bash)"' >> ~/.bashrc     # bash
+echo 'eval "$(claude-instances completion zsh)"' >> ~/.zshrc       # zsh
+claude-instances completion fish > ~/.config/fish/completions/claude-instances.fish   # fish
+```
+
+```powershell
+Add-Content $PROFILE 'claude-instances completion powershell | Out-String | Invoke-Expression'
+```
+
+Open a new terminal afterwards. `run <name> <Tab>` then falls back to file completion, for the arguments that go to `claude`.
 
 ### `self`
 

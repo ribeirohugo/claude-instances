@@ -22,8 +22,18 @@ You'll get an acknowledgement as soon as possible, and a fix or mitigation will 
 | **Copying** | `--copy-config`, `--from` and `clone` copy an allowlist of setup files. Logins, `.claude.json`, history and sessions are never copied |
 | **Deleting** | Only `rm --purge` deletes a config folder, and only after you type the name, and only if the folder has the `.claude-instance` tag |
 | **Network (CLI)** | None. The CLI works entirely offline. The install scripts download a release from GitHub and verify its SHA-256 checksum before running it |
-| **Network (desktop app)** | The plan usage check reads the instance's OAuth access token and sends it **only** to `api.anthropic.com`. It is never logged, and never renewed by the app |
+| **Network (desktop app)** | The plan usage check reads the instance's OAuth access token and sends it **only** to `api.anthropic.com`. It is never logged, and never renewed by the app. Turn it off in **Settings → Privacy** and the app reads no token and makes no request. There is no telemetry |
 | **Command execution** | The desktop app's Claude Code actions come from a fixed allowlist (`desktop-client/src/shared/actions.ts`). The UI can't make it run arbitrary `claude` commands |
+
+## Verifying a download
+
+The install scripts check each archive against the release's `checksums.txt`. That catches a broken download, but both files come from the same place. To check where a file came from, use its **build provenance attestation**: the release workflow signs one for every file it publishes (CLI archives, `checksums.txt` and the desktop app), through GitHub's [artifact attestations](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations).
+
+```sh
+gh attestation verify claude-instances_linux_amd64.tar.gz --repo ribeirohugo/claude-instances
+```
+
+It succeeds only if the file was built by this repository's `.github/workflows/release-core.yml` from a tagged commit, and wasn't changed since.
 
 ## Guarding the repository
 

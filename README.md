@@ -14,7 +14,7 @@
 [![Platforms](https://img.shields.io/badge/platforms-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-7a91ee?style=flat-square)](#-install)
 [![License: MIT](https://img.shields.io/badge/license-MIT-b3c0f6?style=flat-square)](LICENSE)
 
-**[Install](#-install)** · **[Quick start](#-quick-start)** · **[Desktop app](#%EF%B8%8F-desktop-app)** · **[How it works](#-how-it-works)** · **[Commands](#-commands)** · **[Docs](docs/README.md)** · **[FAQ](docs/faq.md)**
+**[Why?](#-why-not-just-an-alias)** · **[Install](#-install)** · **[Quick start](#-quick-start)** · **[Desktop app](#%EF%B8%8F-desktop-app)** · **[How it works](#-how-it-works)** · **[Commands](#-commands)** · **[Docs](docs/README.md)** · **[FAQ](docs/faq.md)**
 
 </div>
 
@@ -73,6 +73,20 @@ It only touches files it created, never copies logins, never modifies your main 
 </tr>
 </table>
 
+## 🤔 Why not just an alias?
+
+You can! `alias claude-work='CLAUDE_CONFIG_DIR=~/.claude-work claude'` is the core of it, and claude-instances uses that same variable. If one alias does the job for you, keep it. claude-instances is for the rest:
+
+| | A shell alias | claude-instances |
+|---|---|---|
+| Works in bash, zsh, PowerShell, cmd and Git Bash, and from scripts and other tools | One shell, interactive only | ✅ Real commands on your `PATH` |
+| Which account does each one use? | Start each, run `/status` | ✅ `claude-instances ls` |
+| Start from your current setup without copying your login | `cp -r` and hope | ✅ `--copy-config` / `clone` copy an allowlist, never credentials |
+| Which instance am I in right now? | – | ✅ Name in the status line |
+| Rename, remove, restore | By hand | ✅ Only touches its own files, asks before deleting |
+| Two instances on one account, `PATH` problems, stale launchers | – | ✅ `claude-instances doctor` |
+| Plan usage of every account at a glance | – | ✅ Desktop app |
+
 ## 📦 Install
 
 > [!NOTE]
@@ -98,12 +112,22 @@ curl -fsSL https://raw.githubusercontent.com/ribeirohugo/claude-instances/main/i
 </tr>
 </table>
 
+**Windows, from cmd or Explorer:** download [`install.bat`](install.bat) and double-click it, or run this in cmd:
+```bat
+curl -fsSLO https://raw.githubusercontent.com/ribeirohugo/claude-instances/main/install.bat && install.bat
+```
+It runs `install.ps1` for you, so it does exactly the same thing.
+
 The installer downloads the release for your system, **verifies its checksum**, and puts `claude-instances` in `~/.local/bin`, the same folder the native Claude Code installer uses. Open a new terminal afterwards.
 
 - **Update:** run the installer again. It never replaces a newer version.
 - **Pin a version:** set `CLAUDE_INSTANCES_VERSION=v0.1.0` before running it.
 - **From source** (Go 1.27): `cd core && go run ./cmd/claude-instances self install`
 - **Desktop app:** it bundles the CLI and offers to install or update it for you. See [Desktop app](#%EF%B8%8F-desktop-app).
+- **Rather not pipe a script into your shell?** Read [`install.sh`](install.sh) / [`install.ps1`](install.ps1) first (they're short), or download the archive for your system from [Releases](https://github.com/ribeirohugo/claude-instances/releases) yourself. Each release file comes with a signed [build provenance attestation](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations), so you can check it was built by this repository's release workflow and not changed since:
+  ```sh
+  gh attestation verify claude-instances_linux_amd64.tar.gz --repo ribeirohugo/claude-instances
+  ```
 
 Upgrading from the earlier shell/PowerShell scripts? The installer replaces them and **keeps all your instances**.
 
@@ -138,7 +162,9 @@ More in the **[Getting started guide →](docs/getting-started.md)**
 
 ## 🖥️ Desktop app
 
-A visual home for all your instances. It is built with Electron, React and Material UI, and runs on Windows, macOS and Linux.
+A visual home for all your instances. It is built with Electron, React and Material UI, and runs on Windows, macOS and Linux. It's optional: the CLI does everything on its own.
+
+**Download** the Windows installer (or portable `.exe`) and the Linux AppImage from [Releases](https://github.com/ribeirohugo/claude-instances/releases). They aren't code-signed yet, so Windows SmartScreen asks you to confirm (**More info → Run anyway**). On macOS, [build it from source](docs/desktop-app.md#get-the-app) for now.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/instances-dark.png">
@@ -166,7 +192,7 @@ A visual home for all your instances. It is built with Electron, React and Mater
 - **Built-in terminal panel** (<kbd>Ctrl</kbd>+<kbd>`</kbd>): shows every command the app runs, and lets you type your own.
 - **Light and dark** themes that follow your system.
 
-The login and usage checks never send a prompt, so they never use tokens. Read the **[Desktop app guide →](docs/desktop-app.md)**
+The login and usage checks never send a prompt, so they never use tokens. The usage check is the app's only network request, and you can turn it off in **Settings**. Read the **[Desktop app guide →](docs/desktop-app.md)**
 
 ## 🧠 How it works
 
@@ -205,6 +231,8 @@ Deep dive: **[How it works →](docs/how-it-works.md)**
 | `rm <name>…` | Remove the commands but keep the config folders. `--purge` deletes them too |
 | `prune` | Delete config folders kept by earlier `rm`s |
 | `env <name>` | Print the line that points plain `claude` at an instance in the current shell |
+| `doctor` | Check the setup and say how to fix it: `claude` and launchers on `PATH`, stale launchers, two instances on one account |
+| `completion <shell>` | <kbd>Tab</kbd> completion for bash, zsh, fish and PowerShell, instance names included |
 | `self status \| install \| uninstall` | Manage the `claude-instances` command itself |
 
 Aliases: `add`/`new` → `create` · `list`/`ps` → `ls` · `remove` → `rm` · `start` → `run` · `mv` → `rename` · `cp` → `clone`
@@ -230,7 +258,11 @@ A setting is only added if it isn't there already, so your own status line is ke
 - ✅ **It only touches its own files.** Launchers carry a `claude-instance-managed` marker and config folders a `.claude-instance` tag. `ls`, `rm`, `rename` and `prune` ignore everything else.
 - ✅ **Logins are never copied.** `--copy-config` and `clone` copy setup only (`CLAUDE.md`, settings, keybindings, skills, agents, commands).
 - ✅ **Deletes are deliberate.** `rm` keeps the config folder by default, and `--purge` asks you to type the name.
-- ✅ **Tested for all of this.** The end-to-end tests run the real binary against a throwaway home folder on Linux, macOS and Windows.
+- ✅ **No telemetry.** The CLI never uses the network. The desktop app's only request is the optional plan usage check, sent to `api.anthropic.com` and nowhere else.
+- ✅ **Tested for all of this.** The end-to-end tests run the real binary against a throwaway home folder on Linux, macOS and Windows, on every push.
+
+> [!IMPORTANT]
+> **For accounts you're entitled to.** claude-instances keeps separate accounts apart: work and personal, or one per client or organization. It never pools usage or switches accounts for you, and it isn't a way around plan limits. Each account remains subject to [Anthropic's terms](https://www.anthropic.com/legal).
 
 ## 🗂️ Where things live
 
