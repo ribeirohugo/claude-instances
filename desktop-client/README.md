@@ -1,5 +1,7 @@
 # Claude Instances (desktop app)
 
+> 📚 For the user guide with screenshots, see [docs/desktop-app.md](../docs/desktop-app.md). This README is for developers.
+
 A desktop app to manage your Claude Code instances visually: a GUI for the
 [`claude-instances`](../README.md) command line tool, in the style of Docker
 Desktop.

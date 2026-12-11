@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360" role="img" aria-label="claude-instances: run independent Claude Code instances side by side">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f8faff"/>
+      <stop offset="1" stop-color="#e8eeff"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.78" cy="0.45" r="0.55">
+      <stop offset="0" stop-color="#7a91ee" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#3456e0" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="0.08" cy="0.1" r="0.45">
+      <stop offset="0" stop-color="#7a91ee" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#7a91ee" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#3456e0" fill-opacity="0.08"/>
+    </pattern>
+    <linearGradient id="title" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#0f172a"/>
+      <stop offset="1" stop-color="#2a45c4"/>
+    </linearGradient>
+    <clipPath id="frame"><rect width="1280" height="360" rx="24"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#frame)">
+    <rect width="1280" height="360" fill="url(#bg)"/>
+    <rect width="1280" height="360" fill="url(#dots)"/>
+    <rect width="1280" height="360" fill="url(#glow)"/>
+    <rect width="1280" height="360" fill="url(#glow2)"/>
+  </g>
+  <rect x="0.5" y="0.5" width="1279" height="359" rx="24" fill="none" stroke="#3456e0" stroke-opacity="0.15"/>
+
+  <!-- Logo -->
+  <g transform="translate(80 64) scale(2.25)">
+    <rect x="10" y="2" width="20" height="20" rx="5" fill="#b3c0f6"/>
+    <rect x="6" y="6" width="20" height="20" rx="5" fill="#7a91ee"/>
+    <rect x="2" y="10" width="20" height="20" rx="5" fill="#3456e0"/>
+    <path d="M8 16.5l3.5 3.5L8 23.5M13.5 23.5h4" stroke="#ffffff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <text x="80" y="200" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="54" font-weight="700" letter-spacing="-1" fill="url(#title)">claude-instances</text>
+  <text font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="21" fill="#475569">
+    <tspan x="80" y="242">Run independent Claude Code instances side by side,</tspan>
+    <tspan x="80" y="270">each with its own login, settings and history.</tspan>
+  </text>
+
+  <!-- Pills -->
+  <g font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600">
+    <rect x="80" y="294" width="62" height="30" rx="15" fill="#3456e0" fill-opacity="0.1" stroke="#3456e0" stroke-opacity="0.35"/>
+    <text x="111" y="314" text-anchor="middle" fill="#2a45c4">CLI</text>
+    <rect x="152" y="294" width="118" height="30" rx="15" fill="#3456e0" fill-opacity="0.1" stroke="#3456e0" stroke-opacity="0.35"/>
+    <text x="211" y="314" text-anchor="middle" fill="#2a45c4">Desktop app</text>
+    <rect x="280" y="294" width="196" height="30" rx="15" fill="#ffffff" fill-opacity="0.7" stroke="#94a3b8" stroke-opacity="0.5"/>
+    <text x="378" y="314" text-anchor="middle" fill="#475569">Windows · macOS · Linux</text>
+  </g>
+
+  <!-- Stacked terminal windows -->
+  <g font-family="ui-monospace, SFMono-Regular, 'Cascadia Code', Menlo, Consolas, monospace">
+    <!-- back: claude -->
+    <rect x="780" y="46" width="420" height="190" rx="14" fill="#ffffff" stroke="#b3c0f6"/>
+    <circle cx="802" cy="68" r="5" fill="#b3c0f6" fill-opacity="0.5"/>
+    <circle cx="820" cy="68" r="5" fill="#b3c0f6" fill-opacity="0.5"/>
+    <circle cx="838" cy="68" r="5" fill="#b3c0f6" fill-opacity="0.5"/>
+    <text x="1180" y="73" text-anchor="end" font-size="14" fill="#7a91ee">claude</text>
+
+    <!-- middle: claude-personal -->
+    <rect x="740" y="96" width="430" height="190" rx="14" fill="#eef2ff" stroke="#7a91ee"/>
+    <circle cx="762" cy="118" r="5" fill="#7a91ee" fill-opacity="0.7"/>
+    <circle cx="780" cy="118" r="5" fill="#7a91ee" fill-opacity="0.7"/>
+    <circle cx="798" cy="118" r="5" fill="#7a91ee" fill-opacity="0.7"/>
+    <text x="1150" y="123" text-anchor="end" font-size="14" fill="#3456e0">claude-personal</text>
+
+    <!-- front: claude-work -->
+    <rect x="700" y="146" width="450" height="186" rx="14" fill="#0b1126" stroke="#3456e0" stroke-width="1.5"/>
+    <path d="M700 160a14 14 0 0 1 14-14h422a14 14 0 0 1 14 14v18H700z" fill="#3456e0" fill-opacity="0.18"/>
+    <circle cx="722" cy="164" r="5" fill="#ff5f57"/>
+    <circle cx="740" cy="164" r="5" fill="#febc2e"/>
+    <circle cx="758" cy="164" r="5" fill="#28c840"/>
+    <text x="1130" y="169" text-anchor="end" font-size="14" font-weight="600" fill="#ffffff">claude-work</text>
+
+    <text font-size="16" fill="#e6ebff">
+      <tspan x="724" y="212"><tspan fill="#7a91ee">$</tspan> claude-work</tspan>
+    </text>
+    <text x="724" y="246" font-size="14" fill="#8f9bc4">Claude Code instance: work</text>
+    <text x="724" y="272" font-size="14" fill="#8f9bc4">me@acme.dev · Team · Acme Inc.</text>
+    <rect x="724" y="290" width="124" height="24" rx="6" fill="#3456e0" fill-opacity="0.3"/>
+    <text x="786" y="307" text-anchor="middle" font-size="13" fill="#c9d3fb">claude-work</text>
+    <circle cx="866" cy="302" r="4" fill="#28c840"/>
+    <text x="878" y="307" font-size="13" fill="#8f9bc4">running</text>
+    <rect x="856" y="198" width="9" height="18" fill="#7a91ee"/>
+  </g>
+</svg>

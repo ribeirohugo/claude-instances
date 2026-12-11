@@ -1,0 +1,166 @@
+# 🖥️ Desktop app
+
+**Claude Instances** is a desktop app for managing your Claude Code instances visually. It is a GUI for the `claude-instances` command: every change goes through the CLI, so the app and your terminal always agree.
+
+Built with **Electron · React · TypeScript · Material UI**. Runs on Windows, macOS and Linux (tested on Windows 11 and Ubuntu 24.04).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/instances-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/instances-light.png">
+  <img alt="The instances list" src="assets/screenshots/instances-light.png">
+</picture>
+
+**Contents:** [Get the app](#get-the-app) · [Instances list](#instances-list) · [Instance page](#instance-page) · [Claude Code actions](#claude-code-actions) · [Terminal panel](#terminal-panel) · [Login and plan usage](#login-and-plan-usage) · [Running status](#running-status) · [Privacy](#privacy) · [Platform notes](#platform-notes)
+
+---
+
+## Get the app
+
+Build it from source (Node.js 22 or later, and Go 1.26 for the bundled CLI):
+
+```sh
+cd desktop-client
+npm install
+npm run build:core   # builds ../core into core-bin/
+npm run dist         # installer for this platform, in dist/
+```
+
+| Platform | Command | Output |
+|---|---|---|
+| Windows | `npm run dist:win` | NSIS installer + portable `.exe` |
+| macOS | `npm run dist:mac` | `.dmg` |
+| Linux | `npm run dist:linux` | AppImage |
+
+Build each platform's package on that platform. Builds are unsigned.
+
+### The bundled CLI
+
+The app ships with its own copy of `claude-instances`, so it works before you install the command. At start it picks the CLI to use:
+
+1. the path set in **Settings**, if there is one;
+2. the installed `claude-instances`, if it is the same version or newer;
+3. otherwise its own copy, and it offers to **install** the command (if it's missing) or **update** it (if it's older, including the earlier shell/PowerShell scripts). An up-to-date installed command is left alone.
+
+## Instances list
+
+The home page shows every instance, with your main `claude` first:
+
+- **Status:** running or idle, with the number of Claude Code processes.
+- **Account:** email, plan and organization.
+- **Login state:** logged in, not logged in, expired, or rejected by the server.
+- **Plan usage:** the session and weekly limits `/usage` shows, with reset times.
+- **Last used** and **size on disk**.
+
+Search with <kbd>Ctrl</kbd>+<kbd>K</kbd>, sort by any column, show only running instances, or select several rows to delete them together. The **Removed** page lists config folders kept by `rm`, with **Restore** and **Prune**.
+
+<p align="center">
+  <img src="assets/screenshots/create-dark.png" alt="Create instance dialog" width="80%">
+</p>
+
+The **Create** dialog has the same options as the CLI: an empty config, a copy of your main `~/.claude` setup, or a copy of another instance, plus the name badge. Like every dialog, it shows the **equivalent command**, so the app also teaches you the CLI.
+
+## Instance page
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/instance-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/instance-light.png">
+  <img alt="Instance page" src="assets/screenshots/instance-light.png">
+</picture>
+
+| Tab | What's in it |
+|---|---|
+| **Overview** | Command, config folder, launchers, account, login, plan, organization, last use, size, plan usage, and ready-to-copy commands to run it |
+| **Actions** | [Claude Code actions](#claude-code-actions) run with this instance's config |
+| **settings.json** | Editor with JSON validation |
+| **CLAUDE.md** | The instance's global memory |
+| **Keybindings** | `keybindings.json` editor |
+| **Shell** | The `env` lines for PowerShell, cmd and bash |
+| **Inspect** | The raw `inspect --json` output |
+
+**Open in terminal** starts the instance in Windows Terminal (or a Command Prompt window), Terminal.app on macOS, or your terminal on Linux. **Open with options…** lets you pick the project folder, `-c` (continue) and extra `claude` arguments.
+
+Your main Claude Code can be opened, cloned and have its files edited, but it is never renamed or deleted. The app writes to `~/.claude` only when you save a file in its editor for `main`.
+
+## Claude Code actions
+
+<p align="center">
+  <img src="assets/screenshots/actions-dark.png" alt="Actions tab" width="80%">
+</p>
+
+Common Claude Code commands, each run with the instance's own config:
+
+| Group | Actions |
+|---|---|
+| Account | Log in · Log out · Show login details · Create a long-lived token |
+| Health | Run `doctor` |
+| Configuration | List MCP servers · List plugins · Show auto mode config · Reset auto mode |
+
+Log out and reset ask first. Log in and long-lived token open a terminal window, because they need you. The others show their output in the terminal panel.
+
+The UI sends only an action's id. The arguments come from a fixed list in `src/shared/actions.ts`, so the app cannot be made to run any other `claude` command.
+
+## Terminal panel
+
+Press <kbd>Ctrl</kbd>+<kbd>`</kbd> to open it. It shows every `claude-instances` command the app runs, with its output, and you can type your own: `ls -a`, `inspect work`, `run work -c`…
+
+## Login and plan usage
+
+| Check | How | Network |
+|---|---|---|
+| Login | `claude auth status --json` with the instance's `CLAUDE_CONFIG_DIR` | None, it reads local files |
+| Plan usage | The endpoint Claude Code's `/usage` reads, with the instance's OAuth token | `api.anthropic.com` only |
+
+Neither check sends a prompt, so **neither uses tokens**.
+
+- **When the login is checked:** when the list loads or refreshes (including when the window regains focus), every minute for running instances, and right after a session ends, since that is where `/login` and `/logout` happen.
+- **When usage is fetched:** for logged-in instances when it is missing or older than 5 minutes, after a session ends, and on **Recheck**. At most once every 15 seconds per instance.
+- **"Rejected by the server":** a `401` from the usage endpoint means the login was revoked (for example after signing out of all devices on claude.ai), which the local check can't see.
+- **"Access token expired":** the app never renews tokens itself. Claude Code rotates them, and renewing from outside could log out a running session. An instance unused for about 8 hours shows this until it runs again.
+- An instance that was never started is reported as not logged in **without running anything**, because running `claude` would create its state file and make it look used. The checks also preserve the instance's "last used" time.
+
+> [!NOTE]
+> The usage endpoint is not a documented API and may change. If it does, the app shows "usage unavailable" and everything else keeps working.
+
+## Running status
+
+| OS | How it's detected |
+|---|---|
+| Linux, macOS | The `CLAUDE_INSTANCE` variable launchers set, read from each process's environment |
+| Windows | The process that started `claude`: `claude-<name>.cmd`, the Git Bash launcher, or `claude-instances run <name>` |
+
+A Claude Code process that belongs to no instance counts as `main`. An instance started some other way (for example plain `claude` after `claude-instances env`) shows as idle. On Windows the app keeps one PowerShell process open for this, and lists processes every 8 seconds while the window is visible.
+
+## Privacy
+
+- The OAuth token is read from the instance's `.credentials.json`, sent **only** to `api.anthropic.com`, and never logged.
+- Nothing else leaves your machine. App preferences are stored in Electron's user data folder.
+
+## Platform notes
+
+<details>
+<summary><b>🐧 Linux</b></summary>
+
+- **Open in terminal** uses the first of `x-terminal-emulator`, `gnome-terminal`, `konsole`, `xfce4-terminal`, `kitty`, `alacritty`, `wezterm` or `xterm` it finds.
+- On Ubuntu 24.04 and later, AppArmor blocks Electron's sandbox for AppImages (a general Electron issue). Start the AppImage with `--no-sandbox`, or add an AppArmor profile for it.
+- On a minimal system (e.g. WSL), Electron needs `libnss3` and `libasound2`.
+
+</details>
+
+<details>
+<summary><b>🍎 macOS</b></summary>
+
+- macOS keeps the login in the Keychain, so the app shows the login state but **not** the plan usage.
+- macOS builds have not been tested yet. Reports are welcome.
+
+</details>
+
+<details>
+<summary><b>🪟 Windows</b></summary>
+
+- **Open in terminal** prefers Windows Terminal and falls back to a Command Prompt window. You can choose in Settings.
+
+</details>
+
+---
+
+Developer docs (project layout, debugging, icons): [`desktop-client/README.md`](../desktop-client/README.md)

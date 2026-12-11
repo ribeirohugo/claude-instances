@@ -1,5 +1,7 @@
 # claude-instances core (Go)
 
+> 📚 Looking for user documentation? See the [docs](../docs/README.md): [getting started](../docs/getting-started.md), [CLI reference](../docs/cli-reference.md) and [how it works](../docs/how-it-works.md).
+
 The `claude-instances` command: one Go program for Linux, macOS and Windows.
 It replaced the earlier shell and PowerShell scripts and manages the same
 files (launchers, config folders, tags, name badge), so instances made by

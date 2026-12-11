@@ -1,0 +1,42 @@
+# 🔐 Security
+
+claude-instances manages folders that hold Claude Code logins, so security matters here. This page explains how credentials are handled and how to report a problem.
+
+## Reporting a vulnerability
+
+**Please don't open a public issue for security problems.** Report them privately through GitHub's [private vulnerability reporting](https://github.com/ribeirohugo/claude-instances/security/advisories/new) (**Security** tab → **Report a vulnerability**).
+
+Please include:
+
+- what you found and its impact,
+- steps to reproduce,
+- the output of `claude-instances version`, and your OS.
+
+You'll get an acknowledgement as soon as possible, and a fix or mitigation will be coordinated with you before anything is disclosed publicly.
+
+## How credentials are handled
+
+| | |
+|---|---|
+| **Storage** | Logins stay where Claude Code puts them: `.credentials.json` in each instance's config folder, or the macOS Keychain. claude-instances never stores, moves or reads them, except in the desktop app's usage check below |
+| **Copying** | `--copy-config`, `--from` and `clone` copy an allowlist of setup files. Logins, `.claude.json`, history and sessions are never copied |
+| **Deleting** | Only `rm --purge` deletes a config folder, and only after you type the name, and only if the folder has the `.claude-instance` tag |
+| **Network (CLI)** | None. The CLI works entirely offline. The install scripts download a release from GitHub and verify its SHA-256 checksum before running it |
+| **Network (desktop app)** | The plan usage check reads the instance's OAuth access token and sends it **only** to `api.anthropic.com`. It is never logged, and never renewed by the app |
+| **Command execution** | The desktop app's Claude Code actions come from a fixed allowlist (`desktop-client/src/shared/actions.ts`). The UI can't make it run arbitrary `claude` commands |
+
+## Guarding the repository
+
+[`scripts/audit.sh`](scripts/audit.sh) runs in CI and in the pre-commit hook. It fails when a Claude Code login, state or config file is tracked, when a tracked file contains an Anthropic API key, an OAuth token or a private key, or when a locked npm dependency has a high or critical advisory. govulncheck checks the Go code on every push.
+
+## Supported versions
+
+Security fixes go into the latest release. Update by running the installer again:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ribeirohugo/claude-instances/main/install.sh | sh
+```
+
+```powershell
+irm https://raw.githubusercontent.com/ribeirohugo/claude-instances/main/install.ps1 | iex
+```

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="560" viewBox="0 0 1000 560" role="img" aria-label="A terminal session: claude-instances create work, create personal, ls, then claude-work">
+  <defs>
+    <linearGradient id="win" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0e1430"/>
+      <stop offset="1" stop-color="#0a0f22"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#0a0f22" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  <g filter="url(#shadow)">
+    <rect x="16" y="8" width="968" height="530" rx="14" fill="url(#win)" stroke="#3456e0" stroke-opacity="0.6"/>
+  </g>
+  <path d="M16 22a14 14 0 0 1 14-14h940a14 14 0 0 1 14 14v26H16z" fill="#3456e0" fill-opacity="0.16"/>
+  <circle cx="42" cy="28" r="6" fill="#ff5f57"/>
+  <circle cx="62" cy="28" r="6" fill="#febc2e"/>
+  <circle cx="82" cy="28" r="6" fill="#28c840"/>
+  <text x="500" y="33" text-anchor="middle" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="14" fill="#a7b2d6">~ — claude-instances</text>
+
+  <g font-family="ui-monospace, SFMono-Regular, 'Cascadia Code', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" fill="#8f9bc4">
+    <text x="44" y="88"><tspan fill="#7a91ee">$</tspan> <tspan fill="#e6ebff">claude-instances create work</tspan></text>
+    <text x="44" y="112" fill="#4ade80">Created instance 'work'</text>
+    <text y="136"><tspan x="60">command:</tspan><tspan x="136" fill="#e6ebff">claude-work</tspan></text>
+    <text y="160"><tspan x="60">config:</tspan><tspan x="136">~/.claude-instances/work</tspan></text>
+    <text x="60" y="184">added name badge to ~/.claude-instances/work/settings.json</text>
+    <text x="44" y="208">Run 'claude-work' (or: claude-instances run work). It will ask you to log in.</text>
+
+    <text x="44" y="248"><tspan fill="#7a91ee">$</tspan> <tspan fill="#e6ebff">claude-instances create personal --copy-config</tspan></text>
+    <text x="44" y="272" fill="#4ade80">Created instance 'personal'</text>
+
+    <text x="44" y="312"><tspan fill="#7a91ee">$</tspan> <tspan fill="#e6ebff">claude-instances ls</tspan></text>
+    <text y="336" fill="#b3c0f6" font-weight="700"><tspan x="44">NAME</tspan><tspan x="174">COMMAND</tspan><tspan x="344">ACCOUNT</tspan><tspan x="504">LAST USED</tspan><tspan x="664">CONFIG</tspan></text>
+    <text y="360"><tspan x="44" fill="#e6ebff">main</tspan><tspan x="174">claude</tspan><tspan x="344">me@example.com</tspan><tspan x="504">2026-12-11 09:35</tspan><tspan x="664">~/.claude</tspan></text>
+    <text y="384"><tspan x="44" fill="#e6ebff">personal</tspan><tspan x="174">claude-personal</tspan><tspan x="344">me@example.org</tspan><tspan x="504">2026-12-10 21:14</tspan><tspan x="664">~/.claude-instances/personal</tspan></text>
+    <text y="408"><tspan x="44" fill="#e6ebff">work</tspan><tspan x="174">claude-work</tspan><tspan x="344">me@acme.dev</tspan><tspan x="504">2026-12-11 14:52</tspan><tspan x="664">~/.claude-instances/work</tspan></text>
+
+    <text y="448"><tspan x="44" fill="#7a91ee">$</tspan><tspan x="61" fill="#e6ebff">claude-work</tspan><tspan x="260" fill="#5b6690"># Claude Code with the work login and settings</tspan></text>
+    <text y="472"><tspan x="44" fill="#7a91ee">$</tspan><tspan x="61" fill="#e6ebff">claude-personal</tspan><tspan x="260" fill="#5b6690"># ...and, at the same time, the personal one</tspan></text>
+    <text y="496"><tspan x="44" fill="#7a91ee">$</tspan><tspan x="61" fill="#e6ebff">claude</tspan><tspan x="260" fill="#5b6690"># your original Claude Code, untouched</tspan></text>
+  </g>
+  <rect x="62" y="508" width="9" height="18" fill="#7a91ee">
+    <animate attributeName="opacity" values="1;1;0;0" dur="1.1s" repeatCount="indefinite"/>
+  </rect>
+  <text x="44" y="520" font-family="ui-monospace, SFMono-Regular, 'Cascadia Code', Menlo, Consolas, monospace" font-size="14" fill="#7a91ee">$</text>
+</svg>
