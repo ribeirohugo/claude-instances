@@ -109,7 +109,7 @@ Your original Claude Code (plain `claude`, `~/.claude`, and its state file `~/.c
 | Deletes are deliberate | `rm` keeps data by default. `--purge` asks you to type the name. `prune` asks first |
 | No downgrades | `self install` refuses to replace a newer version without `--force` |
 
-Each rule has end-to-end tests. They build the real binary and a fake `claude`, then run every command in a throwaway home folder on Linux, macOS and Windows.
+Each rule has end-to-end tests. They build the real binary and a fake `claude`, then run every command in a throwaway home folder on Linux and Windows.
 
 ## Architecture
 

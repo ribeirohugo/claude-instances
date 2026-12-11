@@ -65,7 +65,7 @@ Runs on every push to `main` and every pull request:
 |---|---|
 | **Lint and audit** | shellcheck, PSScriptAnalyzer, oxlint and `tsc` for the desktop app, then `scripts/audit.sh` |
 | **Lint and audit core** | golangci-lint and govulncheck |
-| **Test core** | `go vet`, `go test -race` and a cross-compile of every release target, on Ubuntu, macOS and Windows |
+| **Test core** | `go vet`, `go test -race` and a cross-compile of every release target, on Ubuntu and Windows |
 | **Test desktop app** | vitest, `npm run build` and `npm run build:core` |
 
 ### Pre-commit hook

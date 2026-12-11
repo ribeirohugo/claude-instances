@@ -259,7 +259,7 @@ A setting is only added if it isn't there already, so your own status line is ke
 - ✅ **Logins are never copied.** `--copy-config` and `clone` copy setup only (`CLAUDE.md`, settings, keybindings, skills, agents, commands).
 - ✅ **Deletes are deliberate.** `rm` keeps the config folder by default, and `--purge` asks you to type the name.
 - ✅ **No telemetry.** The CLI never uses the network. The desktop app's only request is the optional plan usage check, sent to `api.anthropic.com` and nowhere else.
-- ✅ **Tested for all of this.** The end-to-end tests run the real binary against a throwaway home folder on Linux, macOS and Windows, on every push.
+- ✅ **Tested for all of this.** The end-to-end tests run the real binary against a throwaway home folder on Linux and Windows, on every push.
 
 > [!IMPORTANT]
 > **For accounts you're entitled to.** claude-instances keeps separate accounts apart: work and personal, or one per client or organization. It never pools usage or switches accounts for you, and it isn't a way around plan limits. Each account remains subject to [Anthropic's terms](https://www.anthropic.com/legal).
