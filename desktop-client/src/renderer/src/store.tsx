@@ -318,6 +318,12 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
     async (patch: Partial<AppSettings>) => {
       const next = await api.setSettings(patch)
       setSettings(next)
+      if (patch.checkUsage !== undefined) {
+        // Forget usage fetched under the old setting, then check again.
+        usageRef.current = {}
+        setUsage({})
+        await refresh()
+      }
       if (patch.cliPath !== undefined) {
         await refreshSystem()
         await refresh()

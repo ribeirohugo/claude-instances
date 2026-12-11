@@ -142,6 +142,11 @@ export interface AppSettings {
   cliPath: string
   /** Show the app's own background CLI calls in the terminal panel. */
   showBackground: boolean
+  /**
+   * Fetch plan usage from api.anthropic.com with each instance's OAuth token.
+   * Off: the app makes no network requests at all.
+   */
+  checkUsage: boolean
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -149,7 +154,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   terminal: 'auto',
   defaultCwd: '',
   cliPath: '',
-  showBackground: false
+  showBackground: false,
+  checkUsage: true
 }
 
 export type CreateSource = { kind: 'empty' } | { kind: 'main' } | { kind: 'instance'; name: string }

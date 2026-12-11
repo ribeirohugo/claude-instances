@@ -261,6 +261,21 @@ export function SettingsPage(): ReactNode {
           />
         </Card>
 
+        <Card
+          title="Privacy"
+          description={
+            <>
+              The app has no telemetry. Its only network request is the plan usage check, which sends each instance's OAuth token to{' '}
+              <Mono>api.anthropic.com</Mono>, the same server Claude Code uses, and nowhere else.
+            </>
+          }
+        >
+          <FormControlLabel
+            control={<Switch checked={settings.checkUsage} onChange={(e) => void updateSettings({ checkUsage: e.target.checked })} />}
+            label={<Typography variant="body2">Check plan usage (turn off to keep the app fully offline)</Typography>}
+          />
+        </Card>
+
         <Card title="About">
           <Row label="Claude Instances" value={system ? `version ${system.appVersion}` : '…'} />
           <Row label="Electron" value={system?.electronVersion ?? '…'} />

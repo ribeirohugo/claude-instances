@@ -230,6 +230,11 @@ async function fetchUsage(name: string): Promise<PlanUsage> {
   }
 }
 
+/** The answer while plan usage checks are turned off in Settings. */
+export function usageOff(): PlanUsage {
+  return usageResult({ error: 'Plan usage checks are turned off in Settings.' })
+}
+
 const usageCache = new Map<string, PlanUsage>()
 const usageInFlight = new Map<string, Promise<PlanUsage>>()
 

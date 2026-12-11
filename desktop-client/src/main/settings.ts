@@ -16,6 +16,7 @@ function sanitize(input: Record<string, unknown>, base: AppSettings): AppSetting
   if (typeof input.defaultCwd === 'string') s.defaultCwd = input.defaultCwd
   if (typeof input.cliPath === 'string') s.cliPath = input.cliPath
   if (typeof input.showBackground === 'boolean') s.showBackground = input.showBackground
+  if (typeof input.checkUsage === 'boolean') s.checkUsage = input.checkUsage
   return s
 }
 

@@ -12,7 +12,7 @@ import {
   type StartOptions,
   type SystemInfo
 } from '../shared/types'
-import { checkLogin, checkUsage } from './account'
+import { checkLogin, checkUsage, usageOff } from './account'
 import { runAction } from './actions'
 import { Cli, claudeVersion, splitArgs } from './cli'
 import { binDir, configDir, home, isMac, isWindows, launcherPath } from './paths'
@@ -138,7 +138,12 @@ function registerIpc(): void {
     return result
   })
 
-  ipcMain.handle('account:usage', (_e, name: string) => checkUsage(assertTarget(name)))
+  // Checked here, not only in the UI: with the setting off, no token is read and nothing is sent.
+  ipcMain.handle('account:usage', (_e, name: string) => {
+    const target = assertTarget(name)
+    if (!settings.get().checkUsage) return usageOff()
+    return checkUsage(target)
+  })
 
   ipcMain.handle('instances:create', (_e, o: CreateOptions) => {
     const args = ['create', assertName(o.name)]
