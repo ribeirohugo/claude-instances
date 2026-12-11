@@ -119,7 +119,7 @@ test/fakeclaude/           a stand-in for claude, used by the end-to-end tests
 
 ## Development
 
-Requires Go 1.26.
+Requires Go 1.27.
 
 ```sh
 cd core

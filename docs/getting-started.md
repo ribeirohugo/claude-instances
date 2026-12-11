@@ -56,7 +56,7 @@ claude-instances self status
   ```powershell
   $env:CLAUDE_INSTANCES_VERSION = 'v0.1.0'; irm https://raw.githubusercontent.com/ribeirohugo/claude-instances/main/install.ps1 | iex
   ```
-- **From a clone** (needs Go 1.26):
+- **From a clone** (needs Go 1.27):
   ```sh
   cd core && go run ./cmd/claude-instances self install
   ```

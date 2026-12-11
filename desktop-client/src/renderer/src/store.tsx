@@ -1,7 +1,7 @@
 // App-wide state: instances, running processes, CLI runs, settings, the
 // current page, dialogs and notifications.
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import type {
   AppSettings,
   CliRun,
@@ -133,7 +133,7 @@ const USAGE_TTL_MS = 5 * 60 * 1000
 const LOGIN_POLL_MS = 60 * 1000
 
 export function StoreProvider({ children }: { children: ReactNode }): ReactNode {
-  const start0 = useMemo(initialView, [])
+  const [start0] = useState(initialView)
   const [system, setSystem] = useState<SystemInfo | null>(null)
   const [instances, setInstances] = useState<Instance[] | null>(null)
   const [running, setRunning] = useState<RunningMap>({})
@@ -143,7 +143,8 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
   const usageRef = useRef<Record<string, PlanUsage>>({})
   const runningRef = useRef<RunningMap>({})
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [refreshing, setRefreshing] = useState(false)
+  // True from the start: the first load begins on mount.
+  const [refreshing, setRefreshing] = useState(true)
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS)
   const [runs, setRuns] = useState<CliRun[]>([])
   const [view, setView] = useState<View>(start0.view)
@@ -232,24 +233,38 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
     [checkLogins]
   )
 
-  const refresh = useCallback(async () => {
+  /**
+   * Loads the instance list. Callers set `refreshing` first; it is cleared here.
+   * State is only set in the promise callbacks, never synchronously.
+   */
+  const loadInstances = useCallback(() => {
     const seq = ++refreshSeq.current
-    setRefreshing(true)
-    try {
-      const list = await api.listInstances()
-      if (seq !== refreshSeq.current) return
-      setInstances(list)
-      setLoadError(null)
-      void refreshRunning()
-      void checkLogins(list.filter((i) => !i.removed).map((i) => i.name))
-    } catch (err) {
-      if (seq !== refreshSeq.current) return
-      setLoadError((err as Error).message.replace(/^Error invoking remote method '[^']+': (Error: )?/, ''))
-      setInstances((prev) => prev ?? [])
-    } finally {
-      if (seq === refreshSeq.current) setRefreshing(false)
-    }
+    const latest = (): boolean => seq === refreshSeq.current
+    return api
+      .listInstances()
+      .then(
+        (list) => {
+          if (!latest()) return
+          setInstances(list)
+          setLoadError(null)
+          void refreshRunning()
+          void checkLogins(list.filter((i) => !i.removed).map((i) => i.name))
+        },
+        (err: unknown) => {
+          if (!latest()) return
+          setLoadError((err as Error).message.replace(/^Error invoking remote method '[^']+': (Error: )?/, ''))
+          setInstances((prev) => prev ?? [])
+        }
+      )
+      .finally(() => {
+        if (latest()) setRefreshing(false)
+      })
   }, [refreshRunning, checkLogins])
+
+  const refresh = useCallback(async () => {
+    setRefreshing(true)
+    await loadInstances()
+  }, [loadInstances])
 
   const refreshSystem = useCallback(async () => {
     setSystem(await api.getSystemInfo(true))
@@ -271,9 +286,9 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
     )
     void api.getSettings().then(setSettings)
     void api.getSystemInfo().then(setSystem)
-    void refresh()
+    void loadInstances() // `refreshing` starts out true.
     return off
-  }, [refresh])
+  }, [loadInstances])
 
   useEffect(() => {
     const tick = (): void => {

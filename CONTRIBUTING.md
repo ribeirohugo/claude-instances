@@ -6,7 +6,7 @@ Thanks for helping improve claude-instances! This guide covers the repository la
 
 ```
 claude-instances/
-├── core/              The claude-instances CLI (Go 1.26)       → core/README.md
+├── core/              The claude-instances CLI (Go 1.27)       → core/README.md
 ├── desktop-client/    The desktop app (Electron + React + MUI)  → desktop-client/README.md
 ├── install.sh         Installer for macOS / Linux
 ├── install.ps1        Installer for Windows
@@ -20,7 +20,7 @@ claude-instances/
 
 | You'll need | For |
 |---|---|
-| [Go 1.26](https://go.dev/dl/) | `core/`, and `npm run build:core` |
+| [Go 1.27](https://go.dev/dl/) | `core/`, and `npm run build:core` |
 | [Node.js 22+](https://nodejs.org/) | `desktop-client/` |
 | [golangci-lint v2](https://golangci-lint.run/) | Linting `core/` |
 | [shellcheck](https://www.shellcheck.net/) | Linting `install.sh` and the hook |

@@ -102,7 +102,7 @@ The installer downloads the release for your system, **verifies its checksum**, 
 
 - **Update:** run the installer again. It never replaces a newer version.
 - **Pin a version:** set `CLAUDE_INSTANCES_VERSION=v0.1.0` before running it.
-- **From source** (Go 1.26): `cd core && go run ./cmd/claude-instances self install`
+- **From source** (Go 1.27): `cd core && go run ./cmd/claude-instances self install`
 - **Desktop app:** it bundles the CLI and offers to install or update it for you. See [Desktop app](#%EF%B8%8F-desktop-app).
 
 Upgrading from the earlier shell/PowerShell scripts? The installer replaces them and **keeps all your instances**.
@@ -248,7 +248,7 @@ The repo has two parts:
 
 | Folder | What | Stack |
 |---|---|---|
-| [`core/`](core/README.md) | The `claude-instances` CLI | Go 1.26, Cobra, Clean Architecture |
+| [`core/`](core/README.md) | The `claude-instances` CLI | Go 1.27, Cobra, Clean Architecture |
 | [`desktop-client/`](desktop-client/README.md) | The desktop app | Electron, React, TypeScript, MUI |
 
 ```sh

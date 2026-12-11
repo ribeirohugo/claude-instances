@@ -138,7 +138,7 @@ npm run dist:linux   # Linux: AppImage
 ```
 
 Build each platform's package on that platform (or in CI): Linux packages on
-Linux, macOS ones on a Mac. Packaging needs Go 1.26: `npm run build:core`
+Linux, macOS ones on a Mac. Packaging needs Go 1.27: `npm run build:core`
 builds `../core` for the target into `core-bin/`, which is bundled into the
 package (`resources/core`). Set `CLAUDE_INSTANCES_VERSION` to stamp a release
 version on it. Run `npm run build:core` once before `npm run dev` too.

@@ -38,16 +38,19 @@ export function ConfigEditor({ name, file, running }: { name: string; file: Conf
   const [error, setError] = useState<string | null>(null)
   const isJson = file.endsWith('.json')
 
-  const load = useCallback(async () => {
-    try {
-      const c = await api.readConfigFile(name, file)
-      setLoaded(c)
-      setText(c.text)
-      setError(null)
-    } catch (err) {
-      setError(cleanError(err))
-    }
-  }, [name, file])
+  // State is only set once the file has been read, never synchronously.
+  const load = useCallback(
+    () =>
+      api.readConfigFile(name, file).then(
+        (c) => {
+          setLoaded(c)
+          setText(c.text)
+          setError(null)
+        },
+        (err: unknown) => setError(cleanError(err))
+      ),
+    [name, file]
+  )
 
   useEffect(() => {
     void load()

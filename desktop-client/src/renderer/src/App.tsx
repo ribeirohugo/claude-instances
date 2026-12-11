@@ -30,19 +30,21 @@ function Page(): ReactNode {
 
 function Notifications(): ReactNode {
   const { notice, dismissNotice } = useStore()
-  const [open, setOpen] = useState(false)
-  useEffect(() => setOpen(notice !== null), [notice])
+  // A new notice has a new id, so it opens until the user or the timer closes it.
+  const [closedId, setClosedId] = useState<number | null>(null)
+  const open = notice !== null && notice.id !== closedId
+  const close = (): void => setClosedId(notice?.id ?? null)
   return (
     <Snackbar
       key={notice?.id}
       open={open}
       autoHideDuration={notice?.severity === 'error' ? 9000 : 4000}
-      onClose={(_e, reason) => reason !== 'clickaway' && setOpen(false)}
+      onClose={(_e, reason) => reason !== 'clickaway' && close()}
       slotProps={{ transition: { onExited: dismissNotice } }}
       anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
       sx={{ bottom: { xs: 44 } }}
     >
-      <Alert severity={notice?.severity ?? 'info'} variant="filled" onClose={() => setOpen(false)} sx={{ maxWidth: 560 }}>
+      <Alert severity={notice?.severity ?? 'info'} variant="filled" onClose={close} sx={{ maxWidth: 560 }}>
         {notice?.message}
       </Alert>
     </Snackbar>

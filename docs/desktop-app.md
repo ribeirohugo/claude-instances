@@ -16,7 +16,7 @@ Built with **Electron · React · TypeScript · Material UI**. Runs on Windows, 
 
 ## Get the app
 
-Build it from source (Node.js 22 or later, and Go 1.26 for the bundled CLI):
+Build it from source (Node.js 22 or later, and Go 1.27 for the bundled CLI):
 
 ```sh
 cd desktop-client

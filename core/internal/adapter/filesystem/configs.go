@@ -111,7 +111,7 @@ func copyTree(src, dst string) error {
 				return err
 			}
 			_ = os.Remove(target)
-			if err := os.Symlink(link, target); err == nil {
+			if err := os.Symlink(link, target); err == nil { //nolint:gosec // copying the user's own config into a folder of ours.
 				return nil
 			}
 			// No symlinks allowed (Windows without developer mode): copy what it points at.
@@ -252,5 +252,5 @@ func writeKeepingMode(path, text string) error {
 	if st, err := os.Stat(path); err == nil {
 		perm = st.Mode().Perm()
 	}
-	return os.WriteFile(path, []byte(text), perm)
+	return os.WriteFile(path, []byte(text), perm) //nolint:gosec // the instance's own settings.
 }

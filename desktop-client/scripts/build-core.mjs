@@ -43,7 +43,7 @@ try {
     env: { ...process.env, GOOS: goos, GOARCH: goarch, CGO_ENABLED: '0' }
   })
 } catch (err) {
-  console.error(`build-core: go build failed (is Go 1.26+ installed?): ${err.message}`)
+  console.error(`build-core: go build failed (is Go 1.27+ installed?): ${err.message}`)
   process.exit(1)
 }
 console.log(`build-core: built ${join('core-bin', binary)} for ${goos}/${goarch}`)

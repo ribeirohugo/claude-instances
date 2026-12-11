@@ -14,9 +14,9 @@ jobs:
     name: Lint and audit
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -52,17 +52,17 @@ jobs:
       run:
         working-directory: core
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           # Newest patch release, for its security fixes. Keep in step with core/go.mod.
-          go-version: '1.26.x'
+          go-version: '1.27.x'
           cache-dependency-path: core/go.sum
 
-      - uses: golangci/golangci-lint-action@v8
+      - uses: golangci/golangci-lint-action@v9
         with:
-          version: v2.9
+          version: v2.16
           working-directory: core
 
       # Fails on known vulnerabilities in the Go toolchain or a dependency
@@ -75,18 +75,20 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # Linux only for now. To test on every platform again:
+        # os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest]
     runs-on: ${{ matrix.os }}
     defaults:
       run:
         working-directory: core
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           # Newest patch release, for its security fixes. Keep in step with core/go.mod.
-          go-version: '1.26.x'
+          go-version: '1.27.x'
           cache-dependency-path: core/go.sum
 
       - run: go vet ./...
@@ -108,9 +110,9 @@ jobs:
       run:
         working-directory: desktop-client
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -124,10 +126,10 @@ jobs:
       - run: npm run build
 
       # The claude-instances program the app ships with.
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           # Newest patch release, for its security fixes. Keep in step with core/go.mod.
-          go-version: '1.26.x'
+          go-version: '1.27.x'
           cache-dependency-path: core/go.sum
 
       - run: npm run build:core

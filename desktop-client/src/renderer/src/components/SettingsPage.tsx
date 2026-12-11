@@ -19,7 +19,7 @@ import {
   ToggleButtonGroup,
   Typography
 } from '@mui/material'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { TerminalSetting, ThemeSetting } from '../../../shared/types'
 import { api, isWindows, REPO_URL } from '../api'
 import { useStore } from '../store'
@@ -57,7 +57,12 @@ export function SettingsPage(): ReactNode {
   const [installing, setInstalling] = useState(false)
   const [cliPath, setCliPath] = useState(settings.cliPath)
   const [checking, setChecking] = useState(false)
-  useEffect(() => setCliPath(settings.cliPath), [settings.cliPath])
+  // When the saved path changes, reset the field to it (adjusting state during render, not in an effect).
+  const [savedPath, setSavedPath] = useState(settings.cliPath)
+  if (savedPath !== settings.cliPath) {
+    setSavedPath(settings.cliPath)
+    setCliPath(settings.cliPath)
+  }
 
   const recheck = async (): Promise<void> => {
     setChecking(true)
