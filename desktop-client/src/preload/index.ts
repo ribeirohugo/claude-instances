@@ -15,6 +15,7 @@ const api: Api = {
   restore: (name) => ipcRenderer.invoke('instances:restore', name),
   prune: () => ipcRenderer.invoke('instances:prune'),
   envCommand: (name, shell) => ipcRenderer.invoke('instances:env', name, shell),
+  installCli: () => ipcRenderer.invoke('cli:install'),
   exec: (line) => ipcRenderer.invoke('cli:exec', line),
   start: (name, options) => ipcRenderer.invoke('instances:start', name, options),
   runAction: (name, action) => ipcRenderer.invoke('instances:action', name, action),

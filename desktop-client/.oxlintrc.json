@@ -15,5 +15,5 @@
     "node": true,
     "es2024": true
   },
-  "ignorePatterns": ["out/**", "dist/**", "node_modules/**"]
+  "ignorePatterns": ["out/**", "dist/**", "core-bin/**", "node_modules/**"]
 }

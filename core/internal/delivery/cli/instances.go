@@ -86,7 +86,7 @@ func (a *App) create(s *streams, in usecase.CreateInput) error {
 // ---- ls / inspect -------------------------------------------------------------------
 
 func (a *App) listCmd(s *streams) *cobra.Command {
-	var all, quiet, asJSON bool
+	var all, quiet, asJSON, sizes bool
 	c := &cobra.Command{
 		Use:     "ls",
 		Aliases: []string{"list", "ps"},
@@ -100,30 +100,36 @@ func (a *App) listCmd(s *streams) *cobra.Command {
 				}
 				return err
 			}
-			list, err := a.Instances.List(all)
+			list, err := a.Instances.List(all, sizes)
 			if err != nil {
 				return err
 			}
 			if asJSON {
 				out := make([]instanceJSON, len(list))
 				for i, inst := range list {
-					out[i] = toJSON(inst, false)
+					out[i] = toJSON(inst, sizes)
 				}
 				return writeJSON(s, out)
 			}
-			printTable(s, list)
+			printTable(s, list, sizes)
 			return nil
 		},
 	}
 	c.Flags().BoolVarP(&all, "all", "a", false, "also show config folders left behind by 'rm'")
 	c.Flags().BoolVarP(&quiet, "quiet", "q", false, "print names only (without 'main')")
-	c.Flags().BoolVar(&asJSON, "json", false, "print as JSON (sizes are not computed; use inspect)")
+	c.Flags().BoolVarP(&sizes, "size", "s", false, "also show the size of each config folder")
+	c.Flags().BoolVar(&asJSON, "json", false, "print as JSON")
 	return c
 }
 
-func printTable(s *streams, list []domain.Instance) {
+func printTable(s *streams, list []domain.Instance, sizes bool) {
 	const row = "%-14s %-20s %-30s %-17s %s\n"
-	s.printf(row, "NAME", "COMMAND", "ACCOUNT", "LAST USED", "CONFIG")
+	const sizedRow = "%-14s %-20s %-30s %-17s %-9s %s\n"
+	if sizes {
+		s.printf(sizedRow, "NAME", "COMMAND", "ACCOUNT", "LAST USED", "SIZE", "CONFIG")
+	} else {
+		s.printf(row, "NAME", "COMMAND", "ACCOUNT", "LAST USED", "CONFIG")
+	}
 	for _, i := range list {
 		cmd := i.Command()
 		if i.Removed {
@@ -133,7 +139,11 @@ func printTable(s *streams, list []domain.Instance) {
 		if acct == "" {
 			acct = "-"
 		}
-		s.printf(row, i.Name, cmd, acct, formatTime(i), i.ConfigDir)
+		if sizes {
+			s.printf(sizedRow, i.Name, cmd, acct, formatTime(i), formatSize(i.SizeBytes), i.ConfigDir)
+		} else {
+			s.printf(row, i.Name, cmd, acct, formatTime(i), i.ConfigDir)
+		}
 	}
 	if len(list) <= 1 {
 		s.printf("\nNo instances yet. Create one with: claude-instances create <name>\n")

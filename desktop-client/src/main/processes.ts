@@ -165,7 +165,7 @@ function startedByApp(p: Proc, byPid: Map<number, Proc>): boolean {
   return false
 }
 
-const RUN_RE = /claude-instances(?:\.ps1|\.cmd)?["']?\s+(?:run|start)\s+["']?([a-z0-9][a-z0-9-]*)/i
+const RUN_RE = /claude-instances(?:\.exe|\.ps1|\.cmd)?["']?\s+(?:run|start)\s+["']?([a-z0-9][a-z0-9-]*)/i
 const LAUNCHER_RE = /(?:^|[\\/"'\s])claude-([a-z0-9][a-z0-9-]*?)(?:\.cmd)?(?=["'\s]|$)/gi
 
 /** Name of the instance an ancestor's command line points to, if any. */

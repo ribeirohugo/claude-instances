@@ -125,6 +125,66 @@ export function CliMissing(): ReactNode {
   )
 }
 
+const INSTALL_DISMISSED_KEY = 'cliInstallDismissed'
+
+/**
+ * Offers to install the claude-instances command with the copy bundled with
+ * the app, when it is not installed yet or older. Instance commands
+ * (claude-<name>) work without it; it is for using claude-instances itself
+ * in a terminal.
+ */
+export function CliInstallBanner(): ReactNode {
+  const { system, installCli } = useStore()
+  const [busy, setBusy] = useState(false)
+  const [dismissed, setDismissed] = useState(() => localStorage.getItem(INSTALL_DISMISSED_KEY) === '1')
+  const action = system?.cli.installAction
+  // A missing command can be dismissed; an outdated one is shown until updated.
+  if (!system || !action || (action === 'install' && dismissed)) return null
+  return (
+    <Alert
+      severity={action === 'update' ? 'warning' : 'info'}
+      sx={{ mb: 2 }}
+      onClose={
+        action === 'install'
+          ? () => {
+              localStorage.setItem(INSTALL_DISMISSED_KEY, '1')
+              setDismissed(true)
+            }
+          : undefined
+      }
+      action={
+        <Button
+          color="inherit"
+          size="small"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true)
+            try {
+              await installCli()
+            } finally {
+              setBusy(false)
+            }
+          }}
+        >
+          {busy ? 'Installing…' : action === 'update' ? 'Update' : 'Install'}
+        </Button>
+      }
+    >
+      {action === 'update' ? (
+        <>
+          Your <Mono>claude-instances</Mono> command
+          {system.cli.installed?.version ? ` (${system.cli.installed.version})` : ''} is older than this app's. Update it to use the same version in
+          your terminal.
+        </>
+      ) : (
+        <>
+          The <Mono>claude-instances</Mono> command is not installed. Install it to manage instances from your terminal too.
+        </>
+      )}
+    </Alert>
+  )
+}
+
 const MAIN_HINT = 'Your original Claude Code (claude, ~/.claude). claude-instances never renames or removes it.'
 
 /** Marks the original Claude Code on its details page. */
@@ -210,6 +270,7 @@ export function InstancesPage(): ReactNode {
       />
 
       <CliMissing />
+      <CliInstallBanner />
       {loadError && (
         <Alert severity="error" sx={{ mb: 2 }} action={<Button color="inherit" size="small" onClick={() => void refresh()}>Retry</Button>}>
           Could not list instances: {loadError}

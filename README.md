@@ -43,9 +43,15 @@ normal `claude`:
 Instances can run at the same time. Launchers call `claude` by name, so they
 keep working after Claude Code updates.
 
+`claude-instances` is a single Go program for Windows, macOS and Linux (in
+[`core/`](core/README.md)). The desktop app in
+[`desktop-client/`](desktop-client/README.md) is optional.
+
 ## Install
 
-Requires Claude Code already installed (`claude` on your PATH).
+Requires Claude Code already installed (`claude` on your PATH). You can
+install the command on its own, or install the [desktop app](#desktop-app),
+which ships with it and offers to install it when it is missing or older.
 
 **Windows (PowerShell):**
 
@@ -59,21 +65,28 @@ irm https://raw.githubusercontent.com/ribeirohugo/claude-instances/main/install.
 curl -fsSL https://raw.githubusercontent.com/ribeirohugo/claude-instances/main/install.sh | sh
 ```
 
-Or from a clone: `.\install.ps1` (Windows) or `sh install.sh` (macOS / Linux).
-Then open a new terminal. Run the installer again any time to update.
+The installer downloads the release for your system from GitHub, checks its
+checksum and runs `claude-instances self install`, which copies it to
+`~/.local/bin`. It never replaces a newer version, and it replaces the
+earlier shell / PowerShell script version of claude-instances (your
+instances are kept). Set `CLAUDE_INSTANCES_VERSION=v0.1.0` for a given
+release. Then open a new terminal. Run the installer again any time to update.
+
+From a clone, with Go 1.26: `cd core && go run ./cmd/claude-instances self install`.
 
 ## Usage
 
 ```
 claude-instances create <name> [--copy-config | --from <name>] [--force] [--no-badge]
-claude-instances ls [-a] [-q]
+claude-instances ls [-a] [-q] [-s] [--json]
 claude-instances run <name> [claude args...]
 claude-instances inspect <name> [--json]
 claude-instances rename <old> <new>
 claude-instances clone <src> <new>
 claude-instances rm <name>... [--purge] [--yes]
 claude-instances prune [--yes]
-claude-instances env <name> [--unset]
+claude-instances env <name> [--unset] [--shell sh|powershell|cmd]
+claude-instances self status | install | uninstall
 claude-instances help | version
 ```
 
@@ -87,6 +100,7 @@ claude-instances help | version
 | `ls`                           | Lists instances: name, command, account, last used, config folder. The first row, `main`, is your original `claude` |
 | `ls -a`                        | Also lists config folders kept by `rm` (shown as `(removed)`)        |
 | `ls -q`                        | Names only, for scripts (without `main`)                             |
+| `ls -s` / `ls --json`          | Adds each config folder's size / prints JSON                         |
 | `run <name> [args]`            | Starts the instance; args go to `claude` (e.g. `run work -c`)        |
 | `inspect <name>`               | Details: launchers, config folder, account and org, last use, size (`--json` for scripts) |
 | `rename <old> <new>`           | Renames the command and moves the config folder (close the instance first) |
@@ -94,6 +108,9 @@ claude-instances help | version
 | `rm <name> --purge`            | Also deletes its config folder (asks you to type the name; `--yes` skips) |
 | `prune`                        | Deletes config folders kept by earlier `rm`s (asks first; `--yes` skips) |
 | `env <name>`                   | Prints the line that makes plain `claude` use the instance in the current shell (`env main` undoes it) |
+| `self status`                  | Shows the installed `claude-instances` and whether it is older than this one |
+| `self install`                 | Installs or updates the command in `~/.local/bin` (never downgrades without `--force`) |
+| `self uninstall`               | Removes the command; instances keep working                          |
 
 Aliases: `add`/`new` = `create`, `list`/`ps` = `ls`, `remove` = `rm`,
 `start` = `run`, `mv` = `rename`, `cp` = `clone`. The old `claude-instance`
@@ -156,7 +173,7 @@ hooks or shell prompt can show it, for example in a status line script:
 
 | Platform    | Files                                                                 |
 |-------------|-----------------------------------------------------------------------|
-| Windows     | `~\.local\bin\claude-instances.cmd` and `claude-instances` (Git Bash), script in `~\.local\share\claude-instances\` |
+| Windows     | `~\.local\bin\claude-instances.exe` (PowerShell, cmd and Git Bash) |
 | macOS/Linux | `~/.local/bin/claude-instances`                                       |
 | Instances   | Launchers `~/.local/bin/claude-<name>` (+ `.cmd` on Windows), config in `~/.claude-instances/<name>` |
 
@@ -181,9 +198,16 @@ weekly limits `/usage` shows), and edit their `settings.json` and `CLAUDE.md`.
 It also shows your main `claude` (which it never renames or removes). It runs
 `claude-instances` for every change.
 
+The app ships with its own copy of `claude-instances`. It uses the installed
+command when that is the same version or newer, and otherwise its own copy,
+and it offers to install or update the command (Settings, or the banner on
+the Instances page). If the command is already installed and up to date, it
+is left alone.
+
 ```sh
 cd desktop-client
 npm install
+npm run build:core   # builds ../core into core-bin/ (needs Go 1.26)
 npm run dev
 ```
 
@@ -194,12 +218,12 @@ push to `main` and every pull request:
 
 | Job                  | What it runs                                                              |
 |----------------------|---------------------------------------------------------------------------|
-| Lint and audit       | shellcheck, PSScriptAnalyzer, oxlint and `tsc` for the desktop app, then `scripts/audit.sh` |
-| Test CLI (sh)        | `tests/claude-instances.test.sh` on Ubuntu (dash)                        |
-| Test CLI (PowerShell)| `tests/claude-instances.test.ps1` in PowerShell 7 and Windows PowerShell 5.1 |
-| Test desktop app     | `npm test` (vitest) and `npm run build` in `desktop-client`              |
+| Lint and audit       | shellcheck and PSScriptAnalyzer (install scripts), oxlint and `tsc` for the desktop app, then `scripts/audit.sh` |
+| Lint and audit core  | golangci-lint and govulncheck in `core`                                   |
+| Test core            | `go vet`, `go test -race` and a cross-compile of every release target, on Ubuntu, macOS and Windows |
+| Test desktop app     | `npm test` (vitest), `npm run build` and `npm run build:core` in `desktop-client` |
 
-The CLI tests run the real scripts in a throwaway home folder with a fake
+The core tests run the real program in a throwaway home folder with a fake
 `claude`, so they never touch your instances. They include the safety rules:
 unsafe names are refused, files without the marker or tag are never changed or
 deleted, `main` is never touched, and logins are never copied.
@@ -212,24 +236,25 @@ package of the desktop app has a high or critical advisory.
 
 ```sh
 sh scripts/audit.sh                          # security audit
-sh tests/claude-instances.test.sh            # CLI tests (sh)
-pwsh -File tests/claude-instances.test.ps1   # CLI tests (PowerShell, Windows)
-pwsh -File scripts/lint-powershell.ps1       # PSScriptAnalyzer
+cd core && go test ./... && golangci-lint run ./...
+pwsh -File scripts/lint-powershell.ps1       # PSScriptAnalyzer (install.ps1)
 cd desktop-client && npm run lint && npm run typecheck && npm test
 ```
+
+Releases: pushing a `v*` tag runs the [Release core](.github/workflows/release-core.yml)
+workflow, which publishes the binaries the install scripts download.
 
 `npm install` in `desktop-client` turns on the pre-commit hook in
 [`.githooks/`](.githooks/pre-commit) (or run `git config core.hooksPath
 .githooks`). It runs the audit on every commit, and the lint and tests for the
-parts you changed. A tool that is not installed (shellcheck, PSScriptAnalyzer)
-is skipped with a warning.
+parts you changed. A tool that is not installed (Go, golangci-lint,
+shellcheck, PSScriptAnalyzer) is skipped with a warning.
 
 ## Uninstall
 
-```powershell
+```sh
 claude-instances rm work --purge        # optional, per instance
-.\uninstall.ps1                          # Windows
-sh uninstall.sh                          # macOS / Linux
+claude-instances self uninstall
 ```
 
 Uninstalling the tool leaves existing `claude-<name>` commands working.

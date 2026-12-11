@@ -157,8 +157,9 @@ func (s *Instances) Create(in CreateInput) (*CreateResult, error) {
 // ---- list / inspect -------------------------------------------------------------
 
 // List returns the main Claude Code, then every instance, then (with all)
-// the config folders left behind by rm. Sizes are not computed.
-func (s *Instances) List(all bool) ([]domain.Instance, error) {
+// the config folders left behind by rm. With sizes, the size of each config
+// folder is computed too, which reads every file in them.
+func (s *Instances) List(all, sizes bool) ([]domain.Instance, error) {
 	names, err := s.Launchers.List()
 	if err != nil {
 		return nil, err
@@ -174,6 +175,11 @@ func (s *Instances) List(all bool) ([]domain.Instance, error) {
 		}
 		for _, n := range orphans {
 			out = append(out, s.info(n))
+		}
+	}
+	if sizes {
+		for i := range out {
+			out[i].SizeBytes = s.Configs.Size(out[i].ConfigDir)
 		}
 	}
 	return out, nil

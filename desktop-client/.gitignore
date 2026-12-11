@@ -7,6 +7,8 @@ node_modules/
 # Build output: electron-vite (out/) and electron-builder packages (dist/)
 /out/
 /dist/
+# The claude-instances program built from ../core (npm run build:core)
+/core-bin/
 *.tsbuildinfo
 
 # Caches

@@ -53,7 +53,8 @@ function Row({ label, value }: { label: string; value: ReactNode }): ReactNode {
 }
 
 export function SettingsPage(): ReactNode {
-  const { settings, updateSettings, system, refreshSystem, refresh } = useStore()
+  const { settings, updateSettings, system, refreshSystem, refresh, installCli } = useStore()
+  const [installing, setInstalling] = useState(false)
   const [cliPath, setCliPath] = useState(settings.cliPath)
   const [checking, setChecking] = useState(false)
   useEffect(() => setCliPath(settings.cliPath), [settings.cliPath])
@@ -157,18 +158,46 @@ export function SettingsPage(): ReactNode {
               {system.cli.error}
             </Alert>
           )}
-          {system?.cli.source === 'bundled' &&
-            (system.cli.outdated ? (
-              <Alert severity="warning" sx={{ mb: 1.5 }}>
-                Your installed <Mono>claude-instances</Mono>
-                {system.cli.outdated.version ? ` (${system.cli.outdated.version})` : ''} is older than the copy bundled with the app, so the app
-                uses the bundled one. Run the installer again to update the one in your terminal.
-              </Alert>
-            ) : (
-              <Alert severity="info" sx={{ mb: 1.5 }}>
-                Using the copy bundled with the app. Install the CLI to also use <Mono>claude-instances</Mono> in your terminal.
-              </Alert>
-            ))}
+          {system?.cli.installAction && (
+            <Alert
+              severity={system.cli.installAction === 'update' ? 'warning' : 'info'}
+              sx={{ mb: 1.5 }}
+              action={
+                <Button
+                  color="inherit"
+                  size="small"
+                  disabled={installing}
+                  onClick={async () => {
+                    setInstalling(true)
+                    try {
+                      await installCli()
+                    } finally {
+                      setInstalling(false)
+                    }
+                  }}
+                >
+                  {installing ? 'Installing…' : system.cli.installAction === 'update' ? 'Update' : 'Install'}
+                </Button>
+              }
+            >
+              {system.cli.installAction === 'update' ? (
+                <>
+                  Your installed <Mono>claude-instances</Mono>
+                  {system.cli.installed?.version ? ` (${system.cli.installed.version})` : ''} is older than the copy bundled with the app, so the
+                  app uses the bundled one. Update it to use the same version in your terminal.
+                </>
+              ) : (
+                <>
+                  Using the copy bundled with the app. Install the <Mono>claude-instances</Mono> command to also use it in your terminal.
+                </>
+              )}
+            </Alert>
+          )}
+          {system && !system.cli.binDirOnPath && (
+            <Alert severity="warning" sx={{ mb: 1.5 }}>
+              <Mono>{system.binDir}</Mono> is not on your PATH, so terminals will not find <Mono>claude-instances</Mono> or the instance commands.
+            </Alert>
+          )}
           <Row
             label="In use"
             value={
@@ -182,7 +211,7 @@ export function SettingsPage(): ReactNode {
               )
             }
           />
-          <Row label="Script" value={<Mono sx={{ fontSize: 12.5 }}>{system?.cli.path ?? '—'}</Mono>} />
+          <Row label="Program" value={<Mono sx={{ fontSize: 12.5 }}>{system?.cli.path ?? '—'}</Mono>} />
           <Row label="Launchers folder" value={<Mono sx={{ fontSize: 12.5 }}>{system?.binDir ?? '—'}</Mono>} />
           <Row label="Claude Code" value={system ? (system.claude.found ? `version ${system.claude.version}` : 'Not found on PATH') : '…'} />
 
@@ -195,7 +224,7 @@ export function SettingsPage(): ReactNode {
               fullWidth
               value={cliPath}
               onChange={(e) => setCliPath(e.target.value)}
-              placeholder={isWindows ? '%USERPROFILE%\\.local\\share\\claude-instances\\claude-instances.ps1' : '~/.local/bin/claude-instances'}
+              placeholder={isWindows ? '%USERPROFILE%\\.local\\bin\\claude-instances.exe' : '~/.local/bin/claude-instances'}
               slotProps={{ htmlInput: { style: { fontFamily: 'inherit' } } }}
             />
             <Button

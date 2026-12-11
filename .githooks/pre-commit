@@ -4,9 +4,7 @@
 # changes fail their lint or tests:
 #
 #   *.sh                            shellcheck
-#   src/claude-instances.sh         tests/claude-instances.test.sh
 #   *.ps1 / *.psd1                  PSScriptAnalyzer
-#   src/claude-instances.ps1        tests/claude-instances.test.ps1 (Windows)
 #   desktop-client/                 npm run lint, typecheck and test
 #   core/                           go vet, go test and golangci-lint
 #
@@ -49,12 +47,6 @@ if [ -n "$staged_sh" ]; then
     fi
 fi
 
-if [ -n "$(staged_match '^(src/claude-instances\.sh|tests/claude-instances\.test\.sh)$')" ]; then
-    echo "pre-commit: running the sh CLI tests..."
-    sh tests/claude-instances.test.sh >/dev/null ||
-        fail "the sh CLI tests failed." "Run 'sh tests/claude-instances.test.sh' to see the failures."
-fi
-
 # ---- PowerShell scripts ---------------------------------------------------------
 
 staged_ps=$(staged_match '\.(ps1|psd1)$')
@@ -67,16 +59,6 @@ if [ -n "$staged_ps" ]; then
             fail "PSScriptAnalyzer found problems in staged files."
     else
         echo "pre-commit: PowerShell not found on PATH. Skipping the PowerShell lint." >&2
-    fi
-fi
-
-if [ -n "$(staged_match '^(src/claude-instances\.ps1|tests/claude-instances\.test\.ps1)$')" ]; then
-    if [ "${OS:-}" = Windows_NT ] && [ -n "$ps" ]; then
-        echo "pre-commit: running the PowerShell CLI tests..."
-        "$ps" -NoProfile -ExecutionPolicy Bypass -File tests/claude-instances.test.ps1 >/dev/null ||
-            fail "the PowerShell CLI tests failed." "Run 'pwsh -File tests/claude-instances.test.ps1' to see the failures."
-    else
-        echo "pre-commit: the PowerShell CLI tests need Windows. Skipping them (CI runs them)." >&2
     fi
 fi
 

@@ -2,7 +2,7 @@
   "name": "claude-instances-desktop",
   "productName": "Claude Instances",
   "version": "0.1.0",
-  "description": "Desktop app to manage Claude Code instances visually (a GUI for the claude-instances CLI).",
+  "description": "Desktop app to manage Claude Code instances visually (a GUI for the claude-instances command).",
   "main": "./out/main/index.js",
   "author": "Hugo Ribeiro",
   "license": "MIT",
@@ -17,10 +17,11 @@
     "audit": "npm audit --audit-level=high",
     "prepare": "git -C .. config core.hooksPath .githooks || exit 0",
     "build": "npm run typecheck && electron-vite build",
-    "dist": "npm run build && electron-builder",
-    "dist:win": "npm run build && electron-builder --win",
-    "dist:mac": "npm run build && electron-builder --mac",
-    "dist:linux": "npm run build && electron-builder --linux"
+    "build:core": "node scripts/build-core.mjs",
+    "dist": "npm run build && npm run build:core && electron-builder",
+    "dist:win": "npm run build && node scripts/build-core.mjs --platform win32 && electron-builder --win",
+    "dist:mac": "npm run build && node scripts/build-core.mjs --platform darwin && electron-builder --mac",
+    "dist:linux": "npm run build && node scripts/build-core.mjs --platform linux && electron-builder --linux"
   },
   "devDependencies": {
     "@emotion/react": "^11.14.0",

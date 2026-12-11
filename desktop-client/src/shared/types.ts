@@ -74,6 +74,20 @@ export type RunningMap = Record<string, number[]>
 
 export type CliSource = 'custom' | 'installed' | 'bundled' | 'none'
 
+/**
+ * What installing with the program bundled with the app would do: install the
+ * missing command, update an older one, or nothing (null).
+ */
+export type CliInstallAction = 'install' | 'update' | null
+
+/** The claude-instances command installed on this computer. */
+export interface InstalledCli {
+  path: string
+  version: string | null
+  /** `script` is the earlier shell / PowerShell version, which the app replaces. */
+  kind: 'binary' | 'script'
+}
+
 export interface SystemInfo {
   platform: string
   appVersion: string
@@ -86,8 +100,12 @@ export interface SystemInfo {
     path: string | null
     version: string | null
     error: string | null
-    /** The installed CLI, when the app uses its bundled copy because the installed one is older. */
-    outdated: { path: string; version: string | null } | null
+    /** The installed command, when the bundled program could check; null when it is not installed. */
+    installed: InstalledCli | null
+    /** What the "install" button would do. */
+    installAction: CliInstallAction
+    /** False when the launchers folder is missing from PATH, so terminals cannot find the commands. */
+    binDirOnPath: boolean
   }
   claude: {
     found: boolean
@@ -120,7 +138,7 @@ export interface AppSettings {
   terminal: TerminalSetting
   /** Folder instances start in; empty means the home folder. */
   defaultCwd: string
-  /** Path to the claude-instances script; empty means detect automatically. */
+  /** Path to the claude-instances program; empty means detect automatically. */
   cliPath: string
   /** Show the app's own background CLI calls in the terminal panel. */
   showBackground: boolean
@@ -177,6 +195,8 @@ export interface Api {
   restore(name: string): Promise<CliRun>
   prune(): Promise<CliRun>
   envCommand(name: string, shell: EnvShell): Promise<string>
+  /** Installs or updates the claude-instances command with the copy bundled with the app. */
+  installCli(): Promise<CliRun>
   /** Runs a line typed in the terminal panel, e.g. `ls -a`. */
   exec(line: string): Promise<CliRun>
   start(name: string, options?: StartOptions): Promise<void>

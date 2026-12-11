@@ -101,29 +101,6 @@ jobs:
             GOOS=${target%/*} GOARCH=${target#*/} CGO_ENABLED=0 go build -o /dev/null ./cmd/claude-instances
           done
 
-  test-cli-sh:
-    name: Test CLI (sh)
-    # ubuntu's /bin/sh is dash, so this also checks the script stays POSIX.
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: sh tests/claude-instances.test.sh
-
-  test-cli-powershell:
-    name: Test CLI (PowerShell, Windows)
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: PowerShell 7
-        shell: pwsh
-        run: ./tests/claude-instances.test.ps1
-
-      # The CLI must keep working in the Windows PowerShell that ships with Windows.
-      - name: Windows PowerShell 5.1
-        shell: powershell
-        run: ./tests/claude-instances.test.ps1
-
   test-desktop:
     name: Test desktop app (vitest)
     runs-on: ubuntu-latest
@@ -145,3 +122,12 @@ jobs:
 
       # electron-vite build (typecheck + bundle), without packaging installers.
       - run: npm run build
+
+      # The claude-instances program the app ships with.
+      - uses: actions/setup-go@v5
+        with:
+          # Newest patch release, for its security fixes. Keep in step with core/go.mod.
+          go-version: '1.26.x'
+          cache-dependency-path: core/go.sum
+
+      - run: npm run build:core

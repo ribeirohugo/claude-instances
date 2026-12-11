@@ -1,10 +1,9 @@
 # claude-instances core (Go)
 
-The `claude-instances` command as one Go program for Linux, macOS and
-Windows. It replaces the two script versions (`src/claude-instances.sh` and
-`src/claude-instances.ps1`) with a single codebase and test suite. It reads
-and writes the same files (launchers, config folders, tags, name badge), so
-instances made by the scripts keep working, and the other way round.
+The `claude-instances` command: one Go program for Linux, macOS and Windows.
+It replaced the earlier shell and PowerShell scripts and manages the same
+files (launchers, config folders, tags, name badge), so instances made by
+the scripts keep working, and `self install` replaces a script install.
 
 ```sh
 claude-instances create work       # creates the command: claude-work
@@ -18,15 +17,15 @@ Core can be installed on its own, or by the desktop app (see below).
 
 ```sh
 # Linux / macOS
-curl -fsSL https://raw.githubusercontent.com/ribeirohugo/claude-instances/main/core/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/ribeirohugo/claude-instances/main/install.sh | sh
 ```
 
 ```powershell
 # Windows
-irm https://raw.githubusercontent.com/ribeirohugo/claude-instances/main/core/install.ps1 | iex
+irm https://raw.githubusercontent.com/ribeirohugo/claude-instances/main/install.ps1 | iex
 ```
 
-Both download the release for the system, check its checksum and run
+Both (`install.sh` and `install.ps1` at the repository root) download the release for the system, check its checksum and run
 `claude-instances self install`. From a clone:
 
 ```sh
@@ -129,9 +128,8 @@ goreleaser release --snapshot --clean   # build every platform into dist/
 ```
 
 The end-to-end tests (`cmd/claude-instances/main_test.go`) build the program
-and a fake `claude`, then run every command in a temporary home folder. They
-port `tests/claude-instances.test.sh`. CI runs them on Linux, macOS and
-Windows.
+and a fake `claude`, then run every command in a temporary home folder. CI runs
+them on Linux, macOS and Windows.
 
 Releases: pushing a `v*` tag runs `.github/workflows/release-core.yml`,
 which publishes the binaries and `checksums.txt` that the install scripts

@@ -6,14 +6,12 @@ directories:
 files:
   - out/**/*
   - package.json
-# The claude-instances CLI scripts ship with the app, as a fallback for when
-# the CLI is not installed.
+# The claude-instances program (../core, built into core-bin/ by
+# 'npm run build:core') ships with the app. The app uses it when the command
+# is not installed or is older, and can install it with 'self install'.
 extraResources:
-  - from: ../src
-    to: cli
-    filter:
-      - claude-instances.ps1
-      - claude-instances.sh
+  - from: core-bin
+    to: core
 asar: true
 win:
   target:

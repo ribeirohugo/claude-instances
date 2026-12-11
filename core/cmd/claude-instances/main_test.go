@@ -3,8 +3,8 @@ package main
 // End-to-end tests: every test runs the real program in a throwaway home
 // folder, with a fake 'claude' first on PATH that prints the environment it
 // was started with. Nothing outside the temporary folder is read or written.
-// They port tests/claude-instances.test.sh, so the Go program behaves like
-// the shell and PowerShell scripts it replaces.
+// They started as a port of the earlier shell scripts' tests, so the program
+// still manages the files those scripts made.
 
 import (
 	"bytes"
@@ -517,6 +517,17 @@ func TestLsJSON(t *testing.T) {
 	if len(list) != 3 || list[0]["name"] != "main" || list[0]["main"] != true || list[1]["name"] != "work" || list[2]["command"] != nil {
 		t.Fatalf("ls --json = %v", list)
 	}
+	if _, ok := list[1]["sizeBytes"]; ok {
+		t.Fatal("ls --json without --size should not report sizes")
+	}
+
+	if err := json.Unmarshal([]byte(s.cli("ls", "-a", "--json", "--size").ok(t).out), &list); err != nil {
+		t.Fatal(err)
+	}
+	if size, ok := list[1]["sizeBytes"].(float64); !ok || size <= 0 {
+		t.Fatalf("ls --json --size: sizeBytes = %v", list[1]["sizeBytes"])
+	}
+	contains(t, s.cli("ls", "-s").ok(t).out, "SIZE")
 }
 
 func TestInspectJSON(t *testing.T) {

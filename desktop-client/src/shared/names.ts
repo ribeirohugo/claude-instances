@@ -1,4 +1,4 @@
-// Instance name rules, kept in step with src/claude-instances.ps1 and .sh.
+// Instance name rules, kept in step with core/internal/domain/name.go.
 
 export const NAME_PATTERN = /^[a-z0-9][a-z0-9-]*$/
 

@@ -25,9 +25,9 @@ const HEADER_HEIGHT = 48
 let win: BrowserWindow | null = null
 const settings = new SettingsStore(join(app.getPath('userData'), 'settings.json'))
 
-// The CLI scripts ship with the app (see electron-builder.yml); in development
-// they are read straight from the repository's src folder.
-const bundledDir = app.isPackaged ? join(process.resourcesPath, 'cli') : join(app.getAppPath(), '..', 'src')
+// The claude-instances program ships with the app (see electron-builder.yml).
+// In development it is the one 'npm run build:core' puts in core-bin/.
+const bundledDir = app.isPackaged ? join(process.resourcesPath, 'core') : join(app.getAppPath(), 'core-bin')
 
 const cli = new Cli({
   bundledDir,
@@ -40,8 +40,9 @@ const cli = new Cli({
 let knownNames: string[] = []
 let systemInfo: Promise<SystemInfo> | null = null
 
-function loadSystemInfo(): Promise<SystemInfo> {
-  const loc = cli.locate(true)
+async function loadSystemInfo(): Promise<SystemInfo> {
+  const info = await cli.info(true)
+  const loc = info.location
   return Promise.all([loc ? cli.version() : Promise.resolve(null), claudeVersion()]).then(([version, claude]) => ({
     platform: process.platform,
     appVersion: app.getVersion(),
@@ -53,11 +54,13 @@ function loadSystemInfo(): Promise<SystemInfo> {
       source: loc?.source ?? 'none',
       path: loc?.path ?? null,
       version,
-      outdated: loc?.outdated ?? null,
+      installed: info.status?.installed ?? null,
+      installAction: info.installAction,
+      binDirOnPath: info.status?.binDirOnPath ?? true,
       error: loc
         ? version
           ? null
-          : 'The CLI was found but did not run'
+          : 'claude-instances was found but did not run'
         : settings.get().cliPath
           ? `File not found: ${settings.get().cliPath}`
           : 'claude-instances is not installed'
@@ -179,9 +182,15 @@ function registerIpc(): void {
     runAction(cli, assertTarget(name), id, (n, args) => startInstance(n, { args }))
   )
 
+  ipcMain.handle('cli:install', async () => {
+    const run = await cli.install()
+    systemInfo = null
+    return run
+  })
+
   ipcMain.handle('cli:exec', async (_e, line: string) => {
     const args = splitArgs(String(line))
-    if (/^claude-instances?(\.cmd|\.ps1)?$/i.test(args[0] ?? '')) args.shift()
+    if (/^claude-instances?(\.exe|\.cmd)?$/i.test(args[0] ?? '')) args.shift()
     if (args.length === 0) args.push('help')
     if (args[0] === 'run' || args[0] === 'start') {
       // An interactive Claude Code session needs a real terminal.

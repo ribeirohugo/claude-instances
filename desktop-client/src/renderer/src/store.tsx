@@ -97,6 +97,8 @@ interface Store {
   remove(names: string[], purge: boolean): Promise<boolean>
   restore(name: string): Promise<boolean>
   prune(): Promise<boolean>
+  /** Installs or updates the claude-instances command with the copy bundled with the app. */
+  installCli(): Promise<boolean>
   exec(line: string): Promise<CliRun>
 }
 
@@ -447,6 +449,12 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
     prune: async () => {
       const ok = await mutate(() => api.prune(), 'Deleted the config folders of removed instances')
       if (ok && view.page === 'instance') setView({ page: 'removed' })
+      return ok
+    },
+    installCli: async () => {
+      const update = system?.cli.installAction === 'update'
+      const ok = await mutate(() => api.installCli(), update ? 'Updated the claude-instances command' : 'Installed the claude-instances command')
+      await refreshSystem()
       return ok
     },
     exec: async (line) => {

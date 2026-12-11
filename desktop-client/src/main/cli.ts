@@ -1,27 +1,55 @@
-// Wraps the claude-instances command line tool. Every change the app makes to
-// instances goes through it, so the app and the CLI never disagree.
+// Wraps the claude-instances command line tool (the Go program in ../core).
+// Every change the app makes to instances goes through it, so the app and the
+// CLI never disagree.
+//
+// The app ships its own copy of the program (see electron-builder.yml). It
+// uses the installed claude-instances when that is the same version or newer,
+// and its own copy otherwise, and it can install or update the command with
+// its copy ('claude-instances self install').
 
 import { spawn } from 'node:child_process'
-import { accessSync, constants, readFileSync, statSync } from 'node:fs'
+import { accessSync, constants, statSync } from 'node:fs'
 import { delimiter, join } from 'node:path'
-import type { CliRun, CliSource, Instance } from '../shared/types'
+import type { CliInstallAction, CliRun, CliSource, Instance, InstalledCli } from '../shared/types'
 import { isValidName, MAIN_NAME } from '../shared/names'
 import { binDir, childEnv, configDir, home, isWindows } from './paths'
-import { powershellArgs, psQuote } from './powershell'
+
+/** File name of the program on this system. */
+export const CLI_BINARY = isWindows ? 'claude-instances.exe' : 'claude-instances'
 
 export interface CliLocation {
   source: CliSource
-  /** The script or executable, as shown to the user. */
+  /** The program, as shown to the user. */
   path: string
-  /** Set when the CLI is the PowerShell script, so several calls can share one process. */
-  psScript?: string
-  /** Set when an installed CLI was skipped for being older than the bundled one. */
-  outdated?: { path: string; version: string | null }
   /** Builds the program and arguments that run the CLI with the given args. */
   command(args: string[]): { program: string; args: string[] }
 }
 
+/** Output of `claude-instances self status --json`. */
+export interface SelfStatus {
+  version: string
+  installed: InstalledCli | null
+  self: boolean
+  outdated: boolean
+  binDir: string
+  binDirOnPath: boolean
+}
+
+/** What the app found: the CLI it uses, and what its bundled copy says is installed. */
+export interface CliState {
+  location: CliLocation | null
+  /** The program bundled with the app, when there is one. */
+  bundled: string | null
+  /** The bundled program's report on the installed command. */
+  status: SelfStatus | null
+  /** What installing with the bundled program would do. */
+  installAction: CliInstallAction
+  /** Version of the CLI in use, when known without running it. */
+  version: string | null
+}
+
 const TIMEOUT_MS = 5 * 60 * 1000
+const STATUS_TIMEOUT_MS = 20 * 1000
 
 function isFile(p: string): boolean {
   try {
@@ -33,6 +61,7 @@ function isFile(p: string): boolean {
 
 function isExecutable(p: string): boolean {
   if (!isFile(p)) return false
+  if (isWindows) return true
   try {
     accessSync(p, constants.X_OK)
     return true
@@ -41,89 +70,89 @@ function isExecutable(p: string): boolean {
   }
 }
 
-function locationFor(source: CliSource, path: string): CliLocation {
-  const lower = path.toLowerCase()
-  if (lower.endsWith('.ps1')) {
-    return {
-      source,
-      path,
-      psScript: path,
-      command: (args) => ({
-        program: 'powershell.exe',
-        args: powershellArgs(
-          `try { & ${psQuote(path)} ${args.map(psQuote).join(' ')} }\n` +
-            "catch { [Console]::Error.WriteLine('claude-instances: ' + $_.Exception.Message); exit 1 }\n" +
-            'exit $LASTEXITCODE'
-        )
-      })
-    }
-  }
-  if (lower.endsWith('.cmd') || lower.endsWith('.bat')) {
+export function locationFor(source: CliSource, path: string): CliLocation {
+  // A custom path may point at a .cmd wrapper; Windows only runs those through cmd.exe.
+  if (isWindows && /\.(cmd|bat)$/i.test(path)) {
     return { source, path, command: (args) => ({ program: 'cmd.exe', args: ['/d', '/c', path, ...args] }) }
-  }
-  if (lower.endsWith('.sh')) {
-    return { source, path, command: (args) => ({ program: 'sh', args: [path, ...args] }) }
   }
   return { source, path, command: (args) => ({ program: path, args }) }
 }
 
-/** The version written in a CLI script (`$Version = '1.3.0'` or `VERSION=1.3.0`), or null. */
-export function scriptVersion(path: string): string | null {
-  if (/\.(cmd|bat|exe)$/i.test(path)) return null
+/** The installed program in the launchers folder or on PATH, or null. */
+export function findInstalled(): string | null {
+  const candidates = [join(binDir, CLI_BINARY)]
+  for (const dir of (childEnv().PATH ?? childEnv().Path ?? '').split(delimiter)) {
+    if (dir) candidates.push(join(dir, CLI_BINARY))
+  }
+  return candidates.find(isExecutable) ?? null
+}
+
+/** Reads `self status --json`; null when the output is not that. */
+export function parseSelfStatus(text: string): SelfStatus | null {
   try {
-    const m = /^\$?Version\s*=\s*['"]?([\w.-]+)['"]?\s*$/im.exec(readFileSync(path, 'utf8'))
-    return m ? m[1] : null
+    const j = JSON.parse(text) as Partial<SelfStatus>
+    if (typeof j?.version !== 'string' || typeof j.outdated !== 'boolean') return null
+    const inst = j.installed
+    return {
+      version: j.version,
+      installed:
+        inst && typeof inst.path === 'string'
+          ? { path: inst.path, version: typeof inst.version === 'string' ? inst.version : null, kind: inst.kind === 'script' ? 'script' : 'binary' }
+          : null,
+      self: j.self === true,
+      outdated: j.outdated,
+      binDir: typeof j.binDir === 'string' ? j.binDir : binDir,
+      binDirOnPath: j.binDirOnPath !== false
+    }
   } catch {
     return null
   }
 }
 
-/** Compares dotted versions: negative when a is older than b. Unknown counts as oldest. */
-function compareVersions(a: string | null, b: string | null): number {
-  if (a === b) return 0
-  if (a === null) return -1
-  if (b === null) return 1
-  const pa = a.split(/[.-]/).map((x) => parseInt(x, 10) || 0)
-  const pb = b.split(/[.-]/).map((x) => parseInt(x, 10) || 0)
-  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-    const d = (pa[i] ?? 0) - (pb[i] ?? 0)
-    if (d !== 0) return d
+/**
+ * Picks the CLI to use. A custom path always wins. Otherwise the installed
+ * command, unless the bundled program says it is missing or older (an older
+ * one may not know what this app relies on); both work on the same files, so
+ * using the newer one is safe.
+ */
+export function chooseCli(options: {
+  customPath: string
+  bundled: string | null
+  status: SelfStatus | null
+  installed: string | null
+}): Omit<CliState, 'bundled'> {
+  const { customPath, bundled, status, installed } = options
+  const installAction: CliInstallAction =
+    bundled && status ? (status.installed === null ? 'install' : status.outdated ? 'update' : null) : null
+  if (customPath) {
+    return { location: isFile(customPath) ? locationFor('custom', customPath) : null, status, installAction, version: null }
   }
-  return 0
+  if (status?.installed && !status.outdated) {
+    return { location: locationFor('installed', status.installed.path), status, installAction, version: status.installed.version }
+  }
+  if (bundled) {
+    return { location: locationFor('bundled', bundled), status, installAction, version: status?.version ?? null }
+  }
+  return { location: installed ? locationFor('installed', installed) : null, status, installAction, version: null }
 }
 
-/**
- * Finds the CLI: a path set in settings, else the installed one or the copy
- * shipped with the app, whichever is newer. An older installed CLI would not
- * know what this app relies on (e.g. the `main` instance); both work on the
- * same files, so using the newer one is safe.
- */
-export function locateCli(customPath: string, bundledDir: string): CliLocation | null {
-  if (customPath) {
-    return isFile(customPath) ? locationFor('custom', customPath) : null
-  }
-  let installed: string | null = null
-  let bundled: string | null = null
-  if (isWindows) {
-    const p = join(home, '.local', 'share', 'claude-instances', 'claude-instances.ps1')
-    if (isFile(p)) installed = p
-    const b = join(bundledDir, 'claude-instances.ps1')
-    if (isFile(b)) bundled = b
-  } else {
-    const candidates = [join(binDir, 'claude-instances')]
-    for (const dir of (childEnv().PATH ?? '').split(delimiter)) {
-      if (dir) candidates.push(join(dir, 'claude-instances'))
-    }
-    installed = candidates.find(isExecutable) ?? null
-    const b = join(bundledDir, 'claude-instances.sh')
-    if (isFile(b)) bundled = b
-  }
-  if (installed && bundled && compareVersions(scriptVersion(installed), scriptVersion(bundled)) < 0) {
-    return { ...locationFor('bundled', bundled), outdated: { path: installed, version: scriptVersion(installed) } }
-  }
-  if (installed) return locationFor('installed', installed)
-  if (bundled) return locationFor('bundled', bundled)
-  return null
+/** Runs a program and returns its output, or null when it fails. */
+function capture(program: string, args: string[], timeoutMs: number): Promise<string | null> {
+  return new Promise((resolve) => {
+    let out = ''
+    const child = spawn(program, args, { cwd: home, env: childEnv(), stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true })
+    const timer = setTimeout(() => child.kill(), timeoutMs)
+    child.stdout.setEncoding('utf8')
+    child.stdout.on('data', (c: string) => (out += c))
+    child.on('error', () => {
+      clearTimeout(timer)
+      resolve(null)
+    })
+    child.on('close', (code) => {
+      clearTimeout(timer)
+      resolve(code === 0 ? out : null)
+    })
+  })
 }
 
 /** First line of a failed run's error output, without the "claude-instances: " prefix. */
@@ -132,23 +161,10 @@ export function errorMessage(run: CliRun): string {
   return text.replace(/^claude-instances:\s*/, '') || `claude-instances exited with code ${run.exitCode}`
 }
 
-async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
-  const results: R[] = []
-  let next = 0
-  const worker = async (): Promise<void> => {
-    while (next < items.length) {
-      const i = next++
-      results[i] = await fn(items[i])
-    }
-  }
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
-  return results
-}
-
-/** Parses the CLI's last-use time: ISO from PowerShell, "YYYY-MM-DD HH:MM" from sh. */
+/** Parses the CLI's last-use time (RFC 3339). */
 function parseLastUsed(value: unknown): string | null {
-  if (typeof value !== 'string' || !value || value === 'never' || value === '?') return null
-  const d = new Date(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(value) ? value.replace(' ', 'T') : value)
+  if (typeof value !== 'string' || !value) return null
+  const d = new Date(value)
   return isNaN(d.getTime()) ? null : d.toISOString()
 }
 
@@ -159,23 +175,35 @@ function toStringArray(value: unknown): string[] {
 }
 
 export class Cli {
-  private location: CliLocation | null | undefined
+  private state: Promise<CliState> | undefined
   private nextId = 1
   private queue: Promise<unknown> = Promise.resolve()
 
   constructor(
     private readonly options: {
+      /** Folder with the program bundled with the app. */
       bundledDir: string
       customPath: () => string
       onRun: (run: CliRun) => void
     }
   ) {}
 
-  locate(refresh = false): CliLocation | null {
-    if (refresh || this.location === undefined) {
-      this.location = locateCli(this.options.customPath(), this.options.bundledDir)
-    }
-    return this.location
+  /** What the app found; refresh looks again (after an install, or a settings change). */
+  info(refresh = false): Promise<CliState> {
+    if (refresh || this.state === undefined) this.state = this.detect()
+    return this.state
+  }
+
+  async locate(refresh = false): Promise<CliLocation | null> {
+    return (await this.info(refresh)).location
+  }
+
+  private async detect(): Promise<CliState> {
+    const b = join(this.options.bundledDir, CLI_BINARY)
+    const bundled = isFile(b) ? b : null
+    const status = bundled ? parseSelfStatus((await capture(bundled, ['self', 'status', '--json'], STATUS_TIMEOUT_MS)) ?? '') : null
+    const installed = bundled && status ? null : findInstalled()
+    return { bundled, ...chooseCli({ customPath: this.options.customPath(), bundled, status, installed }) }
   }
 
   /** Runs the CLI once. Never throws: failures come back with a non-zero exit code. */
@@ -183,20 +211,40 @@ export class Cli {
     return this.exec(args, quiet, (loc) => loc.command(args))
   }
 
-  private exec(
+  private async exec(
     args: string[],
     quiet: boolean,
     build: (loc: CliLocation) => { program: string; args: string[] },
     display?: string
   ): Promise<CliRun> {
     const run = this.newRun(args, quiet, display)
-    const loc = this.locate()
+    const loc = await this.locate()
     if (!loc) {
       run.stderr = 'claude-instances: the claude-instances command was not found. Install it, or set its path in Settings.'
-      return Promise.resolve(this.finish(run, 127))
+      return this.finish(run, 127)
     }
     const { program, args: argv } = build(loc)
     return this.spawnRun(run, program, argv, childEnv(), TIMEOUT_MS)
+  }
+
+  /**
+   * Installs or updates the claude-instances command with the program bundled
+   * with the app. The bundled program does nothing when the same or a newer
+   * version is installed already.
+   */
+  install(): Promise<CliRun> {
+    const result = this.queue.then(async () => {
+      const { bundled } = await this.info()
+      if (!bundled) {
+        return this.note(['self', 'install'], '', 'claude-instances: this build of the app has no bundled claude-instances to install\n', 1)
+      }
+      const run = this.newRun(['self', 'install'], false)
+      const done = await this.spawnRun(run, bundled, ['self', 'install'], childEnv(), TIMEOUT_MS)
+      await this.info(true)
+      return done
+    })
+    this.queue = result.catch(() => undefined)
+    return result
   }
 
   /**
@@ -266,10 +314,8 @@ export class Cli {
   }
 
   async version(): Promise<string | null> {
-    // Read from the script itself when possible: no process to start.
-    const loc = this.locate()
-    const v = loc ? scriptVersion(loc.path) : null
-    if (v) return v
+    const known = (await this.info()).version
+    if (known) return known
     const r = await this.run(['version'], true)
     const m = /claude-instances\s+(\S+)/.exec(r.stdout)
     return r.exitCode === 0 && m ? m[1] : null
@@ -277,47 +323,19 @@ export class Cli {
 
   /**
    * The main Claude Code first, then all instances, including config folders
-   * left behind by `rm` (marked `removed`). Main is left out when the CLI is
-   * too old to know it.
+   * left behind by `rm` (marked `removed`), in one run of the CLI.
    */
   async list(): Promise<Instance[]> {
-    if (this.locate()?.psScript) return this.listInOneProcess()
-    const r = await this.run(['ls', '-a', '-q'], true)
-    if (r.exitCode !== 0) throw new Error(errorMessage(r))
-    const names = [...new Set(r.stdout.split(/\r?\n/).map((s) => s.trim()).filter(isValidName))]
-    const all = await mapLimit([MAIN_NAME, ...names], 4, (n) => this.inspect(n))
-    return all.filter((i): i is Instance => i !== null)
-  }
-
-  /**
-   * Windows: starting PowerShell takes a second or two, so `ls` and every
-   * `inspect` run in one PowerShell process that calls the script repeatedly.
-   */
-  private async listInOneProcess(): Promise<Instance[]> {
-    const script = [
-      'try {',
-      // 'main' first: the original claude, not part of 'ls -q'.
-      "  $names = @('main') + @(& $s 'ls' '-a' '-q')",
-      // An older CLI does not know 'main': skip what fails instead of failing the whole list.
-      "  $items = foreach ($n in $names) { try { $j = (& $s 'inspect' $n '--json' 2>$null | Out-String).Trim(); if ($j.StartsWith('{')) { $j } } catch { } }",
-      "  '[' + (@($items) -join ',') + ']'",
-      "} catch { [Console]::Error.WriteLine('claude-instances: ' + $_.Exception.Message); exit 1 }"
-    ].join('\n')
-    const r = await this.exec(
-      ['ls', '-a', '-q'],
-      true,
-      (loc) => ({ program: 'powershell.exe', args: powershellArgs(`$s = ${psQuote(loc.psScript!)}\n${script}`) }),
-      'claude-instances ls -a -q, then inspect --json for each'
-    )
+    const r = await this.run(['ls', '-a', '--size', '--json'], true)
     if (r.exitCode !== 0) throw new Error(errorMessage(r))
     let parsed: unknown
     try {
       parsed = JSON.parse(r.stdout)
     } catch {
-      throw new Error('could not read the output of claude-instances inspect')
+      throw new Error('could not read the output of claude-instances ls --json')
     }
-    const list = Array.isArray(parsed) ? parsed : [parsed]
-    return list.map((j) => toInstance(j as Record<string, unknown>)).filter((i): i is Instance => i !== null)
+    if (!Array.isArray(parsed)) throw new Error('could not read the output of claude-instances ls --json')
+    return parsed.map((j) => toInstance(j as Record<string, unknown>)).filter((i): i is Instance => i !== null)
   }
 
   async inspect(name: string): Promise<Instance | null> {

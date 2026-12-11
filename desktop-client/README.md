@@ -48,7 +48,7 @@ The app does not reimplement anything: every change goes through the
 
 | What                | How                                                                     |
 |---------------------|-------------------------------------------------------------------------|
-| List                | `claude-instances ls -a -q`, then `inspect <name> --json` for `main` and each |
+| List                | `claude-instances ls -a --size --json` (main, instances and removed ones, in one run) |
 | Create / clone      | `create <name> [--copy-config \| --from <x>] [--no-badge]`, `clone`      |
 | Rename / delete     | `rename <old> <new>`, `rm <name>... [--purge --yes]`                      |
 | Restore / prune     | `create <name>` (reuses the kept folder), `prune --yes`                  |
@@ -59,15 +59,22 @@ The app does not reimplement anything: every change goes through the
 | Plan usage          | `GET https://api.anthropic.com/api/oauth/usage` with the instance's login |
 | Claude Code actions | `claude <args>` with `CLAUDE_CONFIG_DIR` set to the instance (unset for main); log in and long-lived token open in a terminal through the launcher |
 | Config file editors | Reads and writes the files in `~/.claude-instances/<name>/` (or `~/.claude/`) directly |
+| Install the command | `self status --json` and `self install` with the copy bundled with the app |
 
-The app finds the CLI in this order: the path set in Settings, the installed
-CLI (`~\.local\share\claude-instances\claude-instances.ps1` on Windows,
-`claude-instances` on PATH or in `~/.local/bin` elsewhere), then the copy
-bundled with the app. So the app works even before the CLI is installed.
+The app ships with its own copy of `claude-instances` (the Go program in
+[`../core`](../core/README.md)), so it works before the command is installed.
+At start it runs that copy's `self status --json` and picks:
 
-On Windows, starting PowerShell takes a second or two, so the app lists all
-instances in a single PowerShell process and keeps one PowerShell process open
-for the running-status check (every 8 seconds while the window is visible).
+1. the path set in Settings, if any;
+2. the installed `claude-instances` (`~/.local/bin`, or on PATH), when it is
+   the same version or newer;
+3. otherwise its own copy, and it offers to **install** the command (when it
+   is missing) or **update** it (when it is older, including the earlier
+   shell / PowerShell scripts). An installed command that is up to date is
+   left alone.
+
+On Windows, the running-status check keeps one PowerShell process open (it
+lists processes every 8 seconds while the window is visible).
 
 **Login and usage.** The login check runs `claude auth status`, which answers
 from the instance's own files (no network). It runs when the list loads or
@@ -129,7 +136,10 @@ npm run dist:linux   # Linux: AppImage
 ```
 
 Build each platform's package on that platform (or in CI): Linux packages on
-Linux, macOS ones on a Mac.
+Linux, macOS ones on a Mac. Packaging needs Go 1.26: `npm run build:core`
+builds `../core` for the target into `core-bin/`, which is bundled into the
+package (`resources/core`). Set `CLAUDE_INSTANCES_VERSION` to stamp a release
+version on it. Run `npm run build:core` once before `npm run dev` too.
 
 **Linux notes**
 
@@ -140,7 +150,6 @@ Linux, macOS ones on a Mac.
   AppArmor profile for it.
 - On a minimal system (e.g. WSL), Electron needs `libnss3` and `libasound2`.
 
-The CLI scripts from `../src` are bundled into the package (`resources/cli`).
 Builds are unsigned. The app icon is drawn in `build/icon.svg`; after changing
 it, run `sh build/make-icons.sh` (needs ImageMagick 7) to regenerate
 `build/icon.ico` (Windows) and `build/icon.png` (macOS and Linux).
@@ -150,7 +159,7 @@ it, run `sh build/make-icons.sh` (needs ImageMagick 7) to regenerate
 ```
 src/
   main/          Electron main process
-    cli.ts         finds and runs the claude-instances CLI
+    cli.ts         finds, runs and installs the claude-instances command
     account.ts     login status and plan usage
     processes.ts   running-status detection
     terminal.ts    opens an instance in a terminal window
