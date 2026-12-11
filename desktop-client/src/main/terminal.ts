@@ -11,6 +11,8 @@ import { childEnv, isMac, isWindows } from './paths'
 
 export interface TerminalRequest {
   name: string
+  /** Window title: the instance's command. */
+  title: string
   launcher: string
   cwd: string
   /** Extra arguments for claude, exactly as the user typed them. */
@@ -84,7 +86,7 @@ function writeWrapper(r: TerminalRequest): string {
     '@echo off',
     'chcp 65001 >nul',
     `cd /d "${esc(r.cwd)}"`,
-    `title claude-${r.name}`,
+    `title ${r.title}`,
     `call "${esc(r.launcher)}"${r.args ? ' ' + esc(r.args) : ''}`,
     '(goto) 2>nul & del "%~f0"'
   ]
@@ -93,7 +95,7 @@ function writeWrapper(r: TerminalRequest): string {
 }
 
 async function openWindows(r: TerminalRequest): Promise<void> {
-  const title = `claude-${r.name}`
+  const title = r.title
   const useWt = r.preference === 'wt' || (r.preference === 'auto' && hasWindowsTerminal())
   if (useWt) {
     const wrapper = writeWrapper(r)

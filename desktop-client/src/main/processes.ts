@@ -5,11 +5,15 @@
 // it. On Windows it cannot be read easily, so the app looks at the processes
 // that started claude instead: `claude-<name>.cmd`, the Git Bash launcher, or
 // `claude-instances run <name>`.
+//
+// A Claude Code process that belongs to no instance is the main one (plain
+// `claude`), unless the app itself started it (its login checks).
 
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
+import { MAIN_NAME } from '../shared/names'
 import type { RunningMap } from '../shared/types'
-import { childEnv, isWindows } from './paths'
+import { childEnv, isWindows, mainConfigDir } from './paths'
 
 interface Proc {
   pid: number
@@ -147,6 +151,20 @@ function add(map: RunningMap, name: string, pid: number): void {
   ;(map[name] ??= []).push(pid)
 }
 
+/** True when this app (e.g. a login check) started the process. */
+function startedByApp(p: Proc, byPid: Map<number, Proc>): boolean {
+  let ppid = p.ppid
+  const seen = new Set<number>()
+  for (let depth = 0; depth < 8 && !seen.has(ppid); depth++) {
+    if (ppid === process.pid) return true
+    seen.add(ppid)
+    const parent = byPid.get(ppid)
+    if (!parent) return false
+    ppid = parent.ppid
+  }
+  return false
+}
+
 const RUN_RE = /claude-instances(?:\.ps1|\.cmd)?["']?\s+(?:run|start)\s+["']?([a-z0-9][a-z0-9-]*)/i
 const LAUNCHER_RE = /(?:^|[\\/"'\s])claude-([a-z0-9][a-z0-9-]*?)(?:\.cmd)?(?=["'\s]|$)/gi
 
@@ -175,17 +193,20 @@ async function windowsRunning(known: Set<string>): Promise<RunningMap> {
   const { roots, byPid } = claudeRoots(procs)
   const result: RunningMap = {}
   for (const p of roots) {
+    if (startedByApp(p, byPid)) continue
     let cur = byPid.get(p.ppid)
     const seen = new Set<number>()
+    let owner: string = MAIN_NAME
     for (let depth = 0; cur && depth < 8 && !seen.has(cur.pid); depth++) {
       seen.add(cur.pid)
       const n = nameFromCommandLine(cur.cmd, known)
       if (n) {
-        add(result, n, p.pid)
+        owner = n
         break
       }
       cur = byPid.get(cur.ppid)
     }
+    add(result, owner, p.pid)
   }
   return result
 }
@@ -197,12 +218,16 @@ async function unixRunning(known: Set<string>): Promise<RunningMap> {
     const m = /^\s*(\d+)\s+(\d+)\s+(\S+)\s*(.*)$/.exec(line)
     if (m) procs.push({ pid: Number(m[1]), ppid: Number(m[2]), name: m[3], cmd: m[4] })
   }
-  const { roots } = claudeRoots(procs)
+  const { roots: all, byPid } = claudeRoots(procs)
+  const roots = all.filter((p) => !startedByApp(p, byPid))
   const result: RunningMap = {}
   if (roots.length === 0) return result
   const fromEnv = (env: string): string | null => {
     const m = /(?:^|[\s\0])CLAUDE_INSTANCE=([a-z0-9][a-z0-9-]*)/.exec(env)
-    return m && known.has(m[1]) ? m[1] : null
+    if (m) return known.has(m[1]) ? m[1] : null
+    // No instance: main, unless CLAUDE_CONFIG_DIR points somewhere else.
+    const dir = /(?:^|[\s\0])CLAUDE_CONFIG_DIR=([^\0]*?)(?=\0|\s[A-Z_]+=|$)/.exec(env)?.[1]
+    return !dir || dir.replace(/\/+$/, '') === mainConfigDir ? MAIN_NAME : null
   }
   if (process.platform === 'linux') {
     for (const p of roots) {
@@ -225,6 +250,5 @@ async function unixRunning(known: Set<string>): Promise<RunningMap> {
 
 export function getRunning(knownNames: string[]): Promise<RunningMap> {
   const known = new Set(knownNames)
-  if (known.size === 0) return Promise.resolve({})
   return isWindows ? windowsRunning(known) : unixRunning(known)
 }

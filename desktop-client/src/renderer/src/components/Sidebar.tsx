@@ -75,11 +75,15 @@ export function Sidebar(): ReactNode {
         <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
           Your original
         </Typography>
-        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+        <Typography
+          variant="body2"
+          onClick={() => navigate({ page: 'instance', name: 'main' })}
+          sx={{ fontWeight: 600, cursor: 'pointer', '&:hover': { color: 'primary.main' } }}
+        >
           claude → ~/.claude
         </Typography>
         <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.5, lineHeight: 1.4 }}>
-          Never modified. Each instance has its own login, settings and history.
+          Listed as <b>main</b>; never renamed or removed. Each instance has its own login, settings and history.
         </Typography>
         <Stack
           direction="row"

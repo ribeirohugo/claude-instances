@@ -14,6 +14,7 @@ import type {
   SystemInfo
 } from '../../shared/types'
 import { DEFAULT_SETTINGS } from '../../shared/types'
+import { commandFor } from '../../shared/names'
 import { api } from './api'
 
 export type InstanceTab = 'overview' | 'settings' | 'memory' | 'keybindings' | 'shell' | 'inspect'
@@ -43,7 +44,10 @@ export interface Notice {
 interface Store {
   system: SystemInfo | null
   instances: Instance[] | null
+  /** Instances that can be started: main first, then the managed ones. */
   active: Instance[]
+  /** Instances claude-instances manages (active without main). */
+  managed: Instance[]
   removed: Instance[]
   running: RunningMap
   /** Login state per instance name, once checked. */
@@ -320,7 +324,7 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
     async (name: string, options?: StartOptions) => {
       try {
         await api.start(name, options)
-        notify(`Opened claude-${name} in a new terminal`, 'success')
+        notify(`Opened ${commandFor(name)} in a new terminal`, 'success')
         window.setTimeout(() => void refreshRunning(), 4000)
       } catch (err) {
         notify((err as Error).message.replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 'error')
@@ -333,6 +337,7 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
     system,
     instances,
     active: (instances ?? []).filter((i) => !i.removed),
+    managed: (instances ?? []).filter((i) => !i.removed && !i.main),
     removed: (instances ?? []).filter((i) => i.removed),
     running,
     login,

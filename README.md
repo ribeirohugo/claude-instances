@@ -7,7 +7,7 @@ each with its own short command.
 ```powershell
 claude-instances create work       # creates the command: claude-work
 claude-instances create personal   # creates the command: claude-personal
-claude-instances ls                # list them, with the account each is logged in to
+claude-instances ls                # list them (and your main claude), with their accounts
 
 claude-work                        # Claude Code, work login and settings
 claude-personal                    # Claude Code, personal login and settings
@@ -84,16 +84,16 @@ claude-instances help | version
 | `create <name> --from <other>` | Copies the same items from another instance instead (same as `clone <other> <name>`) |
 | `create <name> --force`        | Rewrites the launcher of an existing instance                        |
 | `create <name> --no-badge`     | Does not add the instance name to Claude Code's screen (see below)   |
-| `ls`                           | Lists instances: name, command, account, last used, config folder    |
+| `ls`                           | Lists instances: name, command, account, last used, config folder. The first row, `main`, is your original `claude` |
 | `ls -a`                        | Also lists config folders kept by `rm` (shown as `(removed)`)        |
-| `ls -q`                        | Names only, for scripts                                              |
+| `ls -q`                        | Names only, for scripts (without `main`)                             |
 | `run <name> [args]`            | Starts the instance; args go to `claude` (e.g. `run work -c`)        |
 | `inspect <name>`               | Details: launchers, config folder, account and org, last use, size (`--json` for scripts) |
 | `rename <old> <new>`           | Renames the command and moves the config folder (close the instance first) |
 | `rm <name>...`                 | Removes the commands, keeps the config folders                       |
 | `rm <name> --purge`            | Also deletes its config folder (asks you to type the name; `--yes` skips) |
 | `prune`                        | Deletes config folders kept by earlier `rm`s (asks first; `--yes` skips) |
-| `env <name>`                   | Prints the line that makes plain `claude` use the instance in the current shell |
+| `env <name>`                   | Prints the line that makes plain `claude` use the instance in the current shell (`env main` undoes it) |
 
 Aliases: `add`/`new` = `create`, `list`/`ps` = `ls`, `remove` = `rm`,
 `start` = `run`, `mv` = `rename`, `cp` = `clone`. The old `claude-instance`
@@ -107,6 +107,22 @@ claude                                   # now uses the work instance
 
 Names use lowercase letters, digits and dashes: `work`, `personal`, `client-a`.
 Logins, history and project data are never copied.
+
+## The main instance
+
+Your original Claude Code, the plain `claude` command with its config in
+`~/.claude`, is listed as `main`:
+
+```
+NAME           COMMAND              ACCOUNT                        LAST USED         CONFIG
+main           claude               me@example.com                 2026-12-11 09:35  ~/.claude
+work           claude-work          me@company.com                 2026-12-11 09:29  ~/.claude-instances/work
+```
+
+`inspect main`, `run main` (plain `claude`), `env main` (points `claude` back
+at `~/.claude`) and `clone main <new>` (the same as `create <new> --copy-config`)
+work like for any instance. claude-instances does not manage it, so `rm main`
+and `rename main` are refused, and `main` cannot be used as an instance name.
 
 On first run, each new instance asks you to log in. Use `/status` inside
 Claude Code (or `claude-instances ls`) to confirm which account an instance is using.
@@ -162,7 +178,8 @@ React + Material UI) to manage instances visually, Docker Desktop style: list,
 create, clone, rename and delete instances, open them in a terminal, see which
 are running and which are logged in, see each one's plan usage (the session and
 weekly limits `/usage` shows), and edit their `settings.json` and `CLAUDE.md`.
-It runs `claude-instances` for every change.
+It also shows your main `claude` (which it never renames or removes). It runs
+`claude-instances` for every change.
 
 ```sh
 cd desktop-client
@@ -182,7 +199,9 @@ Uninstalling the tool leaves existing `claude-<name>` commands working.
 
 ## Notes
 
-- Your original `claude` command and `~/.claude` folder are never modified.
+- Your original `claude` command and `~/.claude` folder are never modified
+  (the desktop app writes to `~/.claude` only when you save a file in its
+  editor for `main`).
 - macOS stores logins in the Keychain. After logging in to two instances,
   check `/status` in each to confirm they show different accounts.
 - To make a copy of an instance's setup for a new one:

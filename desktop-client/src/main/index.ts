@@ -1,7 +1,7 @@
 import { app, BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, shell } from 'electron'
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { isValidName } from '../shared/names'
+import { commandFor, isInstanceOrMain, isValidName, MAIN_NAME } from '../shared/names'
 import {
   CONFIG_FILES,
   type AppSettings,
@@ -52,6 +52,7 @@ function loadSystemInfo(): Promise<SystemInfo> {
       source: loc?.source ?? 'none',
       path: loc?.path ?? null,
       version,
+      outdated: loc?.outdated ?? null,
       error: loc
         ? version
           ? null
@@ -65,8 +66,16 @@ function loadSystemInfo(): Promise<SystemInfo> {
   }))
 }
 
+/** A managed instance: the only kind the app may create, rename or remove. */
 function assertName(name: unknown): string {
+  if (name === MAIN_NAME) throw new Error(`'${MAIN_NAME}' is your main Claude Code; claude-instances does not change or remove it`)
   if (typeof name !== 'string' || !isValidName(name)) throw new Error(`Invalid instance name: ${String(name)}`)
+  return name
+}
+
+/** A managed instance or main: for starting, checking and reading it. */
+function assertTarget(name: unknown): string {
+  if (typeof name !== 'string' || !isInstanceOrMain(name)) throw new Error(`Invalid instance name: ${String(name)}`)
   return name
 }
 
@@ -88,6 +97,7 @@ async function startInstance(name: string, options: StartOptions = {}): Promise<
   const cwd = [options.cwd, s.defaultCwd, home].find((d): d is string => !!d && isDir(d)) ?? home
   await openTerminal({
     name,
+    title: commandFor(name),
     launcher: launcherPath(name),
     cwd,
     args: (options.args ?? '').trim(),
@@ -103,14 +113,14 @@ function registerIpc(): void {
 
   ipcMain.handle('instances:list', async () => {
     const list = await cli.list()
-    knownNames = list.filter((i) => !i.removed).map((i) => i.name)
+    knownNames = list.filter((i) => !i.removed && !i.main).map((i) => i.name)
     return list
   })
 
   ipcMain.handle('instances:running', () => getRunning(knownNames))
 
   ipcMain.handle('account:login', async (_e, names: string[]) => {
-    const valid = [...new Set((Array.isArray(names) ? names : []).map(assertName))]
+    const valid = [...new Set((Array.isArray(names) ? names : []).map(assertTarget))]
     const result: Record<string, LoginStatus> = {}
     // Each check starts claude (a few hundred ms); a few at a time.
     let next = 0
@@ -124,18 +134,18 @@ function registerIpc(): void {
     return result
   })
 
-  ipcMain.handle('account:usage', (_e, name: string) => checkUsage(assertName(name)))
+  ipcMain.handle('account:usage', (_e, name: string) => checkUsage(assertTarget(name)))
 
   ipcMain.handle('instances:create', (_e, o: CreateOptions) => {
     const args = ['create', assertName(o.name)]
     if (o.source.kind === 'main') args.push('--copy-config')
-    if (o.source.kind === 'instance') args.push('--from', assertName(o.source.name))
+    if (o.source.kind === 'instance') args.push('--from', assertTarget(o.source.name))
     if (!o.badge) args.push('--no-badge')
     return cli.mutate(args)
   })
 
   ipcMain.handle('instances:clone', (_e, source: string, name: string) =>
-    cli.mutate(['clone', assertName(source), assertName(name)])
+    cli.mutate(['clone', assertTarget(source), assertName(name)])
   )
 
   ipcMain.handle('instances:rename', (_e, oldName: string, newName: string) =>
@@ -156,11 +166,11 @@ function registerIpc(): void {
   ipcMain.handle('instances:prune', () => cli.mutate(['prune', '--yes']))
 
   ipcMain.handle('instances:env', async (_e, name: string, shellName: EnvShell) => {
-    const r = await cli.run(['env', assertName(name), '--shell', shellName], true)
+    const r = await cli.run(['env', assertTarget(name), '--shell', shellName], true)
     return r.exitCode === 0 ? r.stdout.trim() : ''
   })
 
-  ipcMain.handle('instances:start', (_e, name: string, options?: StartOptions) => startInstance(assertName(name), options))
+  ipcMain.handle('instances:start', (_e, name: string, options?: StartOptions) => startInstance(assertTarget(name), options))
 
   ipcMain.handle('cli:exec', async (_e, line: string) => {
     const args = splitArgs(String(line))
@@ -170,8 +180,8 @@ function registerIpc(): void {
       // An interactive Claude Code session needs a real terminal.
       const name = args[1] ?? ''
       try {
-        await startInstance(assertName(name), { args: args.slice(2).join(' ') })
-        return cli.note(args, `Opened claude-${name} in a new terminal window.\n`)
+        await startInstance(assertTarget(name), { args: args.slice(2).join(' ') })
+        return cli.note(args, `Opened ${commandFor(name)} in a new terminal window.\n`)
       } catch (err) {
         return cli.note(args, '', `claude-instances: ${(err as Error).message}\n`, 1)
       }
@@ -186,13 +196,13 @@ function registerIpc(): void {
   })
 
   ipcMain.handle('config:read', (_e, name: string, file: ConfigFile) => {
-    const path = join(configDir(assertName(name)), assertFile(file))
+    const path = join(configDir(assertTarget(name)), assertFile(file))
     const exists = existsSync(path)
     return { path, exists, text: exists ? readFileSync(path, 'utf8') : '' }
   })
 
   ipcMain.handle('config:write', (_e, name: string, file: ConfigFile, text: string) => {
-    const dir = configDir(assertName(name))
+    const dir = configDir(assertTarget(name))
     mkdirSync(dir, { recursive: true })
     writeFileSync(join(dir, assertFile(file)), String(text), 'utf8')
   })
@@ -203,7 +213,7 @@ function registerIpc(): void {
   })
 
   ipcMain.handle('shell:openConfigFile', async (_e, name: string, file: ConfigFile) => {
-    const path = join(configDir(assertName(name)), assertFile(file))
+    const path = join(configDir(assertTarget(name)), assertFile(file))
     if (!existsSync(path)) writeFileSync(path, file.endsWith('.json') ? '{\n}\n' : '', 'utf8')
     const err = await shell.openPath(path)
     if (err) throw new Error(err)

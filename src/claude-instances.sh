@@ -7,11 +7,16 @@
 
 set -eu
 
-VERSION=1.2.0
+VERSION=1.3.0
 MARKER=claude-instance-managed
 TAG_FILE=.claude-instance
 BIN_DIR="${CLAUDE_INSTANCE_BIN:-$HOME/.local/bin}"
 MAIN_CFG="$HOME/.claude"
+# Claude Code keeps the main config's state file next to the folder, not in it.
+MAIN_STATE="$HOME/.claude.json"
+# The original Claude Code ('claude', ~/.claude). Listed and inspected like an
+# instance, but never created, renamed or removed by this tool.
+MAIN_NAME=main
 # All instance config folders live here, one per instance.
 INSTANCES_DIR="${CLAUDE_INSTANCES_DIR:-$HOME/.claude-instances}"
 COPY_ITEMS="CLAUDE.md settings.json keybindings.json skills agents commands"
@@ -31,10 +36,12 @@ Commands:
       --from <name>       copy the same items from another instance instead
       --force             rewrite the launcher if it already exists
       --no-badge          do not show the instance name in Claude Code
-  ls                    List instances
+  ls                    List instances (the first row, 'main', is your original
+                        'claude' with ~/.claude; it is never changed or removed)
       -a, --all           also show config folders left behind by 'rm'
-      -q, --quiet         print names only
-  run <name> [args]     Start an instance; extra args go to claude
+      -q, --quiet         print names only (without 'main')
+  run <name> [args]     Start an instance ('main' runs plain claude);
+                        extra args go to claude
   inspect <name>        Show details: command, config, account, size, last use
       --json              print as JSON
   rename <old> <new>    Rename an instance (moves its config folder)
@@ -46,6 +53,7 @@ Commands:
       -y, --yes           do not ask for confirmation
   env <name>            Print the line that points 'claude' in this shell at
                         an instance, e.g.: eval "\$(claude-instances env work)"
+                        ('env main' points it back at ~/.claude)
       -u, --unset         print the line that undoes it
   help | version
 
@@ -64,7 +72,7 @@ die() {
 
 valid_name() {
     case "$1" in
-        instance|instances|code) return 1 ;;
+        instance|instances|code|"$MAIN_NAME") return 1 ;;
     esac
     printf '%s\n' "$1" | grep -Eqx '[a-z0-9][a-z0-9-]*'
 }
@@ -72,9 +80,17 @@ valid_name() {
 check_name() {
     [ -n "${1:-}" ] || die "missing instance name (see: claude-instances help)"
     case "$1" in
+        "$MAIN_NAME") die "'$1' is your main Claude Code ('claude', ~/.claude), pick another name" ;;
         instance|instances|code) die "'$1' is reserved, pick another name" ;;
     esac
     valid_name "$1" || die "invalid name '$1': use lowercase letters, digits and dashes"
+}
+
+is_main() { [ "$1" = "$MAIN_NAME" ]; }
+
+# The main Claude Code is not managed by this tool: refuse to change it.
+check_not_main() { # check_not_main <name> <action>
+    ! is_main "$1" || die "'$MAIN_NAME' is your main Claude Code ('claude', ~/.claude); claude-instances does not $2 it"
 }
 
 cfg_dir() { printf '%s/%s' "$INSTANCES_DIR" "$1"; }
@@ -179,8 +195,12 @@ json_field() { # json_field <file> <key>
         head -n 1 | sed 's/.*:[[:space:]]*"\(.*\)"$/\1/'
 }
 
+state_file() {
+    if is_main "$1"; then printf '%s' "$MAIN_STATE"; else printf '%s/.claude.json' "$(cfg_dir "$1")"; fi
+}
+
 last_used() {
-    state="$(cfg_dir "$1")/.claude.json"
+    state=$(state_file "$1")
     if [ -f "$state" ]; then
         date -r "$state" '+%Y-%m-%d %H:%M' 2>/dev/null || echo '?'
     else
@@ -288,9 +308,9 @@ cmd_clone() {
     cmd_create "$new_name" --from "$src_name" "$@"
 }
 
-print_row() {
-    acct=$(json_field "$(cfg_dir "$1")/.claude.json" emailAddress)
-    printf '%-14s %-20s %-30s %-17s %s\n' "$1" "$2" "${acct:--}" "$(last_used "$1")" "$(cfg_dir "$1")"
+print_row() { # print_row <name> <command> [config]
+    acct=$(json_field "$(state_file "$1")" emailAddress)
+    printf '%-14s %-20s %-30s %-17s %s\n' "$1" "$2" "${acct:--}" "$(last_used "$1")" "${3:-$(cfg_dir "$1")}"
 }
 
 cmd_list() {
@@ -315,21 +335,27 @@ cmd_list() {
         [ -z "$lost" ] || printf '%s\n' "$lost"
         return 0
     fi
-    if [ -z "$names" ] && [ -z "$lost" ]; then
-        echo "No instances yet. Create one with: claude-instances create <name>"
-        return 0
-    fi
     printf '%-14s %-20s %-30s %-17s %s\n' NAME COMMAND ACCOUNT 'LAST USED' CONFIG
+    print_row "$MAIN_NAME" claude "$MAIN_CFG"
     for n in $names; do print_row "$n" "claude-$n"; done
     for n in $lost; do print_row "$n" "(removed)"; done
+    if [ -z "$names" ] && [ -z "$lost" ]; then
+        printf '\nNo instances yet. Create one with: claude-instances create <name>\n'
+    fi
 }
 
 cmd_run() {
     [ $# -ge 1 ] || die "usage: claude-instances run <name> [claude args...]"
     name=$1
     shift
-    check_instance "$name"
     [ "${1:-}" != "--" ] || shift
+    if is_main "$name"; then
+        # Unset rather than pointed at ~/.claude: with CLAUDE_CONFIG_DIR set,
+        # Claude Code looks for its state file in another place.
+        unset CLAUDE_CONFIG_DIR CLAUDE_INSTANCE
+        exec claude "$@"
+    fi
+    check_instance "$name"
     CLAUDE_CONFIG_DIR=$(cfg_dir "$name")
     CLAUDE_INSTANCE=$name
     export CLAUDE_CONFIG_DIR CLAUDE_INSTANCE
@@ -356,14 +382,22 @@ cmd_inspect() {
         esac
         shift
     done
-    check_name "$name"
-    cfg=$(cfg_dir "$name")
-    l=$(launcher "$name")
-    if is_managed "$l"; then cmd="claude-$name"; else cmd=""; fi
-    [ -n "$cmd" ] || [ -d "$cfg" ] || die "no instance named '$name' (see: claude-instances ls -a)"
+    main=false
+    if is_main "$name"; then
+        main=true
+        cfg=$MAIN_CFG
+        l=""
+        cmd=claude
+    else
+        check_name "$name"
+        cfg=$(cfg_dir "$name")
+        l=$(launcher "$name")
+        if is_managed "$l"; then cmd="claude-$name"; else cmd=""; fi
+        [ -n "$cmd" ] || [ -d "$cfg" ] || die "no instance named '$name' (see: claude-instances ls -a)"
+    fi
 
-    acct=$(json_field "$cfg/.claude.json" emailAddress)
-    org=$(json_field "$cfg/.claude.json" organizationName)
+    acct=$(json_field "$(state_file "$name")" emailAddress)
+    org=$(json_field "$(state_file "$name")" organizationName)
     used=$(last_used "$name")
     if [ -d "$cfg" ]; then
         kb=$(du -sk "$cfg" 2>/dev/null | cut -f1)
@@ -378,8 +412,9 @@ cmd_inspect() {
         printf '{\n'
         printf '  "name": %s,\n' "$(json_str "$name")"
         printf '  "command": %s,\n' "$(json_str "$cmd")"
+        printf '  "main": %s,\n' "$main"
         printf '  "config": %s,\n' "$(json_str "$cfg")"
-        printf '  "launchers": [%s],\n' "$( [ -n "$cmd" ] && json_str "$l" )"
+        printf '  "launchers": [%s],\n' "$( [ -n "$l" ] && [ -n "$cmd" ] && json_str "$l" )"
         printf '  "account": %s,\n' "$(json_str "$acct")"
         printf '  "org": %s,\n' "$(json_str "$org")"
         printf '  "lastUsed": %s,\n' "$(json_str "$used")"
@@ -391,8 +426,9 @@ cmd_inspect() {
     [ -z "$org" ] || acct="$acct ($org)"
     printf 'Name:       %s\n' "$name"
     printf 'Command:    %s\n' "${cmd:-(removed)}"
+    [ "$main" = false ] || printf 'Managed:    no (your main Claude Code; never changed or removed by claude-instances)\n'
     printf 'Config:     %s\n' "$cfg"
-    [ -z "$cmd" ] || printf 'Launcher:   %s\n' "$l"
+    [ -z "$cmd" ] || [ -z "$l" ] || printf 'Launcher:   %s\n' "$l"
     printf 'Account:    %s\n' "$acct"
     printf 'Last used:  %s\n' "$used"
     printf 'Size:       %s\n' "$size"
@@ -402,6 +438,7 @@ cmd_rename() {
     [ $# -eq 2 ] || die "usage: claude-instances rename <old> <new>"
     old=$1
     new=$2
+    check_not_main "$old" rename
     check_instance "$old"
     check_name "$new"
     for p in "$(launcher "$new")" "$(cfg_dir "$new")"; do
@@ -435,7 +472,10 @@ cmd_remove() {
         shift
     done
     [ -n "$names" ] || die "missing instance name (see: claude-instances help)"
-    for n in $names; do check_instance "$n"; done
+    for n in $names; do
+        check_not_main "$n" remove
+        check_instance "$n"
+    done
 
     for name in $names; do
         rm -f "$(launcher "$name")"
@@ -501,7 +541,8 @@ cmd_env() {
         esac
         shift
     done
-    if [ "$unset_" -eq 1 ]; then
+    # 'env main' points plain claude back at ~/.claude: the same as --unset.
+    if [ "$unset_" -eq 1 ] || is_main "$name"; then
         echo "unset CLAUDE_CONFIG_DIR CLAUDE_INSTANCE"
         return 0
     fi

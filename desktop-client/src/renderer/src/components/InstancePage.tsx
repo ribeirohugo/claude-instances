@@ -23,6 +23,7 @@ import {
   Typography
 } from '@mui/material'
 import { useEffect, useState, type ReactNode } from 'react'
+import { commandFor } from '../../../shared/names'
 import type { EnvShell, Instance } from '../../../shared/types'
 import { api, isWindows } from '../api'
 import { absoluteTime, formatSize, planLabel, relativeTime } from '../format'
@@ -31,6 +32,7 @@ import { MONO } from '../theme'
 import { cleanError, CommandBox, CopyButton, EmptyState, InstanceAvatar, LoginLabel, Mono, StatusLabel, UsageMeter } from './common'
 import { ConfigEditor } from './ConfigEditor'
 import { InstanceMenu } from './InstanceMenu'
+import { MainChip } from './InstancesPage'
 
 function Field({ label, children, copy }: { label: string; children: ReactNode; copy?: string }): ReactNode {
   return (
@@ -132,6 +134,7 @@ function UsageSection({ name }: { name: string }): ReactNode {
 function Overview({ instance, pids }: { instance: Instance; pids: number[] }): ReactNode {
   const { openDialog, notify, login } = useStore()
   const n = instance.name
+  const cmd = commandFor(n)
   const status = instance.removed ? undefined : login[n]
   const email = status ? status.email ?? (status.state === 'logged-out' ? null : instance.account) : instance.account
   return (
@@ -200,19 +203,29 @@ function Overview({ instance, pids }: { instance: Instance; pids: number[] }): R
             }
           >
             <Stack spacing={1.25}>
-              <CommandBox label="Start a session" command={`claude-${n}`} />
-              <CommandBox label="Continue the last conversation" command={`claude-${n} -c`} />
+              <CommandBox label="Start a session" command={cmd} />
+              <CommandBox label="Continue the last conversation" command={`${cmd} -c`} />
               <CommandBox label="Through the CLI" command={`claude-instances run ${n}`} />
             </Stack>
           </Section>
         )}
-        <Section title="What is separate">
-          <Typography variant="body2" sx={{ color: 'text.secondary', lineHeight: 1.7 }}>
-            This instance has its own login, <Mono>settings.json</Mono>, global <Mono>CLAUDE.md</Mono>, skills, agents, commands, MCP servers,
-            plugins, history and memory. The Claude Code program and your project files (including <Mono>&lt;project&gt;/.claude/</Mono>) are shared
-            with every instance.
-          </Typography>
-        </Section>
+        {instance.main ? (
+          <Section title="Your main Claude Code">
+            <Typography variant="body2" sx={{ color: 'text.secondary', lineHeight: 1.7 }}>
+              The plain <Mono>claude</Mono> command with its config in <Mono>~/.claude</Mono>, as it was before claude-instances. It is listed here so
+              you can see its login, usage and settings next to your instances. claude-instances never renames or removes it, and only changes its
+              files when you save them in the editor tabs.
+            </Typography>
+          </Section>
+        ) : (
+          <Section title="What is separate">
+            <Typography variant="body2" sx={{ color: 'text.secondary', lineHeight: 1.7 }}>
+              This instance has its own login, <Mono>settings.json</Mono>, global <Mono>CLAUDE.md</Mono>, skills, agents, commands, MCP servers,
+              plugins, history and memory. The Claude Code program and your project files (including <Mono>&lt;project&gt;/.claude/</Mono>) are shared
+              with every instance.
+            </Typography>
+          </Section>
+        )}
       </Stack>
     </Box>
   )
@@ -247,8 +260,17 @@ function ShellTab({ name }: { name: string }): ReactNode {
   return (
     <Stack spacing={2}>
       <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-        Point plain <Mono>claude</Mono> at this instance in the current shell (the output of <Mono>claude-instances env {name}</Mono>). Useful for
-        scripts and tools that call <Mono>claude</Mono> by name.
+        {name === 'main' ? (
+          <>
+            Point plain <Mono>claude</Mono> back at your main <Mono>~/.claude</Mono> in the current shell, after{' '}
+            <Mono>claude-instances env &lt;name&gt;</Mono> pointed it at an instance.
+          </>
+        ) : (
+          <>
+            Point plain <Mono>claude</Mono> at this instance in the current shell (the output of <Mono>claude-instances env {name}</Mono>). Useful for
+            scripts and tools that call <Mono>claude</Mono> by name.
+          </>
+        )}
       </Typography>
       {SHELLS.map((s) => (
         <Section key={s.shell} title={s.label}>
@@ -346,6 +368,7 @@ export function InstancePage({ name }: { name: string }): ReactNode {
             <Typography variant="h5" noWrap>
               {name}
             </Typography>
+            {instance.main && <MainChip />}
             {instance.removed ? <Chip size="small" label="Removed" /> : <StatusLabel pids={pids} />}
           </Stack>
           <Typography variant="body2" sx={{ color: 'text.secondary' }} noWrap>
@@ -364,10 +387,12 @@ export function InstancePage({ name }: { name: string }): ReactNode {
                 <FolderOpenOutlined fontSize="small" />
               </IconButton>
             </Tooltip>
-            <Tooltip title="Delete">
-              <IconButton onClick={() => openDialog({ kind: 'delete', names: [name] })}>
-                <DeleteOutlineRounded fontSize="small" />
-              </IconButton>
+            <Tooltip title={instance.main ? 'claude-instances never removes your main Claude Code' : 'Delete'}>
+              <span>
+                <IconButton disabled={instance.main} onClick={() => openDialog({ kind: 'delete', names: [name] })}>
+                  <DeleteOutlineRounded fontSize="small" />
+                </IconButton>
+              </span>
             </Tooltip>
             <InstanceMenu instance={instance} running={pids.length > 0} />
             <Button variant="contained" startIcon={<PlayArrowRounded />} onClick={() => void start(name)}>

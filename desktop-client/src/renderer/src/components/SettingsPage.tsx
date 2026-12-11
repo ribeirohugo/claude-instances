@@ -157,11 +157,18 @@ export function SettingsPage(): ReactNode {
               {system.cli.error}
             </Alert>
           )}
-          {system?.cli.source === 'bundled' && (
-            <Alert severity="info" sx={{ mb: 1.5 }}>
-              Using the copy bundled with the app. Install the CLI to also use <Mono>claude-instances</Mono> in your terminal.
-            </Alert>
-          )}
+          {system?.cli.source === 'bundled' &&
+            (system.cli.outdated ? (
+              <Alert severity="warning" sx={{ mb: 1.5 }}>
+                Your installed <Mono>claude-instances</Mono>
+                {system.cli.outdated.version ? ` (${system.cli.outdated.version})` : ''} is older than the copy bundled with the app, so the app
+                uses the bundled one. Run the installer again to update the one in your terminal.
+              </Alert>
+            ) : (
+              <Alert severity="info" sx={{ mb: 1.5 }}>
+                Using the copy bundled with the app. Install the CLI to also use <Mono>claude-instances</Mono> in your terminal.
+              </Alert>
+            ))}
           <Row
             label="In use"
             value={

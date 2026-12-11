@@ -24,6 +24,9 @@ and Ubuntu 24.04; macOS not tested yet).
 - **Open in terminal**: starts the instance in Windows Terminal (or a Command
   Prompt window), Terminal.app on macOS, or your terminal on Linux. "Open with
   options" picks the project folder, `-c` (continue) and extra `claude` args.
+- **Your main Claude Code** (plain `claude`, `~/.claude`) is listed first as
+  `main`, with its login, usage and running status. It can be opened, cloned
+  and its files edited, but never renamed or deleted.
 - **Instance page** with tabs: Overview, `settings.json`, `CLAUDE.md` and
   keybindings editors (with JSON validation), Shell (the `env` lines for
   PowerShell, cmd and bash) and Inspect (raw JSON).
@@ -40,16 +43,16 @@ The app does not reimplement anything: every change goes through the
 
 | What                | How                                                                     |
 |---------------------|-------------------------------------------------------------------------|
-| List                | `claude-instances ls -a -q`, then `inspect <name> --json` for each        |
+| List                | `claude-instances ls -a -q`, then `inspect <name> --json` for `main` and each |
 | Create / clone      | `create <name> [--copy-config \| --from <x>] [--no-badge]`, `clone`      |
 | Rename / delete     | `rename <old> <new>`, `rm <name>... [--purge --yes]`                      |
 | Restore / prune     | `create <name>` (reuses the kept folder), `prune --yes`                  |
 | Shell lines         | `env <name> --shell <powershell\|cmd\|sh>`                                |
-| Open in terminal    | Runs the instance's launcher (`claude-<name>`) in a new terminal window |
-| Running status      | Finds Claude Code processes started by an instance's launcher           |
-| Login               | `claude auth status --json` with `CLAUDE_CONFIG_DIR` set to the instance  |
+| Open in terminal    | Runs the instance's launcher (`claude-<name>`, or `claude` for main) in a new terminal window |
+| Running status      | Finds Claude Code processes started by an instance's launcher; any other counts as main |
+| Login               | `claude auth status --json` with `CLAUDE_CONFIG_DIR` set to the instance (unset for main) |
 | Plan usage          | `GET https://api.anthropic.com/api/oauth/usage` with the instance's login |
-| Config file editors | Reads and writes the files in `~/.claude-instances/<name>/` directly     |
+| Config file editors | Reads and writes the files in `~/.claude-instances/<name>/` (or `~/.claude/`) directly |
 
 The app finds the CLI in this order: the path set in Settings, the installed
 CLI (`~\.local\share\claude-instances\claude-instances.ps1` on Windows,

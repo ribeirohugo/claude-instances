@@ -3,11 +3,13 @@ import DeleteOutlineRounded from '@mui/icons-material/DeleteOutlineRounded'
 import DriveFileRenameOutlineRounded from '@mui/icons-material/DriveFileRenameOutlineRounded'
 import FileCopyOutlined from '@mui/icons-material/FileCopyOutlined'
 import FolderOpenOutlined from '@mui/icons-material/FolderOpenOutlined'
+import LockOutlined from '@mui/icons-material/LockOutlined'
 import MoreVertRounded from '@mui/icons-material/MoreVertRounded'
 import PlayCircleOutlineRounded from '@mui/icons-material/PlayCircleOutlineRounded'
 import TuneRounded from '@mui/icons-material/TuneRounded'
 import { Divider, IconButton, ListItemIcon, ListItemText, Menu, MenuItem, Tooltip } from '@mui/material'
 import { useState, type ReactNode } from 'react'
+import { commandFor } from '../../../shared/names'
 import type { Instance } from '../../../shared/types'
 import { api } from '../api'
 import { useStore } from '../store'
@@ -23,6 +25,7 @@ export function InstanceMenu({ instance, running }: { instance: Instance; runnin
     fn()
   }
   const name = instance.name
+  const command = commandFor(name)
 
   return (
     <>
@@ -53,7 +56,7 @@ export function InstanceMenu({ instance, running }: { instance: Instance; runnin
           </ListItemIcon>
           <ListItemText>Open with options…</ListItemText>
         </MenuItem>
-        <MenuItem onClick={act(() => copy(`claude-${name}`, `Copied claude-${name}`))}>
+        <MenuItem onClick={act(() => copy(command, `Copied ${command}`))}>
           <ListItemIcon>
             <ContentCopyRounded fontSize="small" />
           </ListItemIcon>
@@ -72,25 +75,36 @@ export function InstanceMenu({ instance, running }: { instance: Instance; runnin
           <ListItemText>Edit settings.json</ListItemText>
         </MenuItem>
         <Divider />
-        <MenuItem disabled={running} onClick={act(() => openDialog({ kind: 'rename', name }))}>
-          <ListItemIcon>
-            <DriveFileRenameOutlineRounded fontSize="small" />
-          </ListItemIcon>
-          <ListItemText secondary={running ? 'Close the instance first' : undefined}>Rename…</ListItemText>
-        </MenuItem>
+        {!instance.main && (
+          <MenuItem disabled={running} onClick={act(() => openDialog({ kind: 'rename', name }))}>
+            <ListItemIcon>
+              <DriveFileRenameOutlineRounded fontSize="small" />
+            </ListItemIcon>
+            <ListItemText secondary={running ? 'Close the instance first' : undefined}>Rename…</ListItemText>
+          </MenuItem>
+        )}
         <MenuItem onClick={act(() => openDialog({ kind: 'clone', name }))}>
           <ListItemIcon>
             <FileCopyOutlined fontSize="small" />
           </ListItemIcon>
-          <ListItemText>Clone…</ListItemText>
+          <ListItemText secondary={instance.main ? 'New instance with a copy of this setup' : undefined}>Clone…</ListItemText>
         </MenuItem>
         <Divider />
-        <MenuItem onClick={act(() => openDialog({ kind: 'delete', names: [name] }))} sx={{ color: 'error.main' }}>
-          <ListItemIcon sx={{ color: 'inherit' }}>
-            <DeleteOutlineRounded fontSize="small" />
-          </ListItemIcon>
-          <ListItemText>Delete…</ListItemText>
-        </MenuItem>
+        {instance.main ? (
+          <MenuItem disabled>
+            <ListItemIcon>
+              <LockOutlined fontSize="small" />
+            </ListItemIcon>
+            <ListItemText secondary="claude-instances never renames or removes it">Your main Claude Code</ListItemText>
+          </MenuItem>
+        ) : (
+          <MenuItem onClick={act(() => openDialog({ kind: 'delete', names: [name] }))} sx={{ color: 'error.main' }}>
+            <ListItemIcon sx={{ color: 'inherit' }}>
+              <DeleteOutlineRounded fontSize="small" />
+            </ListItemIcon>
+            <ListItemText>Delete…</ListItemText>
+          </MenuItem>
+        )}
       </Menu>
     </>
   )

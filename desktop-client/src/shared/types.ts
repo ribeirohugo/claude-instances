@@ -14,6 +14,8 @@ export interface Instance {
   sizeBytes: number
   /** True for config folders kept by `rm` (shown by `ls -a` as "(removed)"). */
   removed: boolean
+  /** True for the original Claude Code (`claude`, ~/.claude), which claude-instances never changes or removes. */
+  main: boolean
 }
 
 /**
@@ -82,6 +84,8 @@ export interface SystemInfo {
     path: string | null
     version: string | null
     error: string | null
+    /** The installed CLI, when the app uses its bundled copy because the installed one is older. */
+    outdated: { path: string; version: string | null } | null
   }
   claude: {
     found: boolean

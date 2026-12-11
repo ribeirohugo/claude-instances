@@ -7,17 +7,22 @@
 
 $ErrorActionPreference = 'Stop'
 
-$Version   = '1.2.0'
+$Version   = '1.3.0'
 $Marker    = 'claude-instance-managed'
 $MarkerRe  = '^(#|rem) claude-instance-managed$'
 $TagFile   = '.claude-instance'
 $HomeDir   = $env:USERPROFILE
 $BinDir    = if ($env:CLAUDE_INSTANCE_BIN) { $env:CLAUDE_INSTANCE_BIN } else { Join-Path $HomeDir '.local\bin' }
 $MainCfg   = Join-Path $HomeDir '.claude'
+# Claude Code keeps the main config's state file next to the folder, not in it.
+$MainState = Join-Path $HomeDir '.claude.json'
+# The original Claude Code ('claude', ~\.claude). Listed and inspected like an
+# instance, but never created, renamed or removed by this tool.
+$MainName  = 'main'
 # All instance config folders live here, one per instance.
 $InstancesDir = if ($env:CLAUDE_INSTANCES_DIR) { $env:CLAUDE_INSTANCES_DIR } else { Join-Path $HomeDir '.claude-instances' }
 $CopyItems = @('CLAUDE.md', 'settings.json', 'keybindings.json', 'skills', 'agents', 'commands')
-$Reserved  = @('instance', 'instances', 'code')
+$Reserved  = @('instance', 'instances', 'code', $MainName)
 
 function Show-Help {
 @"
@@ -34,10 +39,12 @@ Commands:
       --from <name>       copy the same items from another instance instead
       --force             rewrite the launcher if it already exists
       --no-badge          do not show the instance name in Claude Code
-  ls                    List instances
+  ls                    List instances (the first row, 'main', is your original
+                        'claude' with ~\.claude; it is never changed or removed)
       -a, --all           also show config folders left behind by 'rm'
-      -q, --quiet         print names only
-  run <name> [args]     Start an instance; extra args go to claude
+      -q, --quiet         print names only (without 'main')
+  run <name> [args]     Start an instance ('main' runs plain claude);
+                        extra args go to claude
   inspect <name>        Show details: command, config, account, size, last use
       --json              print as JSON
   rename <old> <new>    Rename an instance (moves its config folder)
@@ -49,6 +56,7 @@ Commands:
       -y, --yes           do not ask for confirmation
   env <name>            Print the line that points 'claude' in this shell at
                         an instance, e.g.: claude-instances env work | iex
+                        ('env main' points it back at ~\.claude)
       -u, --unset         print the line that undoes it
       --shell <s>         powershell (default), cmd or sh
   help | version
@@ -66,12 +74,22 @@ function Stop-WithError([string]$Message) {
     exit 1
 }
 
+function Test-Main([string]$Name) { $Name -ceq $MainName }
+
 function Assert-Name([string]$Name) {
     if (-not $Name) { Stop-WithError 'missing instance name (see: claude-instances help)' }
     if ($Name -cnotmatch '^[a-z0-9][a-z0-9-]*$') {
         Stop-WithError "invalid name '$Name': use lowercase letters, digits and dashes"
     }
+    if (Test-Main $Name) { Stop-WithError "'$MainName' is your main Claude Code ('claude', ~\.claude), pick another name" }
     if ($Reserved -contains $Name) { Stop-WithError "'$Name' is reserved, pick another name" }
+}
+
+# The main Claude Code is not managed by this tool: refuse to change it.
+function Assert-NotMain([string]$Name, [string]$Action) {
+    if (Test-Main $Name) {
+        Stop-WithError "'$MainName' is your main Claude Code ('claude', ~\.claude); claude-instances does not $Action it"
+    }
 }
 
 function Get-ConfigDir([string]$Name) { Join-Path $InstancesDir $Name }
@@ -220,17 +238,33 @@ function Move-Badge([string]$Old, [string]$New) {
 # ---- instance details -------------------------------------------------------
 
 function Get-Info([string]$Name) {
-    $cfg = Get-ConfigDir $Name
-    $state = Join-Path $cfg '.claude.json'
-    $info = [ordered]@{
-        Name      = $Name
-        Command   = "claude-$Name"
-        Managed   = (Test-Instance $Name)
-        Config    = $cfg
-        Launchers = @(@((Get-CmdLauncher $Name), (Get-ShLauncher $Name)) | Where-Object { Test-Path -LiteralPath $_ })
-        Account   = $null
-        Org       = $null
-        LastUsed  = $null
+    if (Test-Main $Name) {
+        $state = $MainState
+        $info = [ordered]@{
+            Name      = $Name
+            Command   = 'claude'
+            Managed   = $true
+            Main      = $true
+            Config    = $MainCfg
+            Launchers = @()
+            Account   = $null
+            Org       = $null
+            LastUsed  = $null
+        }
+    } else {
+        $cfg = Get-ConfigDir $Name
+        $state = Join-Path $cfg '.claude.json'
+        $info = [ordered]@{
+            Name      = $Name
+            Command   = "claude-$Name"
+            Managed   = (Test-Instance $Name)
+            Main      = $false
+            Config    = $cfg
+            Launchers = @(@((Get-CmdLauncher $Name), (Get-ShLauncher $Name)) | Where-Object { Test-Path -LiteralPath $_ })
+            Account   = $null
+            Org       = $null
+            LastUsed  = $null
+        }
     }
     if (Test-Path -LiteralPath $state -PathType Leaf) {
         # Regex instead of ConvertFrom-Json: the file can be large and
@@ -299,6 +333,7 @@ function Invoke-Create([string[]]$Argv) {
             '^(--from|-From)$' {
                 $i++
                 if ($i -ge $Argv.Count) { Stop-WithError '--from needs an instance name' }
+                # '--from main' copies from ~\.claude, the same as --copy-config.
                 $copyFrom = $Argv[$i]
                 break
             }
@@ -384,12 +419,11 @@ function Invoke-List([string[]]$Argv) {
         foreach ($n in $names + $orphans) { Write-Output $n }
         return
     }
-    if ($names.Count -eq 0 -and $orphans.Count -eq 0) {
-        Write-Host "No instances yet. Create one with: claude-instances create <name>"
-        return
-    }
     $fmt = '{0,-14} {1,-20} {2,-30} {3,-17} {4}'
     Write-Host ($fmt -f 'NAME', 'COMMAND', 'ACCOUNT', 'LAST USED', 'CONFIG')
+    $m = Get-Info $MainName
+    $acct = if ($m.Account) { $m.Account } else { '-' }
+    Write-Host ($fmt -f $MainName, $m.Command, $acct, (Format-Time $m.LastUsed), $m.Config)
     foreach ($n in $names) {
         $i = Get-Info $n
         $acct = if ($i.Account) { $i.Account } else { '-' }
@@ -400,12 +434,16 @@ function Invoke-List([string[]]$Argv) {
         $acct = if ($i.Account) { $i.Account } else { '-' }
         Write-Host ($fmt -f $n, '(removed)', $acct, (Format-Time $i.LastUsed), $i.Config)
     }
+    if ($names.Count -eq 0 -and $orphans.Count -eq 0) {
+        Write-Host ''
+        Write-Host "No instances yet. Create one with: claude-instances create <name>"
+    }
 }
 
 function Invoke-Run([string[]]$Argv) {
     if ($Argv.Count -lt 1) { Stop-WithError 'usage: claude-instances run <name> [claude args...]' }
     $name = $Argv[0]
-    Assert-Instance $name
+    if (-not (Test-Main $name)) { Assert-Instance $name }
     # @() matters: 'if' unrolls a one-item array into a string, and splatting
     # a string passes each character as a separate argument.
     $rest = @()
@@ -414,8 +452,14 @@ function Invoke-Run([string[]]$Argv) {
         $rest = if ($rest.Count -gt 1) { @($rest[1..($rest.Count - 1)]) } else { @() }
         $rest = @($rest)
     }
-    $env:CLAUDE_CONFIG_DIR = Get-ConfigDir $name
-    $env:CLAUDE_INSTANCE = $name
+    if (Test-Main $name) {
+        # Unset rather than pointed at ~\.claude: with CLAUDE_CONFIG_DIR set,
+        # Claude Code looks for its state file in another place.
+        Remove-Item Env:\CLAUDE_CONFIG_DIR, Env:\CLAUDE_INSTANCE -ErrorAction SilentlyContinue
+    } else {
+        $env:CLAUDE_CONFIG_DIR = Get-ConfigDir $name
+        $env:CLAUDE_INSTANCE = $name
+    }
     & claude @rest
     exit $LASTEXITCODE
 }
@@ -433,7 +477,7 @@ function Invoke-Inspect([string[]]$Argv) {
             }
         }
     }
-    Assert-Name $name
+    if (-not (Test-Main $name)) { Assert-Name $name }
     $i = Get-Info $name
     if (-not $i.Managed -and -not (Test-Path -LiteralPath $i.Config)) {
         Stop-WithError "no instance named '$name' (see: claude-instances ls -a)"
@@ -443,6 +487,7 @@ function Invoke-Inspect([string[]]$Argv) {
         $obj = [ordered]@{
             name      = $i.Name
             command   = if ($i.Managed) { $i.Command } else { $null }
+            main      = $i.Main
             config    = $i.Config
             launchers = @($i.Launchers)
             account   = $i.Account
@@ -457,6 +502,7 @@ function Invoke-Inspect([string[]]$Argv) {
     if ($i.Org) { $acct = "$acct ($($i.Org))" }
     Write-Host ("Name:       {0}" -f $i.Name)
     Write-Host ("Command:    {0}" -f $(if ($i.Managed) { $i.Command } else { '(removed)' }))
+    if ($i.Main) { Write-Host 'Managed:    no (your main Claude Code; never changed or removed by claude-instances)' }
     Write-Host ("Config:     {0}" -f $i.Config)
     foreach ($l in $i.Launchers) { Write-Host ("Launcher:   {0}" -f $l) }
     Write-Host ("Account:    {0}" -f $acct)
@@ -467,6 +513,7 @@ function Invoke-Inspect([string[]]$Argv) {
 function Invoke-Rename([string[]]$Argv) {
     if ($Argv.Count -ne 2) { Stop-WithError 'usage: claude-instances rename <old> <new>' }
     $old = $Argv[0]; $new = $Argv[1]
+    Assert-NotMain $old 'rename'
     Assert-Instance $old
     Assert-Name $new
     foreach ($p in @((Get-CmdLauncher $new), (Get-ShLauncher $new), (Get-ConfigDir $new))) {
@@ -501,7 +548,7 @@ function Invoke-Remove([string[]]$Argv) {
         }
     }
     if ($names.Count -eq 0) { Stop-WithError 'missing instance name (see: claude-instances help)' }
-    foreach ($n in $names) { Assert-Instance $n }
+    foreach ($n in $names) { Assert-NotMain $n 'remove'; Assert-Instance $n }
 
     foreach ($name in $names) {
         foreach ($p in @((Get-CmdLauncher $name), (Get-ShLauncher $name))) {
@@ -569,6 +616,8 @@ function Invoke-Env([string[]]$Argv) {
             }
         }
     }
+    # 'env main' points plain claude back at ~\.claude: the same as --unset.
+    if (Test-Main $name) { $unset = $true }
     if (-not $unset) { Assert-Instance $name }
     $cfg = if ($name) { Get-ConfigDir $name } else { $null }
     switch ($shell) {

@@ -18,7 +18,7 @@ import {
   Typography
 } from '@mui/material'
 import { useState, type FormEvent, type ReactNode } from 'react'
-import { nameProblem } from '../../../shared/names'
+import { commandFor, nameProblem } from '../../../shared/names'
 import type { CreateSource } from '../../../shared/types'
 import { api, SEP } from '../api'
 import { commandLine, formatSize, tildePath } from '../format'
@@ -118,12 +118,12 @@ function NameField({ value, onChange, problem, label = 'Name' }: { value: string
 }
 
 function CreateDialog({ from }: { from?: string }): ReactNode {
-  const { active, removed, create } = useStore()
+  const { active, managed, removed, create } = useStore()
   const [name, setName] = useState('')
-  const [kind, setKind] = useState<CreateSource['kind']>(from ? 'instance' : 'empty')
+  const [kind, setKind] = useState<CreateSource['kind']>(from === 'main' ? 'main' : from ? 'instance' : 'empty')
   const [chosen, setSource] = useState(from ?? '')
   // The list may still be loading when the dialog opens.
-  const source = chosen || active[0]?.name || ''
+  const source = chosen || managed[0]?.name || ''
   const [badge, setBadge] = useState(true)
   const [startAfter, setStartAfter] = useState(true)
   const [busy, submit] = useSubmit()
@@ -172,12 +172,12 @@ function CreateDialog({ from }: { from?: string }): ReactNode {
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
             <FormControlLabel
               value="instance"
-              disabled={active.length === 0}
+              disabled={managed.length === 0}
               control={<Radio size="small" />}
               label={<Typography variant="body2">A copy of another instance</Typography>}
             />
-            <Select size="small" value={source} disabled={kind !== 'instance' || active.length === 0} onChange={(e) => setSource(e.target.value)} sx={{ minWidth: 180 }}>
-              {active.map((i) => (
+            <Select size="small" value={source} disabled={kind !== 'instance' || managed.length === 0} onChange={(e) => setSource(e.target.value)} sx={{ minWidth: 180 }}>
+              {managed.map((i) => (
                 <MenuItem key={i.name} value={i.name}>
                   {i.name}
                 </MenuItem>
@@ -235,8 +235,8 @@ function CloneDialog({ name }: { name: string }): ReactNode {
   return (
     <Frame title={`Clone ${name}`} submitLabel="Clone" busy={busy} disabled={!!problem} onSubmit={() => void submit(() => clone(name, value))}>
       <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-        Creates a new instance with a copy of <Mono>{name}</Mono>'s CLAUDE.md, settings, keybindings, skills, agents and commands. The login and
-        history are not copied.
+        Creates a new instance with a copy of {name === 'main' ? <>your main <Mono>~/.claude</Mono></> : <><Mono>{name}</Mono>'s</>} CLAUDE.md,
+        settings, keybindings, skills, agents and commands. The login and history are not copied.
       </Typography>
       <NameField value={value} onChange={setValue} problem={problem} label="New instance name" />
       <EquivalentCommand command={commandLine(['clone', name, value || '<new>'])} />
@@ -373,7 +373,7 @@ function StartDialog({ name }: { name: string }): ReactNode {
         placeholder="--model opus"
         slotProps={{ htmlInput: { spellCheck: false, style: { fontFamily: 'monospace' } } }}
       />
-      <EquivalentCommand command={`cd "${folder}" && claude-${name}${args ? ' ' + args : ''}`} />
+      <EquivalentCommand command={`cd "${folder}" && ${commandFor(name)}${args ? ' ' + args : ''}`} />
     </Frame>
   )
 }

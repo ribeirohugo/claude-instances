@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process'
 import { accessSync, constants, readFileSync, statSync } from 'node:fs'
 import { delimiter, join } from 'node:path'
 import type { CliRun, CliSource, Instance } from '../shared/types'
-import { isValidName } from '../shared/names'
+import { isValidName, MAIN_NAME } from '../shared/names'
 import { binDir, childEnv, configDir, home, isWindows } from './paths'
 import { powershellArgs, psQuote } from './powershell'
 
@@ -15,6 +15,8 @@ export interface CliLocation {
   path: string
   /** Set when the CLI is the PowerShell script, so several calls can share one process. */
   psScript?: string
+  /** Set when an installed CLI was skipped for being older than the bundled one. */
+  outdated?: { path: string; version: string | null }
   /** Builds the program and arguments that run the CLI with the given args. */
   command(args: string[]): { program: string; args: string[] }
 }
@@ -65,27 +67,62 @@ function locationFor(source: CliSource, path: string): CliLocation {
   return { source, path, command: (args) => ({ program: path, args }) }
 }
 
-/** Finds the CLI: a path set in settings, then the installed one, then the copy shipped with the app. */
+/** The version written in a CLI script (`$Version = '1.3.0'` or `VERSION=1.3.0`), or null. */
+export function scriptVersion(path: string): string | null {
+  if (/\.(cmd|bat|exe)$/i.test(path)) return null
+  try {
+    const m = /^\$?Version\s*=\s*['"]?([\w.-]+)['"]?\s*$/im.exec(readFileSync(path, 'utf8'))
+    return m ? m[1] : null
+  } catch {
+    return null
+  }
+}
+
+/** Compares dotted versions: negative when a is older than b. Unknown counts as oldest. */
+function compareVersions(a: string | null, b: string | null): number {
+  if (a === b) return 0
+  if (a === null) return -1
+  if (b === null) return 1
+  const pa = a.split(/[.-]/).map((x) => parseInt(x, 10) || 0)
+  const pb = b.split(/[.-]/).map((x) => parseInt(x, 10) || 0)
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pa[i] ?? 0) - (pb[i] ?? 0)
+    if (d !== 0) return d
+  }
+  return 0
+}
+
+/**
+ * Finds the CLI: a path set in settings, else the installed one or the copy
+ * shipped with the app, whichever is newer. An older installed CLI would not
+ * know what this app relies on (e.g. the `main` instance); both work on the
+ * same files, so using the newer one is safe.
+ */
 export function locateCli(customPath: string, bundledDir: string): CliLocation | null {
   if (customPath) {
     return isFile(customPath) ? locationFor('custom', customPath) : null
   }
+  let installed: string | null = null
+  let bundled: string | null = null
   if (isWindows) {
-    const installed = join(home, '.local', 'share', 'claude-instances', 'claude-instances.ps1')
-    if (isFile(installed)) return locationFor('installed', installed)
-    const bundled = join(bundledDir, 'claude-instances.ps1')
-    if (isFile(bundled)) return locationFor('bundled', bundled)
-    return null
+    const p = join(home, '.local', 'share', 'claude-instances', 'claude-instances.ps1')
+    if (isFile(p)) installed = p
+    const b = join(bundledDir, 'claude-instances.ps1')
+    if (isFile(b)) bundled = b
+  } else {
+    const candidates = [join(binDir, 'claude-instances')]
+    for (const dir of (childEnv().PATH ?? '').split(delimiter)) {
+      if (dir) candidates.push(join(dir, 'claude-instances'))
+    }
+    installed = candidates.find(isExecutable) ?? null
+    const b = join(bundledDir, 'claude-instances.sh')
+    if (isFile(b)) bundled = b
   }
-  const candidates = [join(binDir, 'claude-instances')]
-  for (const dir of (childEnv().PATH ?? '').split(delimiter)) {
-    if (dir) candidates.push(join(dir, 'claude-instances'))
+  if (installed && bundled && compareVersions(scriptVersion(installed), scriptVersion(bundled)) < 0) {
+    return { ...locationFor('bundled', bundled), outdated: { path: installed, version: scriptVersion(installed) } }
   }
-  for (const c of candidates) {
-    if (isExecutable(c)) return locationFor('installed', c)
-  }
-  const bundled = join(bundledDir, 'claude-instances.sh')
-  if (isFile(bundled)) return locationFor('bundled', bundled)
+  if (installed) return locationFor('installed', installed)
+  if (bundled) return locationFor('bundled', bundled)
   return null
 }
 
@@ -225,26 +262,24 @@ export class Cli {
   async version(): Promise<string | null> {
     // Read from the script itself when possible: no process to start.
     const loc = this.locate()
-    if (loc && !/\.(cmd|bat|exe)$/i.test(loc.path)) {
-      try {
-        const m = /^\$?Version\s*=\s*['"]?([\w.-]+)['"]?\s*$/im.exec(readFileSync(loc.path, 'utf8'))
-        if (m) return m[1]
-      } catch {
-        // Fall back to asking the CLI.
-      }
-    }
+    const v = loc ? scriptVersion(loc.path) : null
+    if (v) return v
     const r = await this.run(['version'], true)
     const m = /claude-instances\s+(\S+)/.exec(r.stdout)
     return r.exitCode === 0 && m ? m[1] : null
   }
 
-  /** All instances, including config folders left behind by `rm` (marked `removed`). */
+  /**
+   * The main Claude Code first, then all instances, including config folders
+   * left behind by `rm` (marked `removed`). Main is left out when the CLI is
+   * too old to know it.
+   */
   async list(): Promise<Instance[]> {
     if (this.locate()?.psScript) return this.listInOneProcess()
     const r = await this.run(['ls', '-a', '-q'], true)
     if (r.exitCode !== 0) throw new Error(errorMessage(r))
     const names = [...new Set(r.stdout.split(/\r?\n/).map((s) => s.trim()).filter(isValidName))]
-    const all = await mapLimit(names, 4, (n) => this.inspect(n))
+    const all = await mapLimit([MAIN_NAME, ...names], 4, (n) => this.inspect(n))
     return all.filter((i): i is Instance => i !== null)
   }
 
@@ -255,8 +290,10 @@ export class Cli {
   private async listInOneProcess(): Promise<Instance[]> {
     const script = [
       'try {',
-      "  $names = @(& $s 'ls' '-a' '-q')",
-      "  $items = foreach ($n in $names) { $j = (& $s 'inspect' $n '--json' | Out-String).Trim(); if ($j.StartsWith('{')) { $j } }",
+      // 'main' first: the original claude, not part of 'ls -q'.
+      "  $names = @('main') + @(& $s 'ls' '-a' '-q')",
+      // An older CLI does not know 'main': skip what fails instead of failing the whole list.
+      "  $items = foreach ($n in $names) { try { $j = (& $s 'inspect' $n '--json' 2>$null | Out-String).Trim(); if ($j.StartsWith('{')) { $j } } catch { } }",
       "  '[' + (@($items) -join ',') + ']'",
       "} catch { [Console]::Error.WriteLine('claude-instances: ' + $_.Exception.Message); exit 1 }"
     ].join('\n')
@@ -290,8 +327,10 @@ export class Cli {
 
 function toInstance(j: Record<string, unknown>): Instance | null {
   const name = typeof j?.name === 'string' ? j.name : ''
-  if (!isValidName(name)) return null
-  const command = typeof j.command === 'string' && j.command ? j.command : null
+  // Only trust 'main' when the CLI says it is the main Claude Code.
+  const main = name === MAIN_NAME && j.main === true
+  if (!main && !isValidName(name)) return null
+  const command = main ? 'claude' : typeof j.command === 'string' && j.command ? j.command : null
   return {
     name,
     command,
@@ -303,7 +342,8 @@ function toInstance(j: Record<string, unknown>): Instance | null {
     org: typeof j.org === 'string' && j.org ? j.org : null,
     lastUsed: parseLastUsed(j.lastUsed),
     sizeBytes: typeof j.sizeBytes === 'number' ? j.sizeBytes : Number(j.sizeBytes) || 0,
-    removed: command === null
+    removed: command === null,
+    main
   }
 }
 

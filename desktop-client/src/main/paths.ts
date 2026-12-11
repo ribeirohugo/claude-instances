@@ -1,8 +1,10 @@
 // Locations used by the claude-instances CLI, mirrored here so the app can
 // find launchers and config folders without asking the CLI every time.
 
+import { statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { delimiter, join } from 'node:path'
+import { MAIN_NAME } from '../shared/names'
 
 export const isWindows = process.platform === 'win32'
 export const isMac = process.platform === 'darwin'
@@ -13,12 +15,57 @@ export const binDir = process.env.CLAUDE_INSTANCE_BIN || join(home, '.local', 'b
 /** Where the CLI keeps instance config folders, one per instance. */
 export const instancesDir = process.env.CLAUDE_INSTANCES_DIR || join(home, '.claude-instances')
 
+/** The main Claude Code's config folder: ~/.claude (childEnv() drops CLAUDE_CONFIG_DIR). */
+export const mainConfigDir = join(home, '.claude')
+
 export function configDir(name: string): string {
-  return join(instancesDir, name)
+  return name === MAIN_NAME ? mainConfigDir : join(instancesDir, name)
 }
 
-/** The launcher a terminal should run: claude-<name>.cmd on Windows, claude-<name> elsewhere. */
+/**
+ * Claude Code's state file (login, last use). Without CLAUDE_CONFIG_DIR it is
+ * ~/.claude.json, next to the config folder rather than in it.
+ */
+export function stateFile(name: string): string {
+  return name === MAIN_NAME ? join(home, '.claude.json') : join(configDir(name), '.claude.json')
+}
+
+/**
+ * Environment for running claude as the given instance. For main,
+ * CLAUDE_CONFIG_DIR stays unset: pointing it at ~/.claude would make Claude
+ * Code look for its state file somewhere else.
+ */
+export function instanceEnv(name: string): NodeJS.ProcessEnv {
+  return name === MAIN_NAME ? childEnv() : { ...childEnv(), CLAUDE_CONFIG_DIR: configDir(name) }
+}
+
+/** `claude` itself, as found on PATH, or null. */
+export function claudePath(): string | null {
+  const exts = isWindows ? ['.exe', '.cmd', '.bat'] : ['']
+  for (const dir of (childEnv().PATH ?? childEnv().Path ?? '').split(delimiter)) {
+    if (!dir) continue
+    for (const ext of exts) {
+      const p = join(dir, 'claude' + ext)
+      try {
+        if (statSync(p).isFile()) return p
+      } catch {
+        // Not in this folder.
+      }
+    }
+  }
+  return null
+}
+
+/**
+ * What a terminal should run: claude-<name>.cmd on Windows, claude-<name>
+ * elsewhere, and claude itself for main.
+ */
 export function launcherPath(name: string): string {
+  if (name === MAIN_NAME) {
+    const p = claudePath()
+    if (!p) throw new Error('Claude Code (claude) was not found on PATH')
+    return p
+  }
   return join(binDir, isWindows ? `claude-${name}.cmd` : `claude-${name}`)
 }
 

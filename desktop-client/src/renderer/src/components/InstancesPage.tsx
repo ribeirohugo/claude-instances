@@ -2,6 +2,7 @@ import AddRounded from '@mui/icons-material/AddRounded'
 import DeleteOutlineRounded from '@mui/icons-material/DeleteOutlineRounded'
 import FolderOpenOutlined from '@mui/icons-material/FolderOpenOutlined'
 import LayersOutlined from '@mui/icons-material/LayersOutlined'
+import LockOutlined from '@mui/icons-material/LockOutlined'
 import PlayArrowRounded from '@mui/icons-material/PlayArrowRounded'
 import RefreshRounded from '@mui/icons-material/RefreshRounded'
 import SearchOffRounded from '@mui/icons-material/SearchOffRounded'
@@ -10,6 +11,7 @@ import {
   Box,
   Button,
   Checkbox,
+  Chip,
   FormControlLabel,
   IconButton,
   Link,
@@ -123,8 +125,19 @@ export function CliMissing(): ReactNode {
   )
 }
 
+const MAIN_HINT = 'Your original Claude Code (claude, ~/.claude). claude-instances never renames or removes it.'
+
+/** Marks the original Claude Code on its details page. */
+export function MainChip(): ReactNode {
+  return (
+    <Tooltip title={MAIN_HINT}>
+      <Chip size="small" icon={<LockOutlined />} label="Original claude" variant="outlined" />
+    </Tooltip>
+  )
+}
+
 export function InstancesPage(): ReactNode {
-  const { instances, active, running, login, usage, query, setQuery, refresh, refreshing, loadError, openDialog, navigate, start, notify, system } =
+  const { instances, active, managed, running, login, usage, query, setQuery, refresh, refreshing, loadError, openDialog, navigate, start, notify, system } =
     useStore()
   const [selected, setSelected] = useState<string[]>([])
   const [onlyRunning, setOnlyRunning] = useState(false)
@@ -151,6 +164,8 @@ export function InstancesPage(): ReactNode {
       }
     }
     return list.sort((a, b) => {
+      // The main Claude Code always comes first.
+      if (a.main !== b.main) return a.main ? -1 : 1
       const va = val(a)
       const vb = val(b)
       const c = typeof va === 'number' && typeof vb === 'number' ? va - vb : String(va).localeCompare(String(vb))
@@ -158,8 +173,10 @@ export function InstancesPage(): ReactNode {
     })
   }, [active, query, onlyRunning, running, sort, login, usage])
 
-  const visibleSelected = selected.filter((n) => rows.some((r) => r.name === n))
-  const allChecked = rows.length > 0 && visibleSelected.length === rows.length
+  // Only managed instances can be selected (to delete them); main cannot.
+  const selectable = rows.filter((r) => !r.main)
+  const visibleSelected = selected.filter((n) => selectable.some((r) => r.name === n))
+  const allChecked = selectable.length > 0 && visibleSelected.length === selectable.length
   const runningCount = active.filter((i) => isRunning(i.name)).length
   const loggedIn = active.filter((i) => (login[i.name] ? login[i.name].state === 'logged-in' : !!i.account)).length
   const totalSize = active.reduce((n, i) => n + i.sizeBytes, 0)
@@ -200,7 +217,11 @@ export function InstancesPage(): ReactNode {
       )}
 
       <Stack direction="row" spacing={2} sx={{ mb: 2.5 }}>
-        <StatCard label="Instances" value={loading ? <Skeleton width={40} /> : active.length} hint={`Launchers in ${tildePath(system?.binDir ?? '', system?.home)}`} />
+        <StatCard
+          label="Instances"
+          value={loading ? <Skeleton width={40} /> : managed.length}
+          hint={`Launchers in ${tildePath(system?.binDir ?? '', system?.home)}`}
+        />
         <StatCard label="Running" value={loading ? <Skeleton width={40} /> : runningCount} hint="Detected Claude Code processes" />
         <StatCard label="Logged in" value={loading ? <Skeleton width={40} /> : `${loggedIn} / ${active.length}`} hint="Checked with claude auth status" />
         <StatCard label="Disk usage" value={loading ? <Skeleton width={80} /> : formatSize(totalSize)} hint="Total of all config folders" />
@@ -271,8 +292,8 @@ export function InstancesPage(): ReactNode {
                       size="small"
                       checked={allChecked}
                       indeterminate={visibleSelected.length > 0 && !allChecked}
-                      onChange={() => setSelected(allChecked ? [] : rows.map((r) => r.name))}
-                      disabled={loading}
+                      onChange={() => setSelected(allChecked ? [] : selectable.map((r) => r.name))}
+                      disabled={loading || selectable.length === 0}
                     />
                   </TableCell>
                   <TableCell>{sortHeader('name', 'Name')}</TableCell>
@@ -325,7 +346,13 @@ export function InstancesPage(): ReactNode {
                           }}
                         >
                           <TableCell padding="checkbox" onClick={(e) => e.stopPropagation()}>
-                            <Checkbox size="small" checked={selected.includes(i.name)} onChange={() => toggle(i.name)} />
+                            {i.main ? (
+                              <Tooltip title={MAIN_HINT}>
+                                <LockOutlined fontSize="small" sx={{ display: 'block', mx: 'auto', color: 'text.disabled' }} />
+                              </Tooltip>
+                            ) : (
+                              <Checkbox size="small" checked={selected.includes(i.name)} onChange={() => toggle(i.name)} />
+                            )}
                           </TableCell>
                           <TableCell>
                             <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
@@ -373,10 +400,12 @@ export function InstancesPage(): ReactNode {
                                   <FolderOpenOutlined fontSize="small" />
                                 </IconButton>
                               </Tooltip>
-                              <Tooltip title="Delete">
-                                <IconButton size="small" onClick={() => openDialog({ kind: 'delete', names: [i.name] })}>
-                                  <DeleteOutlineRounded fontSize="small" />
-                                </IconButton>
+                              <Tooltip title={i.main ? 'claude-instances never removes your main Claude Code' : 'Delete'}>
+                                <span>
+                                  <IconButton size="small" disabled={i.main} onClick={() => openDialog({ kind: 'delete', names: [i.name] })}>
+                                    <DeleteOutlineRounded fontSize="small" />
+                                  </IconButton>
+                                </span>
                               </Tooltip>
                               <InstanceMenu instance={i} running={(pids?.length ?? 0) > 0} />
                             </Stack>
@@ -390,10 +419,25 @@ export function InstancesPage(): ReactNode {
         )}
       </Paper>
 
+      {!loading && active.length > 0 && managed.length === 0 && !query && !onlyRunning && (
+        <Alert
+          severity="info"
+          sx={{ mt: 2 }}
+          action={
+            <Button color="inherit" size="small" startIcon={<AddRounded />} onClick={() => openDialog({ kind: 'create' })}>
+              Create
+            </Button>
+          }
+        >
+          No instances yet. An instance is a separate Claude Code with its own command, e.g. <Mono>claude-work</Mono> and{' '}
+          <Mono>claude-personal</Mono>, so you can use two accounts side by side. Your main <Mono>claude</Mono> stays untouched.
+        </Alert>
+      )}
+
       {!loading && active.length > 0 && (
         <Typography variant="caption" sx={{ display: 'block', color: 'text.disabled', mt: 1.5 }}>
-          Showing {rows.length} of {active.length} instance{active.length === 1 ? '' : 's'}. Running status is detected from
-          Claude Code processes started with an instance's command.
+          Showing {rows.length} of {active.length} instance{active.length === 1 ? '' : 's'}, including your main <Mono>claude</Mono>. Running status
+          is detected from Claude Code processes: those not started with an instance's command count as main.
         </Typography>
       )}
     </Box>
