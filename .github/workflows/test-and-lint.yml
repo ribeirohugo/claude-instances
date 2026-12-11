@@ -76,9 +76,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Linux only for now. To test on every platform again:
-        # os: [ubuntu-latest, windows-latest, macos-latest]
-        os: [ubuntu-latest]
+        # The end-to-end tests run the real binary and launchers, so they run
+        # on every platform the release supports.
+        os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     defaults:
       run:

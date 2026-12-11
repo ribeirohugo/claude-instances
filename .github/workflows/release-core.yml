@@ -1,14 +1,20 @@
-name: Release core
+name: Release
 
-# Publishes the claude-instances binaries for Linux, macOS and Windows as a
-# GitHub release when a version tag is pushed, e.g.:
+# Publishes a GitHub release when a version tag is pushed, e.g.:
 #   git tag v0.1.0 && git push origin v0.1.0
+# It holds the claude-instances binaries for Linux, macOS and Windows, the
+# desktop app for Windows and Linux, and a signed build provenance
+# attestation for every file, so anyone can check that a download was built
+# here from this repository:
+#   gh attestation verify <file> --repo ribeirohugo/claude-instances
 on:
   push:
     tags: ['v*']
 
 permissions:
   contents: write
+  id-token: write      # sign the build provenance attestations
+  attestations: write  # store them with the repository
 
 jobs:
   release:
@@ -37,3 +43,66 @@ jobs:
           workdir: core
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/attest-build-provenance@v3
+        with:
+          subject-path: |
+            core/dist/*.tar.gz
+            core/dist/*.zip
+            core/dist/checksums.txt
+
+  desktop:
+    name: Desktop app (${{ matrix.os }})
+    needs: release
+    strategy:
+      fail-fast: false
+      matrix:
+        # macOS builds need signing and notarizing to open without a
+        # warning, and are not tested yet: build those from source for now.
+        include:
+          - os: windows-latest
+            dist: dist:win
+            files: dist/*.exe
+          - os: ubuntu-latest
+            dist: dist:linux
+            files: dist/*.AppImage
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: desktop-client
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: desktop-client/package-lock.json
+
+      - uses: actions/setup-go@v7
+        with:
+          # Newest patch release, for its security fixes. Keep in step with core/go.mod.
+          go-version: '1.27.x'
+          check-latest: true
+          cache-dependency-path: core/go.sum
+
+      - run: npm ci
+
+      # The app and the CLI it ships with get the version of the tag.
+      - name: Set the version
+        run: npm version "${GITHUB_REF_NAME#v}" --no-git-tag-version --allow-same-version
+
+      - name: Build the installers (unsigned)
+        run: npm run ${{ matrix.dist }} -- --publish never
+        env:
+          CLAUDE_INSTANCES_VERSION: ${{ github.ref_name }}
+
+      - uses: actions/attest-build-provenance@v3
+        with:
+          subject-path: desktop-client/${{ matrix.files }}
+
+      - name: Upload to the release
+        run: gh release upload "$GITHUB_REF_NAME" ${{ matrix.files }} --clobber
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

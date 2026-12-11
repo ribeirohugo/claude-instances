@@ -135,4 +135,4 @@ them on Linux, macOS and Windows.
 
 Releases: pushing a `v*` tag runs `.github/workflows/release-core.yml`,
 which publishes the binaries and `checksums.txt` that the install scripts
-download.
+download, each with a signed build provenance attestation.
