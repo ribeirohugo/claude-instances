@@ -9,3 +9,6 @@ desktop.ini
 .claude/
 .claude-*/
 .credentials.json
+
+# Local notes and logs
+.logs/

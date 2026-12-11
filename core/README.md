@@ -131,7 +131,7 @@ goreleaser release --snapshot --clean   # build every platform into dist/
 
 The end-to-end tests (`cmd/claude-instances/main_test.go`) build the program
 and a fake `claude`, then run every command in a temporary home folder. CI runs
-them on Linux, macOS and Windows.
+them on Linux.
 
 Releases: pushing a `v*` tag runs `.github/workflows/release-core.yml`,
 which publishes the binaries and `checksums.txt` that the install scripts
