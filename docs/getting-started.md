@@ -200,7 +200,9 @@ claude-instances rm work --purge     # optional, per instance
 claude-instances self uninstall      # removes claude-instances itself
 ```
 
-Existing `claude-<name>` launchers keep working after the tool is uninstalled. Remove them with `rm` first if you want them gone.
+Existing `claude-<name>` launchers keep working after the tool is uninstalled. Remove them with `rm` first if you want them gone: `claude-instances rm --all --purge` deletes every instance, with its login and history.
+
+The Windows uninstaller of the desktop app can do both for you. See [Desktop app](desktop-app.md#uninstall).
 
 ---
 

@@ -45,7 +45,7 @@ go run ./cmd/claude-instances self install
 | `inspect <name>`            | Details: command, config, account, size, last use (`--json`)            |
 | `run <name> [args]`         | Start an instance; extra args go to `claude`                            |
 | `rename <old> <new>`        | Rename an instance, config folder included                              |
-| `rm <name>...`              | Remove commands; config kept unless `--purge` (`-y` to not ask)         |
+| `rm <name>...`              | Remove commands; config kept unless `--purge` (`-y` to not ask); `--all` for every instance |
 | `prune`                     | Delete config folders of removed instances (`-y`)                       |
 | `env <name>`                | Print the line that points `claude` in this shell at an instance (`-u`, `--shell sh\|powershell\|cmd`) |
 | `version`                   | Print the version (`--json`)                                            |

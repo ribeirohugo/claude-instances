@@ -143,6 +143,17 @@ builds `../core` for the target into `core-bin/`, which is bundled into the
 package (`resources/core`). Set `CLAUDE_INSTANCES_VERSION` to stamp a release
 version on it. Run `npm run build:core` once before `npm run dev` too.
 
+The Windows uninstaller offers to delete the instances and the command, with a
+page added in `build/installer.nsh`. To try it without touching your own
+installation, build under another name, and set **both** `CLAUDE_INSTANCE_BIN`
+and `CLAUDE_INSTANCES_DIR` to scratch folders in the shell you start it from.
+Otherwise the uninstaller can delete your real instances:
+
+```sh
+npm run build && npm run build:core
+npx electron-builder --win nsis -c.appId=test.installer -c.productName="Installer Test" -c.directories.output=dist/test
+```
+
 **Linux notes**
 
 - "Open in terminal" uses the first of `x-terminal-emulator`, `gnome-terminal`,

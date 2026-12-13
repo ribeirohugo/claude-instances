@@ -21,6 +21,8 @@ nsis:
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
+  # The uninstaller page that offers to remove the instances and the command.
+  include: build/installer.nsh
 mac:
   category: public.app-category.developer-tools
   target: dmg

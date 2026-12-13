@@ -284,6 +284,8 @@ func (s *Instances) Rename(oldRaw, newRaw string) (domain.Name, string, error) {
 type RemoveOutcome struct {
 	Name      domain.Name
 	ConfigDir string
+	// HadCommand is false when only the config folder was left.
+	HadCommand bool
 	// ConfigFound is false when the instance had no config folder.
 	ConfigFound bool
 	// Deleted is true when the config folder was deleted (--purge).
@@ -313,28 +315,73 @@ func (s *Instances) Remove(raws []string, purge bool, confirm Confirm) ([]Remove
 
 	var out []RemoveOutcome
 	for _, name := range names {
-		if err := s.Launchers.Remove(name); err != nil {
+		o, err := s.remove(name, purge, confirm)
+		if err != nil {
 			return out, err
-		}
-		o := RemoveOutcome{Name: name, ConfigDir: s.Configs.Dir(name), ConfigFound: s.Configs.Exists(name)}
-		if o.ConfigFound {
-			ok := purge && (confirm == nil ||
-				confirm(fmt.Sprintf("Delete %s (login, history, settings)? Type '%s' to confirm:", o.ConfigDir, name), string(name)))
-			if ok {
-				if err := s.Configs.Delete(name); err != nil {
-					return out, err
-				}
-				o.Deleted = true
-			} else {
-				o.Declined = purge
-				if err := s.Configs.Tag(name); err != nil {
-					return out, err
-				}
-			}
 		}
 		out = append(out, o)
 	}
 	return out, nil
+}
+
+// remove deletes the launchers of one instance, and its config folder too when
+// purge is set and confirm agrees.
+func (s *Instances) remove(name domain.Name, purge bool, confirm Confirm) (RemoveOutcome, error) {
+	o := RemoveOutcome{
+		Name:        name,
+		ConfigDir:   s.Configs.Dir(name),
+		HadCommand:  s.managed(name),
+		ConfigFound: s.Configs.Exists(name),
+	}
+	if err := s.Launchers.Remove(name); err != nil {
+		return o, err
+	}
+	if !o.ConfigFound {
+		return o, nil
+	}
+	if purge && (confirm == nil ||
+		confirm(fmt.Sprintf("Delete %s (login, history, settings)? Type '%s' to confirm:", o.ConfigDir, name), string(name))) {
+		if err := s.Configs.Delete(name); err != nil {
+			// The tag may be gone already: put it back, so that what is left
+			// can still be listed and pruned.
+			_ = s.Configs.Tag(name)
+			return o, fmt.Errorf("could not delete %s (is %s still running?): %w", o.ConfigDir, name, err)
+		}
+		o.Deleted = true
+		return o, nil
+	}
+	o.Declined = purge
+	return o, s.Configs.Tag(name)
+}
+
+// RemoveAll removes every instance; main is not an instance. With
+// purge, the config folders are deleted too, those of instances removed
+// earlier included: show is called with the names first, and confirm (nil with
+// --yes) asks once for all of them. It goes on when one fails, and returns the
+// errors together.
+func (s *Instances) RemoveAll(purge bool, show func(names []domain.Name), confirm Confirm) ([]RemoveOutcome, error) {
+	names, err := s.Names(purge)
+	if err != nil || len(names) == 0 {
+		return nil, err
+	}
+	if show != nil {
+		show(names)
+	}
+	if purge && confirm != nil &&
+		!confirm("Delete these instances (logins, history, settings)? Type yes to confirm:", "yes") {
+		return nil, domain.ErrAborted
+	}
+	var out []RemoveOutcome
+	var errs []error
+	for _, name := range names {
+		o, err := s.remove(name, purge, nil)
+		if err != nil {
+			errs = append(errs, err)
+			continue
+		}
+		out = append(out, o)
+	}
+	return out, errors.Join(errs...)
 }
 
 // Prune deletes the config folders of removed instances. show is called with

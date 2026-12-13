@@ -228,7 +228,7 @@ Deep dive: **[How it works →](docs/how-it-works.md)**
 | `run <name> [args…]` | Start an instance. Extra arguments go to `claude`, e.g. `run work -c` |
 | `inspect <name>` | Launchers, config folder, account and org, last use, size (`--json`) |
 | `rename <old> <new>` | Rename the command and move the config folder |
-| `rm <name>…` | Remove the commands but keep the config folders. `--purge` deletes them too |
+| `rm <name>…` | Remove the commands but keep the config folders. `--purge` deletes them too, `--all` takes every instance |
 | `prune` | Delete config folders kept by earlier `rm`s |
 | `env <name>` | Print the line that points plain `claude` at an instance in the current shell |
 | `doctor` | Check the setup and say how to fix it: `claude` and launchers on `PATH`, stale launchers, two instances on one account |
@@ -296,6 +296,10 @@ Read **[CONTRIBUTING.md](CONTRIBUTING.md)** for the full workflow: lint, the sec
 claude-instances rm work --purge     # optional, per instance
 claude-instances self uninstall      # removes the command, existing claude-<name> launchers keep working
 ```
+
+To delete **every** instance, with its login and history, run `claude-instances rm --all --purge` first. Your main `claude` is never touched.
+
+**Desktop app on Windows:** uninstall it from Windows Settings. It removes only the app, unless you tick **Delete my instances** or **Remove the claude-instances command**.
 
 ## 📄 License
 

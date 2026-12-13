@@ -57,6 +57,24 @@ The app ships with its own copy of `claude-instances`, so it works before you in
 2. the installed `claude-instances`, if it is the same version or newer;
 3. otherwise its own copy, and it offers to **install** the command (if it's missing) or **update** it (if it's older, including the earlier shell/PowerShell scripts). An up-to-date installed command is left alone.
 
+### Uninstall
+
+**Windows installer:** uninstall the app from Windows Settings. By default it removes only the app. Tick what else you want gone:
+
+- **Delete my instances:** every instance, with its command, login, settings and history, and the config folders of instances you removed earlier. It names them and asks again first, because this can't be undone.
+- **Remove the claude-instances command:** instances you keep go on working without it.
+
+Your main `claude` is never touched. Updating the app never removes anything. Silent uninstalls (`/S`) keep both too; add `/removeinstances` or `/removecli` to remove them without being asked.
+
+If the app was installed for all users, only the instances and command of the user who runs the uninstaller are removed.
+
+**Portable version, macOS and Linux:** there is no uninstaller. Run what you need, then delete the app:
+
+```sh
+claude-instances rm --all --purge    # optional: every instance, with its login and history
+claude-instances self uninstall      # optional: the command
+```
+
 ## Instances list
 
 The home page shows every instance, with your main `claude` first:

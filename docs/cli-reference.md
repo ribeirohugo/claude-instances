@@ -9,7 +9,7 @@ claude-instances ls [-a] [-q] [-s] [--json]
 claude-instances run <name> [claude args...]
 claude-instances inspect <name> [--json]
 claude-instances rename <old> <new>
-claude-instances rm <name>... [--purge] [--yes]
+claude-instances rm <name>... | --all [--purge] [--yes]
 claude-instances prune [--yes]
 claude-instances env <name> [--unset] [--shell sh|powershell|cmd]
 claude-instances doctor [--json]
@@ -132,12 +132,14 @@ Renames the command and moves the config folder. **Close the instance first.** O
 
 ```sh
 claude-instances rm <name>...
+claude-instances rm --all
 ```
 
 Removes the commands of one or more instances. **The config folders are kept**, so you can bring an instance back with `create <name>`, or delete it for good later with `prune`.
 
 | Flag | Description |
 |---|---|
+| `-a`, `--all` | Every instance instead of the named ones. With `--purge`, also the config folders kept by earlier `rm`s; it lists them all and asks once |
 | `--purge` | Also delete the config folder (login, history, settings). Asks you to type the name |
 | `-y`, `--yes` | Don't ask for confirmation |
 
