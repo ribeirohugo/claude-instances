@@ -3,7 +3,7 @@
 //
 // Usage: node scripts/build-core.mjs [--platform win32|darwin|linux] [--arch x64|arm64]
 // Defaults to this machine. CLAUDE_INSTANCES_VERSION sets the version
-// (default: the development version in core/internal/release).
+// (default: the version in core/internal/release).
 
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, rmSync } from 'node:fs'
