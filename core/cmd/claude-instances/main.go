@@ -39,6 +39,7 @@ func run() int {
 			Configs:       filesystem.Configs{Dirs: paths},
 			State:         filesystem.State{},
 			Claude:        claude.Claude{},
+			Sessions:      filesystem.Sessions{},
 			MainConfigDir: paths.MainConfigDir,
 			MainStateFile: paths.MainStateFile,
 			BinDir:        paths.BinDir,

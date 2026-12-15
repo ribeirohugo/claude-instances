@@ -18,12 +18,13 @@ import { actionCommand, getAction, type ActionId } from '../../shared/actions'
 import { commandFor } from '../../shared/names'
 import { api } from './api'
 
-export type InstanceTab = 'overview' | 'actions' | 'settings' | 'memory' | 'keybindings' | 'shell' | 'inspect'
+export type InstanceTab = 'overview' | 'actions' | 'sessions' | 'settings' | 'memory' | 'keybindings' | 'shell' | 'inspect'
 
 export type View =
   | { page: 'instances' }
   | { page: 'instance'; name: string; tab?: InstanceTab }
   | { page: 'removed' }
+  | { page: 'sessions' }
   | { page: 'settings' }
 
 export type DialogState =
@@ -117,6 +118,7 @@ function initialView(): { view: View; console: boolean; create: boolean } {
   let view: View = { page: 'instances' }
   if (parts[0] === 'removed') view = { page: 'removed' }
   else if (parts[0] === 'settings') view = { page: 'settings' }
+  else if (parts[0] === 'sessions') view = { page: 'sessions' }
   else if (parts[0] === 'instance' && parts[1]) view = { page: 'instance', name: parts[1], tab: parts[2] as InstanceTab }
   return { view, console: flags.includes('console'), create: flags.includes('create') }
 }

@@ -7,6 +7,7 @@ import { Dialogs } from './components/Dialogs'
 import { InstancePage } from './components/InstancePage'
 import { InstancesPage } from './components/InstancesPage'
 import { RemovedPage } from './components/RemovedPage'
+import { SessionsPage } from './components/SessionsPage'
 import { SettingsPage } from './components/SettingsPage'
 import { Sidebar } from './components/Sidebar'
 import { StatusBar } from './components/StatusBar'
@@ -21,6 +22,8 @@ function Page(): ReactNode {
       return <InstancePage key={view.name} name={view.name} />
     case 'removed':
       return <RemovedPage />
+    case 'sessions':
+      return <SessionsPage />
     case 'settings':
       return <SettingsPage />
     default:

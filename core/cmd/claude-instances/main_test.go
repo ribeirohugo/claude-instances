@@ -1004,3 +1004,191 @@ func TestCompletion(t *testing.T) {
 		contains(t, s.cli("completion", sh).ok(t).out, "claude-instances")
 	}
 }
+
+// ---- sessions ---------------------------------------------------------------------
+
+const (
+	sessionA = "aaaa1111-0000-4000-8000-000000000001"
+	sessionB = "aaaa2222-0000-4000-8000-000000000002"
+)
+
+// writeSession writes a transcript, as Claude Code would, into configDir for a
+// session that ran in cwd.
+func (s *sandbox) writeSession(configDir, id, cwd, prompt, reply, title string) string {
+	s.t.Helper()
+	q := func(v string) string { b, _ := json.Marshal(v); return string(b) }
+	lines := []string{
+		`{"type":"user","isSidechain":false,"message":{"role":"user","content":` + q(prompt) + `},"timestamp":"2026-12-15T10:00:00.000Z","cwd":` + q(cwd) + `,"sessionId":"` + id + `"}`,
+		`{"type":"assistant","isSidechain":false,"message":{"id":"m1","role":"assistant","content":[{"type":"tool_use","id":"t1","name":"Bash","input":{"command":"ls"}}]},"timestamp":"2026-12-15T10:00:01.000Z"}`,
+		`{"type":"user","isSidechain":false,"message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"t1","content":"file.txt"}]},"timestamp":"2026-12-15T10:00:02.000Z"}`,
+		`{"type":"assistant","isSidechain":false,"message":{"id":"m2","role":"assistant","content":[{"type":"text","text":` + q(reply) + `}]},"timestamp":"2026-12-15T10:00:03.000Z"}`,
+	}
+	if title != "" {
+		lines = append(lines, `{"type":"ai-title","aiTitle":`+q(title)+`,"sessionId":"`+id+`"}`)
+	}
+	p := filepath.Join(configDir, "projects", "folder-"+id[:8], id+".jsonl")
+	s.write(p, strings.Join(lines, "\n")+"\n")
+	return p
+}
+
+func TestSessionsList(t *testing.T) {
+	s := newSandbox(t)
+	s.cli("create", "work").ok(t)
+	project := filepath.Join(s.home, "project")
+	s.write(filepath.Join(project, "README"), "x")
+	s.writeSession(filepath.Join(s.idir, "work"), sessionA, project, "Set up docker", "Docker is ready.", "Docker setup")
+	s.writeSession(filepath.Join(s.home, ".claude"), sessionB, s.home, "Plan the trip", "Here is a plan.", "")
+
+	out := s.cli("sessions").ok(t).out
+	contains(t, out, "aaaa1111")
+	contains(t, out, "Docker setup")
+	contains(t, out, "aaaa2222")
+	contains(t, out, "Plan the trip") // no title: the first prompt
+	contains(t, out, "~"+string(filepath.Separator)+"project")
+
+	out = s.cli("sessions", "ls", "work").ok(t).out
+	contains(t, out, "Docker setup")
+	notContains(t, out, "Plan the trip")
+
+	out = s.cli("sessions", "-s", "DOCKER").ok(t).out
+	contains(t, out, "Docker setup")
+	contains(t, out, "2 matches")
+	notContains(t, out, "Plan the trip")
+	contains(t, s.cli("sessions", "-s", "file.txt").ok(t).out, "No sessions found") // tool output is not searched
+
+	contains(t, s.cli("sessions", "--project", project).ok(t).out, "Docker setup")
+	notContains(t, s.cli("sessions", "--project", project).ok(t).out, "Plan the trip")
+
+	var list []map[string]any
+	if err := json.Unmarshal([]byte(s.cli("sessions", "--json", "-n", "1").ok(t).out), &list); err != nil {
+		t.Fatal(err)
+	}
+	if len(list) != 1 {
+		t.Fatalf("sessions --json -n 1 = %v", list)
+	}
+	if err := json.Unmarshal([]byte(s.cli("sessions", "work", "--json").ok(t).out), &list); err != nil {
+		t.Fatal(err)
+	}
+	if len(list) != 1 || list[0]["id"] != sessionA || list[0]["instance"] != "work" || list[0]["cwd"] != project || list[0]["live"] != false {
+		t.Fatalf("sessions work --json = %v", list)
+	}
+
+	s.cli("sessions", "nope").fails(t)
+	contains(t, s.cli("sessions", "--json").ok(t).out, sessionB)
+}
+
+func TestSessionsOfRemovedInstance(t *testing.T) {
+	s := newSandbox(t)
+	s.cli("create", "old").ok(t)
+	s.writeSession(filepath.Join(s.idir, "old"), sessionA, s.home, "Old work", "Done.", "")
+	s.cli("rm", "old").ok(t)
+	notContains(t, s.cli("sessions").ok(t).out, "Old work")
+	contains(t, s.cli("sessions", "-a").ok(t).out, "Old work")
+	contains(t, s.cli("sessions", "old").ok(t).out, "Old work")
+	contains(t, s.cli("sessions", "resume", "old", "aaaa1111").fails(t).err, "was removed")
+}
+
+func TestSessionsShow(t *testing.T) {
+	s := newSandbox(t)
+	s.cli("create", "work").ok(t)
+	s.writeSession(filepath.Join(s.idir, "work"), sessionA, s.home, "Set up docker", "Docker is ready.", "Docker setup")
+	s.writeSession(filepath.Join(s.idir, "work"), sessionB, s.home, "Other", "Other reply.", "")
+
+	out := s.cli("sessions", "show", "work", "aaaa1111").ok(t).out
+	contains(t, out, "Session:   "+sessionA)
+	contains(t, out, "Title:     Docker setup")
+	contains(t, out, "Set up docker")
+	contains(t, out, "Docker is ready.")
+	notContains(t, out, "> Bash")
+	contains(t, s.cli("sessions", "show", "work", sessionA, "--tools").ok(t).out, "> Bash: ls")
+
+	var j struct {
+		Session map[string]any `json:"session"`
+		Entries []struct {
+			Kind string `json:"kind"`
+			Text string `json:"text"`
+			Tool string `json:"tool"`
+		} `json:"entries"`
+	}
+	if err := json.Unmarshal([]byte(s.cli("sessions", "show", "work", "AAAA1111", "--json").ok(t).out), &j); err != nil {
+		t.Fatal(err)
+	}
+	if j.Session["id"] != sessionA || len(j.Entries) != 4 || j.Entries[0].Kind != "prompt" || j.Entries[1].Tool != "Bash" || j.Entries[3].Kind != "reply" {
+		t.Fatalf("show --json = %+v", j)
+	}
+
+	contains(t, s.cli("sessions", "show", "work", "aaaa").fails(t).err, "matches 2 sessions")
+	contains(t, s.cli("sessions", "show", "work", "bbbb").fails(t).err, "no session 'bbbb'")
+	contains(t, s.cli("sessions", "show", "work", "../x").fails(t).err, "invalid session id")
+	s.cli("sessions", "show", "work").fails(t)
+}
+
+func TestSessionsResume(t *testing.T) {
+	s := newSandbox(t)
+	s.cli("create", "work").ok(t)
+	project := filepath.Join(s.home, "project")
+	s.write(filepath.Join(project, "README"), "x")
+	s.writeSession(filepath.Join(s.idir, "work"), sessionA, project, "Set up docker", "Ready.", "")
+
+	out := s.cli("sessions", "resume", "work", "aaaa1111").ok(t).out
+	contains(t, out, "CLAUDE_CONFIG_DIR="+filepath.Join(s.idir, "work"))
+	contains(t, out, "CLAUDE_INSTANCE=work")
+	contains(t, out, "ARGS=--resume "+sessionA+"\n")
+	contains(t, out, "PWD="+project)
+
+	out = s.cli("sessions", "resume", "work", "aaaa1111", "--fork", "--", "--model", "opus").ok(t).out
+	contains(t, out, "ARGS=--resume "+sessionA+" --fork-session --model opus")
+
+	s.writeSession(filepath.Join(s.home, ".claude"), sessionB, project, "Main work", "Ok.", "")
+	out = s.cli("sessions", "resume", "main", "aaaa2222").ok(t).out
+	contains(t, out, "CLAUDE_CONFIG_DIR=<unset>")
+	contains(t, out, "ARGS=--resume "+sessionB)
+
+	s.env["FAKE_CLAUDE_EXIT"] = "4"
+	if r := s.cli("sessions", "resume", "work", "aaaa1111"); r.code != 4 {
+		t.Fatalf("exit code %d, want 4", r.code)
+	}
+	delete(s.env, "FAKE_CLAUDE_EXIT")
+
+	if err := os.RemoveAll(project); err != nil {
+		t.Fatal(err)
+	}
+	contains(t, s.cli("sessions", "resume", "work", "aaaa1111").fails(t).err, "no longer exists")
+}
+
+func TestSessionsRemove(t *testing.T) {
+	s := newSandbox(t)
+	s.cli("create", "work").ok(t)
+	cfg := filepath.Join(s.idir, "work")
+	a := s.writeSession(cfg, sessionA, s.home, "First", "Ok.", "")
+	b := s.writeSession(cfg, sessionB, s.home, "Second", "Ok.", "")
+	history := filepath.Join(cfg, "file-history", sessionA, "x@v1")
+	s.write(history, "x")
+
+	r := s.cliInput("no\n", "sessions", "rm", "work", "aaaa1111")
+	r.fails(t)
+	contains(t, r.out, "Type yes to confirm")
+	mustExist(t, a)
+
+	out := s.cliInput("yes\n", "sessions", "rm", "work", "aaaa1111").ok(t).out
+	contains(t, out, "Deleted session aaaa1111")
+	mustNotExist(t, a)
+	mustNotExist(t, filepath.Dir(history))
+	mustExist(t, b)
+
+	contains(t, s.cli("sessions", "rm", "work", sessionB, "-y").ok(t).out, "Deleted session aaaa2222")
+	mustNotExist(t, b)
+	s.cli("sessions", "rm", "work").fails(t)
+}
+
+func TestSessionsRemoveRefusesOpenSession(t *testing.T) {
+	s := newSandbox(t)
+	s.cli("create", "work").ok(t)
+	cfg := filepath.Join(s.idir, "work")
+	a := s.writeSession(cfg, sessionA, s.home, "First", "Ok.", "")
+	// This test process stands in for the Claude Code that has it open.
+	s.write(filepath.Join(cfg, "sessions", "1.json"), fmt.Sprintf(`{"pid":%d,"sessionId":"%s"}`, os.Getpid(), sessionA))
+	contains(t, s.cli("sessions", "work").ok(t).out, "(open)")
+	contains(t, s.cli("sessions", "rm", "work", "aaaa1111", "-y").fails(t).err, "open in a running Claude Code")
+	mustExist(t, a)
+}

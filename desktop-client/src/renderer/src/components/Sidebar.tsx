@@ -1,3 +1,4 @@
+import ChatBubbleOutlineRounded from '@mui/icons-material/ChatBubbleOutlineRounded'
 import DeleteSweepOutlined from '@mui/icons-material/DeleteSweepOutlined'
 import LayersOutlined from '@mui/icons-material/LayersOutlined'
 import MenuBookOutlined from '@mui/icons-material/MenuBookOutlined'
@@ -59,6 +60,12 @@ export function Sidebar(): ReactNode {
           count={loaded ? active.length : undefined}
           selected={is('instances')}
           onClick={() => navigate({ page: 'instances' })}
+        />
+        <NavItem
+          icon={<ChatBubbleOutlineRounded fontSize="small" />}
+          label="Sessions"
+          selected={is('sessions')}
+          onClick={() => navigate({ page: 'sessions' })}
         />
         <NavItem
           icon={<DeleteSweepOutlined fontSize="small" />}

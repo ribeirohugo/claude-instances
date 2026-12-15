@@ -12,13 +12,17 @@ claude-instances rename <old> <new>
 claude-instances rm <name>... | --all [--purge] [--yes]
 claude-instances prune [--yes]
 claude-instances env <name> [--unset] [--shell sh|powershell|cmd]
+claude-instances sessions [ls] [<name>] [-a] [-s <text>] [-p <folder> | --here] [-n <count>] [--json]
+claude-instances sessions show <name> <id> [--tools] [--thinking] [--full] [--json]
+claude-instances sessions resume <name> <id> [--fork] [-- claude args...]
+claude-instances sessions rm <name> <id>... [--yes]
 claude-instances doctor [--json]
 claude-instances completion bash|zsh|fish|powershell
 claude-instances self status | install | uninstall
 claude-instances help | version
 ```
 
-**Commands:** [`create`](#create) · [`clone`](#clone) · [`ls`](#ls) · [`run`](#run) · [`inspect`](#inspect) · [`rename`](#rename) · [`rm`](#rm) · [`prune`](#prune) · [`env`](#env) · [`doctor`](#doctor) · [`completion`](#completion) · [`self`](#self) · [`version`](#version)
+**Commands:** [`create`](#create) · [`clone`](#clone) · [`ls`](#ls) · [`run`](#run) · [`inspect`](#inspect) · [`rename`](#rename) · [`rm`](#rm) · [`prune`](#prune) · [`env`](#env) · [`sessions`](#sessions) · [`doctor`](#doctor) · [`completion`](#completion) · [`self`](#self) · [`version`](#version)
 **Also:** [Aliases](#aliases) · [Names](#names) · [The `main` instance](#the-main-instance) · [Environment variables](#environment-variables) · [JSON output](#json-output)
 
 ---
@@ -176,6 +180,49 @@ for /f "delims=" %i in ('claude-instances env work --shell cmd') do %i
 
 It sets `CLAUDE_CONFIG_DIR` and `CLAUDE_INSTANCE`. `env main` (or `--unset`) points `claude` back at `~/.claude`.
 
+### `sessions`
+
+Lists, reads, continues and deletes the conversations Claude Code kept for an instance. Claude Code stores each one as a transcript in the instance's config folder (`projects/<folder>/<session id>.jsonl`); this command reads them, and changes nothing unless you run `sessions rm`.
+
+```sh
+claude-instances sessions                      # every instance, newest first
+claude-instances sessions work -s docker       # sessions of work that mention docker
+claude-instances sessions show work 6f21       # read one: the id, or its first characters
+claude-instances sessions resume work 6f21     # continue it in this terminal
+claude-instances sessions rm work 6f21         # delete it
+```
+
+```
+INSTANCE     ID        UPDATED               SIZE  FOLDER                                TITLE
+work         6f2184d9  2026-12-15 15:17  350.0 KB  ~/code/api                            (open) Fix the flaky login test
+main         d32b739d  2026-12-15 00:04   47.8 MB  ~/code/game                           Robot fight characters
+```
+
+The title is the name you gave with `/rename`, else the one Claude Code generated, else the first prompt. **(open)** means a running Claude Code has the session open.
+
+| Command | What it does |
+|---|---|
+| `sessions [ls] [<name>]` | List sessions, newest first. Without a name: `main` and every instance |
+| `sessions show <name> <id>` | Print the conversation: your prompts, Claude's replies, slash commands and notes |
+| `sessions resume <name> <id>` | Start the instance **in the folder the session ran in** with `claude --resume <id>`, so it works from anywhere. Arguments after `--` go to `claude` |
+| `sessions rm <name> <id>...` | Delete sessions for good. It asks first |
+
+| Flag | Command | Description |
+|---|---|---|
+| `-a`, `--all` | `ls` | Also list the sessions of removed instances |
+| `-s`, `--search <text>` | `ls` | Only sessions whose prompts or replies contain the text (case ignored). Reads every transcript in full, so it takes a few seconds on a large history |
+| `-p`, `--project <folder>` | `ls` | Only sessions that ran in this folder or below it |
+| `--here` | `ls` | The same, for the current folder |
+| `-n`, `--limit <count>` | `ls` | Only the newest `count` |
+| `-t`, `--tools` | `show` | Also show the tools Claude used and what they returned (cut to 2000 characters) |
+| `--thinking` | `show` | Also show Claude's visible reasoning |
+| `--full` | `show` | Do not cut tool inputs and results |
+| `--fork` | `resume` | Continue in a new session (`--fork-session`) and leave this one as it is |
+| `-y`, `--yes` | `rm` | Do not ask for confirmation |
+| `--json` | `ls`, `show` | Print as JSON |
+
+A session id can be shortened to its first characters (at least 4), as long as only one session of that instance starts with them. `rm` deletes the transcript, the folder next to it (subagent transcripts, large tool results) and what Claude Code keeps about the session elsewhere in the config folder (`file-history/<id>`, `session-env/<id>`, `todos/<id>-*.json`). It refuses sessions that a running Claude Code has open. Sessions of a removed instance can be listed, read and deleted, but not resumed until you restore it.
+
 ---
 
 ## claude-instances itself
@@ -253,6 +300,10 @@ claude-instances version --json   # {"arch": "amd64", "os": "windows", "version"
 | `remove` | `rm` |
 | `start` | `run` |
 | `mv` | `rename` |
+| `session`, `history` | `sessions` |
+| `cat`, `read` | `sessions show` |
+| `continue`, `open` | `sessions resume` |
+| `remove`, `delete` | `sessions rm` |
 | `cp` | `clone` |
 
 The old command name `claude-instance` (singular) still works too.
@@ -269,9 +320,9 @@ Your original Claude Code, plain `claude` with its config in `~/.claude`, appear
 
 | Works | Refused |
 |---|---|
-| `ls`, `inspect main`, `run main`, `env main`, `clone main <new>` | `rm main`, `rename main`, `create main` |
+| `ls`, `inspect main`, `run main`, `env main`, `clone main <new>`, `sessions main` | `rm main`, `rename main`, `create main` |
 
-claude-instances never writes to `~/.claude`.
+claude-instances never writes to `~/.claude`, with one exception you have to ask for: `sessions rm main <id>` deletes those sessions.
 
 ## Environment variables
 
@@ -291,7 +342,7 @@ Set **by launchers**, for Claude Code and your own scripts:
 
 ## JSON output
 
-`ls --json`, `inspect --json`, `self status --json`, `self install --json` and `version --json` print stable JSON for scripts. The desktop app reads the same output.
+`ls --json`, `inspect --json`, `sessions --json`, `sessions show --json`, `self status --json`, `self install --json` and `version --json` print stable JSON for scripts. The desktop app reads the same output.
 
 <details>
 <summary><b><code>inspect work --json</code></b></summary>

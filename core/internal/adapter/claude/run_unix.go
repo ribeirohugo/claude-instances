@@ -4,6 +4,7 @@ package claude
 
 import (
 	"context"
+	"os"
 	"os/exec"
 	"syscall"
 
@@ -17,6 +18,11 @@ func (Claude) Run(_ context.Context, target usecase.RunTarget, args []string) (i
 	path, err := exec.LookPath(Program)
 	if err != nil {
 		return 127, err
+	}
+	if target.Dir != "" {
+		if err := os.Chdir(target.Dir); err != nil {
+			return 1, err
+		}
 	}
 	argv := append([]string{Program}, args...)
 	return 126, syscall.Exec(path, argv, environ(target)) //nolint:gosec // running claude is the point.

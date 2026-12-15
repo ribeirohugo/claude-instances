@@ -15,6 +15,8 @@ type Instances struct {
 	Configs   Configs
 	State     State
 	Claude    Claude
+	// Sessions reads the conversations in config folders.
+	Sessions SessionStore
 	// MainConfigDir and MainStateFile belong to the main Claude Code.
 	MainConfigDir string
 	MainStateFile string

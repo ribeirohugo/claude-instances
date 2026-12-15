@@ -184,6 +184,65 @@ export interface ConfigFileContent {
 
 export type EnvShell = 'powershell' | 'cmd' | 'sh'
 
+/** One Claude Code conversation, as reported by `claude-instances sessions --json`. */
+export interface SessionInfo {
+  instance: string
+  /** The session id (a UUID); `claude --resume <id>` continues it. */
+  id: string
+  title: string
+  firstPrompt: string
+  lastPrompt: string
+  /** The folder Claude Code ran in. */
+  cwd: string
+  gitBranch: string | null
+  /** ISO dates. */
+  started: string | null
+  updated: string
+  sizeBytes: number
+  /** The transcript file. */
+  file: string
+  /** True while a running Claude Code has the session open. */
+  live: boolean
+  /** With a search: how often it matched, and the text around the first match. */
+  matches?: number
+  snippet?: string
+}
+
+export type SessionEntryKind =
+  | 'prompt'
+  | 'reply'
+  | 'thinking'
+  | 'tool-call'
+  | 'tool-result'
+  | 'command'
+  | 'command-output'
+  | 'notice'
+  | 'summary'
+
+export interface SessionEntry {
+  kind: SessionEntryKind
+  /** ISO date, or null when unknown. */
+  time: string | null
+  text: string
+  /** The tool's name, for tool calls and results. */
+  tool?: string
+  isError?: boolean
+  /** True when the text was cut short. */
+  truncated?: boolean
+}
+
+export interface SessionTranscript {
+  session: SessionInfo
+  entries: SessionEntry[]
+}
+
+export interface SessionQuery {
+  /** An instance name or main; empty for every instance. */
+  instance?: string
+  /** Only sessions whose prompts or replies contain this text. */
+  search?: string
+}
+
 /** The API the preload script exposes to the UI as `window.api`. */
 export interface Api {
   platform: string
@@ -220,4 +279,11 @@ export interface Api {
   setSettings(patch: Partial<AppSettings>): Promise<AppSettings>
   setTitleBarColors(color: string, symbolColor: string): void
   onCliRun(listener: (run: CliRun) => void): () => void
+  /** Conversations Claude Code kept, newest first. */
+  listSessions(query: SessionQuery): Promise<SessionInfo[]>
+  readSession(name: string, id: string): Promise<SessionTranscript>
+  /** Opens a terminal in the session's folder that continues it (fork: in a new session). */
+  resumeSession(name: string, id: string, cwd: string, fork: boolean): Promise<void>
+  /** Deletes sessions for good. */
+  deleteSessions(name: string, ids: string[]): Promise<CliRun>
 }

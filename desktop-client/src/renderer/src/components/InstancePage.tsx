@@ -34,6 +34,7 @@ import { MONO } from '../theme'
 import { cleanError, CommandBox, CopyButton, EmptyState, InstanceAvatar, LoginLabel, Mono, StatusLabel, UsageMeter } from './common'
 import { ConfigEditor } from './ConfigEditor'
 import { InstanceMenu } from './InstanceMenu'
+import { SessionsView } from './SessionsPage'
 import { MainChip } from './InstancesPage'
 
 function Field({ label, children, copy }: { label: string; children: ReactNode; copy?: string }): ReactNode {
@@ -417,6 +418,7 @@ export function InstancePage({ name }: { name: string }): ReactNode {
   const tabs: { value: InstanceTab; label: string }[] = [
     { value: 'overview', label: 'Overview' },
     ...(instance.removed ? [] : [{ value: 'actions' as const, label: 'Actions' }]),
+    { value: 'sessions', label: 'Sessions' },
     { value: 'settings', label: 'settings.json' },
     { value: 'memory', label: 'CLAUDE.md' },
     { value: 'keybindings', label: 'Keybindings' },
@@ -495,6 +497,7 @@ export function InstancePage({ name }: { name: string }): ReactNode {
 
       {current === 'overview' && <Overview instance={instance} pids={pids} />}
       {current === 'actions' && <ActionsTab instance={instance} />}
+      {current === 'sessions' && <SessionsView instance={name} />}
       {current === 'settings' && <ConfigEditor name={name} file="settings.json" running={pids.length > 0} />}
       {current === 'memory' && <ConfigEditor name={name} file="CLAUDE.md" running={pids.length > 0} />}
       {current === 'keybindings' && <ConfigEditor name={name} file="keybindings.json" running={pids.length > 0} />}

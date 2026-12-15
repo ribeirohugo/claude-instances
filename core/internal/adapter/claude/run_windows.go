@@ -26,6 +26,7 @@ func (Claude) Run(ctx context.Context, target usecase.RunTarget, args []string) 
 	cmd := exec.CommandContext(ctx, path, args...) //nolint:gosec // running claude is the point.
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 	cmd.Env = environ(target)
+	cmd.Dir = target.Dir
 	err = cmd.Run()
 	var exit *exec.ExitError
 	if errors.As(err, &exit) {

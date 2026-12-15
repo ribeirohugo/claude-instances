@@ -30,6 +30,10 @@ const api: Api = {
   getSettings: () => ipcRenderer.invoke('settings:get'),
   setSettings: (patch) => ipcRenderer.invoke('settings:set', patch),
   setTitleBarColors: (color, symbolColor) => ipcRenderer.send('window:titleBarColors', color, symbolColor),
+  listSessions: (query) => ipcRenderer.invoke('sessions:list', query),
+  readSession: (name, id) => ipcRenderer.invoke('sessions:read', name, id),
+  resumeSession: (name, id, cwd, fork) => ipcRenderer.invoke('sessions:resume', name, id, cwd, fork),
+  deleteSessions: (name, ids) => ipcRenderer.invoke('sessions:delete', name, ids),
   onCliRun: (listener) => {
     const handler = (_e: IpcRendererEvent, run: CliRun): void => listener(run)
     ipcRenderer.on('cli:run', handler)

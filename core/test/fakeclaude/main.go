@@ -1,5 +1,5 @@
 // Command fakeclaude stands in for Claude Code in tests: it prints the
-// environment it was started with and its arguments, and exits with the
+// environment it was started with, its arguments and its folder, and exits with the
 // code in FAKE_CLAUDE_EXIT.
 package main
 
@@ -19,6 +19,9 @@ func main() {
 		fmt.Printf("%s=%s\n", key, v)
 	}
 	fmt.Printf("ARGS=%s\n", strings.Join(os.Args[1:], " "))
+	if wd, err := os.Getwd(); err == nil {
+		fmt.Printf("PWD=%s\n", wd)
+	}
 	code, _ := strconv.Atoi(os.Getenv("FAKE_CLAUDE_EXIT"))
 	os.Exit(code)
 }

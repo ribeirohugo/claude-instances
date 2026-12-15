@@ -1,7 +1,7 @@
 import { app, BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, shell } from 'electron'
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { commandFor, isInstanceOrMain, isValidName, MAIN_NAME } from '../shared/names'
+import { commandFor, isInstanceOrMain, isSessionId, isValidName, MAIN_NAME } from '../shared/names'
 import {
   CONFIG_FILES,
   type AppSettings,
@@ -9,6 +9,7 @@ import {
   type CreateOptions,
   type EnvShell,
   type LoginStatus,
+  type SessionQuery,
   type StartOptions,
   type SystemInfo
 } from '../shared/types'
@@ -86,6 +87,11 @@ function assertTarget(name: unknown): string {
 function assertFile(file: unknown): ConfigFile {
   if (!CONFIG_FILES.includes(file as ConfigFile)) throw new Error(`Not an editable file: ${String(file)}`)
   return file as ConfigFile
+}
+
+function assertSessionId(id: unknown): string {
+  if (typeof id !== 'string' || !isSessionId(id)) throw new Error(`Invalid session id: ${String(id)}`)
+  return id
 }
 
 function isDir(p: string): boolean {
@@ -187,6 +193,32 @@ function registerIpc(): void {
     runAction(cli, assertTarget(name), id, (n, args) => startInstance(n, { args }))
   )
 
+  ipcMain.handle('sessions:list', (_e, q: SessionQuery) => {
+    const query: SessionQuery = {}
+    if (q?.instance) query.instance = assertTarget(q.instance)
+    const search = typeof q?.search === 'string' ? q.search.trim().slice(0, 200) : ''
+    if (search) query.search = search
+    return cli.sessions(query)
+  })
+
+  ipcMain.handle('sessions:read', (_e, name: string, id: string) => cli.transcript(assertTarget(name), assertSessionId(id)))
+
+  // Continues a session in a terminal: claude --resume must run in the folder
+  // the session ran in, which is where Claude Code looks for it.
+  ipcMain.handle('sessions:resume', async (_e, name: string, id: string, cwd: string, fork: boolean) => {
+    const target = assertTarget(name)
+    const args = `--resume ${assertSessionId(id)}${fork === true ? ' --fork-session' : ''}`
+    if (typeof cwd !== 'string' || !isDir(cwd)) throw new Error(`The folder this session ran in no longer exists: ${String(cwd)}`)
+    await openTerminal({ name: target, title: commandFor(target), launcher: launcherPath(target), cwd, args, preference: settings.get().terminal })
+  })
+
+  // The app asks for confirmation itself, so the CLI must not prompt.
+  ipcMain.handle('sessions:delete', (_e, name: string, ids: string[]) => {
+    const list = (Array.isArray(ids) ? ids : []).map(assertSessionId)
+    if (list.length === 0) throw new Error('No sessions to delete')
+    return cli.mutate(['sessions', 'rm', assertTarget(name), ...list, '--yes'])
+  })
+
   ipcMain.handle('cli:install', async () => {
     const run = await cli.install()
     systemInfo = null
@@ -209,6 +241,13 @@ function registerIpc(): void {
     }
     if ((args[0] === 'rm' || args[0] === 'remove') && args.includes('--purge') && !args.some((a) => a === '-y' || a === '--yes')) {
       return cli.note(args, '', 'claude-instances: this panel cannot answer prompts; add --yes to confirm deleting the config folder\n', 1)
+    }
+    const sessionCmd = ['session', 'sessions', 'history'].includes(args[0]) ? args[1] : undefined
+    if (sessionCmd === 'resume' || sessionCmd === 'continue' || sessionCmd === 'open') {
+      return cli.note(args, '', 'claude-instances: a session needs a real terminal; use Continue on the Sessions page\n', 1)
+    }
+    if ((sessionCmd === 'rm' || sessionCmd === 'remove' || sessionCmd === 'delete') && !args.some((a) => a === '-y' || a === '--yes')) {
+      return cli.note(args, '', 'claude-instances: this panel cannot answer prompts; add --yes to confirm deleting the sessions\n', 1)
     }
     if (args[0] === 'prune' && !args.some((a) => a === '-y' || a === '--yes')) {
       return cli.note(args, '', 'claude-instances: this panel cannot answer prompts; use "prune --yes" (or the Prune button)\n', 1)

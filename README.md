@@ -231,11 +231,12 @@ Deep dive: **[How it works →](docs/how-it-works.md)**
 | `rm <name>…` | Remove the commands but keep the config folders. `--purge` deletes them too, `--all` takes every instance |
 | `prune` | Delete config folders kept by earlier `rm`s |
 | `env <name>` | Print the line that points plain `claude` at an instance in the current shell |
+| `sessions [<name>]` | List, search, read (`show`), continue (`resume`) and delete (`rm`) the conversations of an instance, or of all of them. `resume` opens the session in the folder it ran in |
 | `doctor` | Check the setup and say how to fix it: `claude` and launchers on `PATH`, stale launchers, two instances on one account |
 | `completion <shell>` | <kbd>Tab</kbd> completion for bash, zsh, fish and PowerShell, instance names included |
 | `self status \| install \| uninstall` | Manage the `claude-instances` command itself |
 
-Aliases: `add`/`new` → `create` · `list`/`ps` → `ls` · `remove` → `rm` · `start` → `run` · `mv` → `rename` · `cp` → `clone`
+Aliases: `add`/`new` → `create` · `list`/`ps` → `ls` · `remove` → `rm` · `start` → `run` · `mv` → `rename` · `cp` → `clone` · `history` → `sessions`
 
 Every flag, JSON output and environment variable is in the **[CLI reference →](docs/cli-reference.md)**
 
@@ -254,7 +255,7 @@ A setting is only added if it isn't there already, so your own status line is ke
 
 ## 🛡️ Safety guarantees
 
-- ✅ **Your main Claude Code is never modified.** `main` (plain `claude`, `~/.claude`) is listed and can be inspected, run or cloned, but `rm main` and `rename main` are refused.
+- ✅ **Your main Claude Code is never modified.** `main` (plain `claude`, `~/.claude`) is listed and can be inspected, run or cloned, but `rm main` and `rename main` are refused. The only change it makes in `~/.claude` is deleting sessions you name with `sessions rm main <id>`.
 - ✅ **It only touches its own files.** Launchers carry a `claude-instance-managed` marker and config folders a `.claude-instance` tag. `ls`, `rm`, `rename` and `prune` ignore everything else.
 - ✅ **Logins are never copied.** `--copy-config` and `clone` copy setup only (`CLAUDE.md`, settings, keybindings, skills, agents, commands).
 - ✅ **Deletes are deliberate.** `rm` keeps the config folder by default, and `--purge` asks you to type the name.

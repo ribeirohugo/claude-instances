@@ -105,6 +105,7 @@ The **Create** dialog has the same options as the CLI: an empty config, a copy o
 |---|---|
 | **Overview** | Command, config folder, launchers, account, login, plan, organization, last use, size, plan usage, and ready-to-copy commands to run it |
 | **Actions** | [Claude Code actions](#claude-code-actions) run with this instance's config |
+| **Sessions** | This instance's conversations, as on the [Sessions page](#sessions) |
 | **settings.json** | Editor with JSON validation |
 | **CLAUDE.md** | The instance's global memory |
 | **Keybindings** | `keybindings.json` editor |
@@ -114,6 +115,18 @@ The **Create** dialog has the same options as the CLI: an empty config, a copy o
 **Open in terminal** starts the instance in Windows Terminal (or a Command Prompt window), Terminal.app on macOS, or your terminal on Linux. **Open with options…** lets you pick the project folder, `-c` (continue) and extra `claude` arguments.
 
 Your main Claude Code can be opened, cloned and have its files edited, but it is never renamed or deleted. The app writes to `~/.claude` only when you save a file in its editor for `main`.
+
+## Sessions
+
+The **Sessions** page lists the conversations Claude Code kept for every instance, newest first: title, last prompt, the folder it ran in, last activity and size. Sessions open in a running Claude Code are marked **Open**.
+
+- **Filter** by instance, or with <kbd>Ctrl</kbd>+<kbd>K</kbd> by title, prompt or folder.
+- **Search inside conversations:** type in the search field and press <kbd>Enter</kbd>. It reads every transcript, so it takes a few seconds on a large history, and shows how often each session matched with the text around the first match.
+- **Read** a session by clicking it. Your prompts, Claude's replies and slash commands are shown; switch on **Tools** and **Thinking** to see tool calls, their output and Claude's visible reasoning.
+- **Continue** opens a terminal in the folder the session ran in, running the instance with `--resume <id>`. **Fork** continues in a new session and leaves this one as it is.
+- **Delete** removes a session for good, after asking. Open sessions cannot be deleted.
+
+It runs `claude-instances sessions`, so the same works in a terminal: see the [CLI reference](cli-reference.md#sessions).
 
 ## Claude Code actions
 
