@@ -247,7 +247,7 @@ func (s *Instances) ResumeSession(ctx context.Context, in ResumeInput) (int, err
 // deleted sessions.
 func (s *Instances) DeleteSessions(raw string, ids []string, show func([]domain.Session), confirm Confirm) ([]domain.Session, error) {
 	if len(ids) == 0 {
-		return nil, errors.New("usage: claude-instances sessions rm <name> <id>...")
+		return nil, errors.New("usage: claude-instances sessions rm <name> <id> [<id> ...]")
 	}
 	name, err := s.sessionOwner(raw)
 	if err != nil {

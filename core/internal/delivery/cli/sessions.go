@@ -329,7 +329,7 @@ func (a *App) sessionsRemoveCmd(s *streams) *cobra.Command {
 		Short:   "Delete sessions for good (transcript, checkpoints, subagents)",
 		Args: func(_ *cobra.Command, args []string) error {
 			if len(args) < 2 {
-				return errors.New("usage: claude-instances sessions rm <name> <id>...")
+				return errors.New("usage: claude-instances sessions rm <name> <id> [<id> ...]")
 			}
 			return nil
 		},
