@@ -437,7 +437,7 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
     },
     setQuery: (q) => {
       setQuery(q)
-      if (q && view.page !== 'instances' && view.page !== 'removed') setView({ page: 'instances' })
+      if (q && view.page !== 'instances' && view.page !== 'removed' && view.page !== 'sessions') setView({ page: 'instances' })
     },
     setConsoleOpen,
     openDialog: setDialog,
