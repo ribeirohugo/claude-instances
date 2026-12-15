@@ -52,21 +52,21 @@ jobs:
             core/dist/checksums.txt
 
   desktop:
-    name: Desktop app (${{ matrix.os }})
+    name: Desktop app (${{ matrix.dist }})
     needs: release
     strategy:
       fail-fast: false
       matrix:
-        # macOS builds need signing and notarizing to open without a
-        # warning, and are not tested yet: build those from source for now.
+        # Linux runners only: do not add windows-latest or macos-latest. The
+        # Windows installers are built on Linux, with Wine. macOS builds need
+        # signing and notarizing to open without a warning, and are not tested
+        # yet: build those from source for now.
         include:
-          - os: windows-latest
-            dist: dist:win
+          - dist: dist:win
             files: dist/*.exe
-          - os: ubuntu-latest
-            dist: dist:linux
+          - dist: dist:linux
             files: dist/*.AppImage
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: desktop-client
@@ -86,6 +86,17 @@ jobs:
           go-version: '1.27.x'
           check-latest: true
           cache-dependency-path: core/go.sum
+
+      # electron-builder runs Windows tools (rcedit) through Wine to stamp the
+      # .exe files with their icon and version.
+      - name: Install Wine
+        if: matrix.dist == 'dist:win'
+        working-directory: .
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends wine wine64 wine32:i386
+          wine --version
 
       - run: npm ci
 

@@ -77,9 +77,9 @@ Runs on every push to `main` and every pull request:
 | `*.sh` | shellcheck |
 | `*.ps1`, `*.psd1` | PSScriptAnalyzer |
 | `desktop-client/` | lint, typecheck, tests |
-| `core/` | `go vet`, `go test`, golangci-lint |
+| `core/` | `go vet`, `go test`, golangci-lint (the version CI uses) and govulncheck |
 
-A tool that isn't installed is skipped with a warning.
+A tool that isn't installed is skipped with a warning. golangci-lint and govulncheck run through `go run`, so they only need Go (and a network connection the first time).
 
 ### Security audit
 
