@@ -5,4 +5,4 @@ package release
 // Version of claude-instances. Core stays below 1.0 while it is being tested.
 // Its version is not compared with the shell/PowerShell scripts' (1.x):
 // 'self install' always counts a script install as older.
-var Version = "0.4.1"
+var Version = "0.5.0"
