@@ -14,6 +14,7 @@ const api: Api = {
   remove: (names, purge) => ipcRenderer.invoke('instances:remove', names, purge),
   restore: (name) => ipcRenderer.invoke('instances:restore', name),
   prune: () => ipcRenderer.invoke('instances:prune'),
+  setShare: (name, on) => ipcRenderer.invoke('instances:share', name, on),
   envCommand: (name, shell) => ipcRenderer.invoke('instances:env', name, shell),
   installCli: () => ipcRenderer.invoke('cli:install'),
   exec: (line) => ipcRenderer.invoke('cli:exec', line),

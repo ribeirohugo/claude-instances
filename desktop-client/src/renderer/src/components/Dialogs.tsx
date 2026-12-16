@@ -126,6 +126,7 @@ function CreateDialog({ from }: { from?: string }): ReactNode {
   // The list may still be loading when the dialog opens.
   const source = chosen || managed[0]?.name || ''
   const [badge, setBadge] = useState(true)
+  const [share, setShare] = useState(true)
   const [startAfter, setStartAfter] = useState(true)
   const [busy, submit] = useSubmit()
 
@@ -136,6 +137,7 @@ function CreateDialog({ from }: { from?: string }): ReactNode {
   if (kind === 'main') args.push('--copy-config')
   if (kind === 'instance') args.push('--from', source)
   if (!badge) args.push('--no-badge')
+  if (!share) args.push('--no-share')
 
   return (
     <Frame
@@ -143,7 +145,7 @@ function CreateDialog({ from }: { from?: string }): ReactNode {
       submitLabel={startAfter ? 'Create and open' : 'Create'}
       busy={busy}
       disabled={!!problem || (kind === 'instance' && !source)}
-      onSubmit={() => void submit(() => create({ name, source: src, badge }, startAfter))}
+      onSubmit={() => void submit(() => create({ name, source: src, badge, share }, startAfter))}
     >
       <Typography variant="body2" sx={{ color: 'text.secondary' }}>
         A new Claude Code with its own command, login, settings and history. It asks you to log in the first time it starts.
@@ -188,7 +190,8 @@ function CreateDialog({ from }: { from?: string }): ReactNode {
         </RadioGroup>
         {kind !== 'empty' && (
           <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.5 }}>
-            Copies CLAUDE.md, settings.json, keybindings.json, skills, agents and commands. Logins, history and project data are never copied.
+            Copies {kind === 'main' && share ? '' : 'CLAUDE.md, '}settings.json, keybindings.json, skills, agents and commands
+            {kind === 'main' && share ? ' (CLAUDE.md is loaded from your main one instead)' : ''}. Logins, history and project data are never copied.
           </Typography>
         )}
       </Box>
@@ -197,6 +200,14 @@ function CreateDialog({ from }: { from?: string }): ReactNode {
         <FormControlLabel
           control={<Checkbox size="small" checked={badge} onChange={(e) => setBadge(e.target.checked)} />}
           label={<Typography variant="body2">Show the instance name inside Claude Code (status line and startup message)</Typography>}
+        />
+        <FormControlLabel
+          control={<Checkbox size="small" checked={share} onChange={(e) => setShare(e.target.checked)} />}
+          label={
+            <Typography variant="body2">
+              Load my main <Mono>~/.claude/CLAUDE.md</Mono> too, so instructions I give my main Claude Code apply here as well
+            </Typography>
+          }
         />
         <FormControlLabel
           control={<Checkbox size="small" checked={startAfter} onChange={(e) => setStartAfter(e.target.checked)} />}

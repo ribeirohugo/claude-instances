@@ -67,6 +67,57 @@ func configsIn(t *testing.T) Configs {
 	return Configs{Dirs: platform.New("linux", t.TempDir(), func(string) string { return "" })}
 }
 
+func TestShareRoundTrip(t *testing.T) {
+	c := configsIn(t)
+	f := filepath.Join(c.Dir("work"), "CLAUDE.md")
+	if err := os.MkdirAll(filepath.Dir(f), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	mine := "# Mine\r\nBe brief.\r\n"
+	if err := os.WriteFile(f, []byte(mine), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if c.Shares("work") {
+		t.Fatal("shares before AddShare")
+	}
+	if _, added, err := c.AddShare("work"); err != nil || !added {
+		t.Fatalf("AddShare = %v, %v", added, err)
+	}
+	data, _ := os.ReadFile(f)
+	if want := "@~/.claude/CLAUDE.md\r\n\r\n" + mine; string(data) != want {
+		t.Fatalf("got %q, want %q", data, want)
+	}
+	if _, added, _ := c.AddShare("work"); added || !c.Shares("work") {
+		t.Fatal("second AddShare added the line again")
+	}
+	if _, removed, err := c.RemoveShare("work"); err != nil || !removed {
+		t.Fatalf("RemoveShare = %v, %v", removed, err)
+	}
+	if data, _ := os.ReadFile(f); string(data) != mine {
+		t.Fatalf("got %q, want %q", data, mine)
+	}
+	if _, removed, _ := c.RemoveShare("work"); removed {
+		t.Fatal("second RemoveShare removed something")
+	}
+}
+
+func TestShareMakesAndDeletesItsOwnFile(t *testing.T) {
+	c := configsIn(t)
+	f, _, err := c.AddShare("work")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if data, _ := os.ReadFile(f); string(data) != "@~/.claude/CLAUDE.md\n" {
+		t.Fatalf("got %q", data)
+	}
+	if _, _, err := c.RemoveShare("work"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(f); !os.IsNotExist(err) {
+		t.Fatal("empty CLAUDE.md was kept")
+	}
+}
+
 func TestAddBadgeKeepsCRLF(t *testing.T) {
 	c := configsIn(t)
 	f := filepath.Join(c.Dir("work"), "settings.json")

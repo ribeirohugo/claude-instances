@@ -18,6 +18,8 @@ export interface Instance {
   removed: boolean
   /** True for the original Claude Code (`claude`, ~/.claude), which claude-instances never changes or removes. */
   main: boolean
+  /** The instance loads your main ~/.claude/CLAUDE.md; null for main. */
+  shares: boolean | null
 }
 
 /**
@@ -164,6 +166,8 @@ export interface CreateOptions {
   name: string
   source: CreateSource
   badge: boolean
+  /** Load the main ~/.claude/CLAUDE.md. */
+  share: boolean
 }
 
 export interface StartOptions {
@@ -259,6 +263,8 @@ export interface Api {
   remove(names: string[], purge: boolean): Promise<CliRun>
   restore(name: string): Promise<CliRun>
   prune(): Promise<CliRun>
+  /** Makes an instance load your main ~/.claude/CLAUDE.md, or stop loading it. */
+  setShare(name: string, on: boolean): Promise<CliRun>
   envCommand(name: string, shell: EnvShell): Promise<string>
   /** Installs or updates the claude-instances command with the copy bundled with the app. */
   installCli(): Promise<CliRun>

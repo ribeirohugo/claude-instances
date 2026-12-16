@@ -3,14 +3,16 @@
 Everything `claude-instances` can do. Run `claude-instances <command> --help` for the same information in your terminal.
 
 ```
-claude-instances create <name> [--copy-config | --from <name>] [--force] [--no-badge]
-claude-instances clone <src> <new> [--force] [--no-badge]
+claude-instances create <name> [--copy-config | --from <name>] [--force] [--no-badge] [--no-share]
+claude-instances clone <src> <new> [--force] [--no-badge] [--no-share]
 claude-instances ls [-a] [-q] [-s] [--json]
 claude-instances run <name> [claude args...]
 claude-instances inspect <name> [--json]
 claude-instances rename <old> <new>
 claude-instances rm <name>... | --all [--purge] [--yes]
 claude-instances prune [--yes]
+claude-instances share <name>... | --all
+claude-instances unshare <name>... | --all
 claude-instances env <name> [--unset] [--shell sh|powershell|cmd]
 claude-instances sessions [ls] [<name>] [-a] [-s <text>] [-p <folder> | --here] [-n <count>] [--json]
 claude-instances sessions show <name> <id> [--tools] [--thinking] [--full] [--json]
@@ -22,7 +24,7 @@ claude-instances self status | install | uninstall
 claude-instances help | version
 ```
 
-**Commands:** [`create`](#create) · [`clone`](#clone) · [`ls`](#ls) · [`run`](#run) · [`inspect`](#inspect) · [`rename`](#rename) · [`rm`](#rm) · [`prune`](#prune) · [`env`](#env) · [`sessions`](#sessions) · [`doctor`](#doctor) · [`completion`](#completion) · [`self`](#self) · [`version`](#version)
+**Commands:** [`create`](#create) · [`clone`](#clone) · [`ls`](#ls) · [`run`](#run) · [`inspect`](#inspect) · [`rename`](#rename) · [`rm`](#rm) · [`prune`](#prune) · [`share`](#share--unshare) · [`env`](#env) · [`sessions`](#sessions) · [`doctor`](#doctor) · [`completion`](#completion) · [`self`](#self) · [`version`](#version)
 **Also:** [Aliases](#aliases) · [Names](#names) · [The `main` instance](#the-main-instance) · [Environment variables](#environment-variables) · [JSON output](#json-output)
 
 ---
@@ -45,6 +47,7 @@ claude-instances create client-b --from client-a
 | `--from <name>` | Copy the same items from another instance instead (`main` means `~/.claude`) |
 | `-f`, `--force` | Rewrite the launcher if it already exists |
 | `--no-badge` | Don't show the instance name in Claude Code (see [name badge](#name-badge)) |
+| `--no-share` | Don't load your main `~/.claude/CLAUDE.md` (see [`share`](#share--unshare)) |
 
 If a config folder kept by an earlier `rm` exists for that name, `create` reuses it, which restores the instance.
 
@@ -61,13 +64,17 @@ Unless you pass `--no-badge`, `create` adds two settings to the instance's `sett
 
 `rename` and `clone` keep the name in these settings up to date.
 
+#### Shared instructions
+
+A new instance loads your main `~/.claude/CLAUDE.md`, unless you pass `--no-share`: `create` puts the line `@~/.claude/CLAUDE.md` in the instance's own `CLAUDE.md`. With `--copy-config`, that file is then loaded rather than copied, so its instructions don't appear twice. A config folder kept by an earlier `rm` is reused as it is. See [`share`](#share--unshare).
+
 ### `clone`
 
 ```sh
 claude-instances clone <src> <new>
 ```
 
-Creates `<new>` with the setup of `<src>`, exactly like `create <new> --from <src>`. `clone main <new>` is the same as `create <new> --copy-config`. Logins and history are never copied. Takes `--force` and `--no-badge`.
+Creates `<new>` with the setup of `<src>`, exactly like `create <new> --from <src>`. `clone main <new>` is the same as `create <new> --copy-config`. Logins and history are never copied. Takes `--force`, `--no-badge` and `--no-share`.
 
 ### `ls`
 
@@ -156,6 +163,18 @@ claude-instances prune [--yes]
 ```
 
 Deletes the config folders kept by earlier `rm`s. It asks first (`-y` skips the question), and it only deletes folders that carry the `.claude-instance` tag.
+
+### `share` / `unshare`
+
+```sh
+claude-instances share work            # load ~/.claude/CLAUDE.md in claude-work
+claude-instances share --all           # in every instance
+claude-instances unshare work          # stop loading it
+```
+
+With `CLAUDE_CONFIG_DIR` set, Claude Code no longer reads your `~/.claude/CLAUDE.md`, so an instance does not get the instructions you gave your main Claude Code. `share` puts the line `@~/.claude/CLAUDE.md` at the top of the instance's own `CLAUDE.md`, creating the file if needed. Claude Code then loads your main file as well, so you edit it in one place and every instance that shares it follows. `unshare` takes the line out again, and deletes the file if nothing else is left in it. The rest of the instance's `CLAUDE.md` is never changed.
+
+New instances share by default. `inspect` and `doctor` say which instances don't.
 
 ### `env`
 
@@ -357,9 +376,12 @@ Set **by launchers**, for Claude Code and your own scripts:
   "account": "me@acme.dev",
   "org": "Acme Inc.",
   "lastUsed": "2026-12-11T14:52:00.000Z",
-  "sizeBytes": 31000460
+  "sizeBytes": 31000460,
+  "shares": true
 }
 ```
+
+`shares` says whether the instance loads your main `~/.claude/CLAUDE.md`; it is left out for `main`.
 
 `ls --json` prints an array of the same objects, without `sizeBytes` unless you pass `-s`. A removed instance (`ls -a`) has `"command": null` and no launchers. `lastUsed` is RFC 3339, or `null` if the instance was never started.
 

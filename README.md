@@ -222,7 +222,7 @@ Deep dive: **[How it works →](docs/how-it-works.md)**
 
 | Command | What it does |
 |---|---|
-| `create <name>` | Create `claude-<name>` with a fresh config folder. Options: `--copy-config`, `--from <name>`, `--no-badge`, `--force` |
+| `create <name>` | Create `claude-<name>` with a fresh config folder. Options: `--copy-config`, `--from <name>`, `--no-badge`, `--no-share`, `--force` |
 | `clone <src> <new>` | New instance with the config of another one (no login or history) |
 | `ls` | List instances, `main` first. Options: `-a` (also removed ones), `-s` (sizes), `-q` (names only), `--json` |
 | `run <name> [args…]` | Start an instance. Extra arguments go to `claude`, e.g. `run work -c` |
@@ -230,6 +230,7 @@ Deep dive: **[How it works →](docs/how-it-works.md)**
 | `rename <old> <new>` | Rename the command and move the config folder |
 | `rm <name>…` | Remove the commands but keep the config folders. `--purge` deletes them too, `--all` takes every instance |
 | `prune` | Delete config folders kept by earlier `rm`s |
+| `share <name>…` | Load your `~/.claude/CLAUDE.md` in an instance too (new instances do by default). `unshare` stops it, `--all` takes every instance |
 | `env <name>` | Print the line that points plain `claude` at an instance in the current shell |
 | `sessions [<name>]` | List, search, read (`show`), continue (`resume`) and delete (`rm`) the conversations of an instance, or of all of them. `resume` opens the session in the folder it ran in |
 | `doctor` | Check the setup and say how to fix it: `claude` and launchers on `PATH`, stale launchers, two instances on one account |

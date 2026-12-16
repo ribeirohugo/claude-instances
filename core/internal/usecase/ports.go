@@ -51,14 +51,16 @@ type Configs interface {
 	Exists(name domain.Name) bool
 	// DirExists reports whether path is a folder.
 	DirExists(path string) bool
+	// FileExists reports whether path is a file.
+	FileExists(path string) bool
 	// Tag marks the config folder as made by claude-instances, so prune
 	// never deletes folders that something else put there.
 	Tag(name domain.Name) error
 	// Tagged returns the names of tagged config folders, sorted.
 	Tagged() ([]domain.Name, error)
-	// Copy copies domain.CopyItems from srcDir into the config folder of
-	// name and returns the items it copied.
-	Copy(srcDir string, name domain.Name) ([]string, error)
+	// Copy copies items (files or folders) from srcDir into the config
+	// folder of name and returns the ones it found and copied.
+	Copy(srcDir string, name domain.Name, items []string) ([]string, error)
 	// Move renames a config folder.
 	Move(from, to domain.Name) error
 	// Delete removes the config folder of name and everything in it.
@@ -70,6 +72,17 @@ type Configs interface {
 	AddBadge(name domain.Name) (string, BadgeResult, error)
 	// MoveBadge rewrites a badge written for from so it shows to.
 	MoveBadge(from, to domain.Name) error
+	// Shares reports whether name loads main's instructions: its
+	// domain.ShareFile has domain.ShareLine.
+	Shares(name domain.Name) bool
+	// AddShare puts domain.ShareLine at the top of name's domain.ShareFile,
+	// creating it. It returns the file, and false when the line was there
+	// already.
+	AddShare(name domain.Name) (string, bool, error)
+	// RemoveShare takes domain.ShareLine out of name's domain.ShareFile, and
+	// deletes the file when nothing else is left. It returns the file, and
+	// false when the line was not there.
+	RemoveShare(name domain.Name) (string, bool, error)
 }
 
 // State reads Claude Code's state file (.claude.json).

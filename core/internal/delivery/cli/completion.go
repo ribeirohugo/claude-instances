@@ -99,7 +99,7 @@ func (a *App) wireCompletion(root *cobra.Command) {
 			_ = c.RegisterFlagCompletionFunc("shell", completeFixed("sh", "bash", "zsh", "powershell", "pwsh", "cmd"))
 		case "rename":
 			c.ValidArgsFunction = a.completeNames(nameSet{}, 1)
-		case "rm":
+		case "rm", "share", "unshare":
 			c.ValidArgsFunction = a.completeNames(nameSet{}, -1)
 		case "run":
 			c.ValidArgsFunction = a.completeRun

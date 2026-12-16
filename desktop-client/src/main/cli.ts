@@ -397,7 +397,8 @@ function toInstance(j: Record<string, unknown>): Instance | null {
     lastUsed: parseLastUsed(j.lastUsed),
     sizeBytes: typeof j.sizeBytes === 'number' ? j.sizeBytes : Number(j.sizeBytes) || 0,
     removed: command === null,
-    main
+    main,
+    shares: !main && typeof j.shares === 'boolean' ? j.shares : null
   }
 }
 

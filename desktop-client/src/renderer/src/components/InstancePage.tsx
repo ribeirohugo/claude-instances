@@ -18,6 +18,7 @@ import {
   Paper,
   Skeleton,
   Stack,
+  Switch,
   Tab,
   Tabs,
   Tooltip,
@@ -135,7 +136,8 @@ function UsageSection({ name }: { name: string }): ReactNode {
 }
 
 function Overview({ instance, pids }: { instance: Instance; pids: number[] }): ReactNode {
-  const { openDialog, notify, login, runAction } = useStore()
+  const { openDialog, notify, login, runAction, setShare } = useStore()
+  const [sharing, setSharing] = useState(false)
   const n = instance.name
   const cmd = commandFor(n)
   const status = instance.removed ? undefined : login[n]
@@ -200,6 +202,25 @@ function Overview({ instance, pids }: { instance: Instance; pids: number[] }): R
           )}
         </Field>
         <Field label="Size on disk">{formatSize(instance.sizeBytes)}</Field>
+        {instance.shares !== null && !instance.removed && (
+          <Field label="Shared instructions">
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+              <Switch
+                size="small"
+                checked={instance.shares}
+                disabled={sharing}
+                onChange={(e) => {
+                  setSharing(true)
+                  void setShare(instance.name, e.target.checked).finally(() => setSharing(false))
+                }}
+                slotProps={{ input: { 'aria-label': 'Load my main ~/.claude/CLAUDE.md' } }}
+              />
+              <Typography component="span" sx={{ color: 'text.secondary', fontSize: 'inherit' }}>
+                {instance.shares ? 'Loads' : 'Does not load'} your <Mono>~/.claude/CLAUDE.md</Mono>
+              </Typography>
+            </Stack>
+          </Field>
+        )}
         <Field label="Status">
           <StatusLabel pids={pids} removed={instance.removed} />
         </Field>

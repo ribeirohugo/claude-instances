@@ -39,6 +39,12 @@ func (c Configs) DirExists(path string) bool {
 	return err == nil && st.IsDir()
 }
 
+// FileExists reports whether path is a regular file.
+func (c Configs) FileExists(path string) bool {
+	st, err := os.Stat(path)
+	return err == nil && st.Mode().IsRegular()
+}
+
 // Tag writes the tag file into the config folder of name, creating it.
 func (c Configs) Tag(name domain.Name) error {
 	dir := c.Dir(name)
@@ -71,14 +77,14 @@ func (c Configs) Tagged() ([]domain.Name, error) {
 	return out, nil
 }
 
-// Copy copies domain.CopyItems from srcDir into the config folder of name.
-func (c Configs) Copy(srcDir string, name domain.Name) ([]string, error) {
+// Copy copies items from srcDir into the config folder of name.
+func (c Configs) Copy(srcDir string, name domain.Name, items []string) ([]string, error) {
 	dst := c.Dir(name)
 	if err := os.MkdirAll(dst, 0o700); err != nil {
 		return nil, err
 	}
 	var copied []string
-	for _, item := range domain.CopyItems {
+	for _, item := range items {
 		src := filepath.Join(srcDir, item)
 		if _, err := os.Lstat(src); err != nil {
 			continue
@@ -253,4 +259,84 @@ func writeKeepingMode(path, text string) error {
 		perm = st.Mode().Perm()
 	}
 	return os.WriteFile(path, []byte(text), perm) //nolint:gosec // the instance's own settings.
+}
+
+// ---- shared instructions ------------------------------------------------------
+// An instance loads main's instructions through an import line at the top of
+// its own CLAUDE.md (@~/.claude/CLAUDE.md). The file is edited as text, and
+// only that line is added or taken out.
+
+func (c Configs) shareFile(name domain.Name) string {
+	return filepath.Join(c.Dir(name), domain.ShareFile)
+}
+
+// isShareLine reports whether line, spaces and \r aside, is the share line.
+func isShareLine(line string) bool {
+	return strings.TrimSpace(line) == domain.ShareLine
+}
+
+// Shares reports whether the CLAUDE.md of name has the share line.
+func (c Configs) Shares(name domain.Name) bool {
+	if name.IsMain() {
+		return false
+	}
+	data, err := os.ReadFile(c.shareFile(name))
+	if err != nil {
+		return false
+	}
+	return slices.ContainsFunc(strings.Split(string(data), "\n"), isShareLine)
+}
+
+// AddShare puts the share line at the top of the CLAUDE.md of name.
+func (c Configs) AddShare(name domain.Name) (string, bool, error) {
+	f := c.shareFile(name)
+	if c.Shares(name) {
+		return f, false, nil
+	}
+	if err := os.MkdirAll(c.Dir(name), 0o700); err != nil {
+		return f, false, err
+	}
+	data, err := os.ReadFile(f) //nolint:gosec // the instance's own instructions.
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return f, false, err
+	}
+	text := string(data)
+	nl := "\n"
+	if strings.Contains(text, "\r\n") {
+		nl = "\r\n"
+	}
+	out := domain.ShareLine + nl
+	if strings.TrimSpace(text) != "" {
+		out += nl + text
+	}
+	return f, true, writeKeepingMode(f, out)
+}
+
+// RemoveShare takes the share line out of the CLAUDE.md of name, and the
+// blank line AddShare put after it. A file left empty is deleted.
+func (c Configs) RemoveShare(name domain.Name) (string, bool, error) {
+	f := c.shareFile(name)
+	if !c.Shares(name) {
+		return f, false, nil
+	}
+	data, err := os.ReadFile(f) //nolint:gosec // the instance's own instructions.
+	if err != nil {
+		return f, false, err
+	}
+	lines := strings.SplitAfter(string(data), "\n")
+	var kept []string
+	for i := 0; i < len(lines); i++ {
+		if !isShareLine(lines[i]) {
+			kept = append(kept, lines[i])
+			continue
+		}
+		if len(kept) == 0 && i+1 < len(lines) && strings.TrimSpace(lines[i+1]) == "" {
+			i++ // The blank line after the import at the top.
+		}
+	}
+	text := strings.Join(kept, "")
+	if strings.TrimSpace(text) == "" {
+		return f, true, os.Remove(f)
+	}
+	return f, true, writeKeepingMode(f, text)
 }

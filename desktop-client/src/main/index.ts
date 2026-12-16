@@ -156,6 +156,7 @@ function registerIpc(): void {
     if (o.source.kind === 'main') args.push('--copy-config')
     if (o.source.kind === 'instance') args.push('--from', assertTarget(o.source.name))
     if (!o.badge) args.push('--no-badge')
+    if (o.share === false) args.push('--no-share')
     return cli.mutate(args)
   })
 
@@ -179,6 +180,8 @@ function registerIpc(): void {
   ipcMain.handle('instances:restore', (_e, name: string) => cli.mutate(['create', assertName(name)]))
 
   ipcMain.handle('instances:prune', () => cli.mutate(['prune', '--yes']))
+
+  ipcMain.handle('instances:share', (_e, name: string, on: boolean) => cli.mutate([on === true ? 'share' : 'unshare', assertName(name)]))
 
   ipcMain.handle('instances:env', async (_e, name: string, shellName: EnvShell) => {
     const r = await cli.run(['env', assertTarget(name), '--shell', shellName], true)

@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"fmt"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -70,6 +71,7 @@ func (s *Instances) Doctor(in DoctorInput) []Check {
 	}
 	out = append(out, s.checkInstances(names)...)
 	out = append(out, s.checkAccounts(names)...)
+	out = append(out, s.checkShares(names)...)
 	out = append(out, checkShell(in)...)
 
 	if orphans, err := s.Orphans(); err == nil && len(orphans) > 0 {
@@ -165,5 +167,32 @@ func checkShell(in DoctorInput) []Check {
 		Title:  "CLAUDE_CONFIG_DIR is set in this shell, so plain 'claude' uses " + target,
 		Detail: "Launchers (claude-<name>) are not affected: each sets its own folder.",
 		Fix:    "To switch plain 'claude' back to ~/.claude: claude-instances env main",
+	}}
+}
+
+// checkShares reports instances that do not load main's CLAUDE.md, when main
+// has one. That can be on purpose, so it is only information.
+func (s *Instances) checkShares(names []domain.Name) []Check {
+	if !s.Configs.FileExists(filepath.Join(s.MainConfigDir, domain.ShareFile)) {
+		return nil
+	}
+	var without []domain.Name
+	for _, n := range names {
+		if !s.Configs.Shares(n) {
+			without = append(without, n)
+		}
+	}
+	if len(without) == 0 {
+		return nil
+	}
+	list := make([]string, len(without))
+	for i, n := range without {
+		list[i] = string(n)
+	}
+	return []Check{{
+		Status: CheckInfo,
+		Title:  fmt.Sprintf("Not loading your %s: %s", domain.SharePath, strings.Join(list, ", ")),
+		Detail: fmt.Sprintf("Claude Code reads it only in main. An instance loads it through the line %s in its own %s.", domain.ShareLine, domain.ShareFile),
+		Fix:    "claude-instances share " + strings.Join(list, " "),
 	}}
 }

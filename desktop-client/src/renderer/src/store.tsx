@@ -98,6 +98,8 @@ interface Store {
   remove(names: string[], purge: boolean): Promise<boolean>
   restore(name: string): Promise<boolean>
   prune(): Promise<boolean>
+  /** Makes an instance load your main ~/.claude/CLAUDE.md, or stop loading it. */
+  setShare(name: string, on: boolean): Promise<boolean>
   /** Installs or updates the claude-instances command with the copy bundled with the app. */
   installCli(): Promise<boolean>
   exec(line: string): Promise<CliRun>
@@ -474,6 +476,8 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
       if (ok && view.page === 'instance') setView({ page: 'removed' })
       return ok
     },
+    setShare: (name, on) =>
+      mutate(() => api.setShare(name, on), on ? `'${name}' now loads your ~/.claude/CLAUDE.md` : `'${name}' no longer loads your ~/.claude/CLAUDE.md`),
     installCli: async () => {
       const update = system?.cli.installAction === 'update'
       const ok = await mutate(() => api.installCli(), update ? 'Updated the claude-instances command' : 'Installed the claude-instances command')
@@ -482,7 +486,7 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
     },
     exec: async (line) => {
       const run = await api.exec(line)
-      if (/^(create|add|new|rename|mv|clone|cp|rm|remove|prune)$/.test(run.args[0] ?? '')) void refresh()
+      if (/^(create|add|new|rename|mv|clone|cp|rm|remove|prune|share|unshare)$/.test(run.args[0] ?? '')) void refresh()
       return run
     }
   }

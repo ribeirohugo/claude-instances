@@ -23,6 +23,8 @@ type Instance struct {
 	LastUsed time.Time
 	// SizeBytes is the size of the config folder; only filled by inspect.
 	SizeBytes int64
+	// Shares is true when the instance loads SharePath. Always false for main.
+	Shares bool
 }
 
 // Command is the command that starts the instance, or "" when removed.
@@ -42,6 +44,18 @@ type Account struct {
 // CopyItems are copied by create --copy-config / --from and clone. Logins,
 // history and sessions are never copied.
 var CopyItems = []string{"CLAUDE.md", "settings.json", "keybindings.json", "skills", "agents", "commands"}
+
+// With CLAUDE_CONFIG_DIR set, Claude Code no longer reads ~/.claude/CLAUDE.md.
+// An instance loads it through ShareLine in its own ShareFile.
+const (
+	// ShareFile is the instructions file of main that instances can share.
+	ShareFile = "CLAUDE.md"
+	// SharePath is ShareFile of main, as the user knows it.
+	SharePath = "~/.claude/" + ShareFile
+	// ShareLine is the import line that loads SharePath. Claude Code expands
+	// ~ itself, so the line works on every system.
+	ShareLine = "@" + SharePath
+)
 
 var (
 	// ErrNotFound means there is no instance with that name.

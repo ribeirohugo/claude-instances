@@ -154,7 +154,8 @@ The app reimplements nothing. Each feature maps to a CLI call or a Claude Code c
 | Feature | Under the hood |
 |---|---|
 | List | `claude-instances ls -a --size --json` (main, instances and removed ones, in one run) |
-| Create / clone | `create <name> [--copy-config \| --from <x>] [--no-badge]`, `clone` |
+| Create / clone | `create <name> [--copy-config \| --from <x>] [--no-badge] [--no-share]`, `clone` |
+| Shared instructions | `share <name>`, `unshare <name>` |
 | Rename / delete | `rename <old> <new>`, `rm <name>... [--purge --yes]` |
 | Restore / prune | `create <name>` (reuses the kept folder), `prune --yes` |
 | Shell lines | `env <name> --shell <powershell\|cmd\|sh>` |
