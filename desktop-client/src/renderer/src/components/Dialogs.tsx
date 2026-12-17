@@ -20,6 +20,7 @@ import {
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { actionCommand, getAction, type ActionId } from '../../../shared/actions'
 import { commandFor, nameProblem } from '../../../shared/names'
+import { startSessionCommand } from '../../../shared/planSession'
 import type { CreateSource } from '../../../shared/types'
 import { api, SEP } from '../api'
 import { commandLine, formatSize, tildePath } from '../format'
@@ -442,6 +443,25 @@ function ActionDialog({ name, action: id }: { name: string; action: ActionId }):
   )
 }
 
+function StartSessionDialog({ name, reason }: { name: string; reason: string }): ReactNode {
+  const { startPlanSession, settings } = useStore()
+  const [busy, submit] = useSubmit()
+  return (
+    <Frame
+      title={`Start the 5-hour session: ${name}`}
+      submitLabel="Start anyway"
+      busy={busy}
+      onSubmit={() => void submit(() => startPlanSession(name, true))}
+    >
+      <Alert severity="info">Could not check whether a session is running. {reason}</Alert>
+      <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+        This sends a tiny message with the cheapest model. If a session is running already, it only uses a little of it.
+      </Typography>
+      <EquivalentCommand command={startSessionCommand(name, settings.sessionMessage)} />
+    </Frame>
+  )
+}
+
 export function Dialogs(): ReactNode {
   const { dialog } = useStore()
   if (!dialog) return null
@@ -460,5 +480,7 @@ export function Dialogs(): ReactNode {
       return <PruneDialog />
     case 'action':
       return <ActionDialog name={dialog.name} action={dialog.action} />
+    case 'start-session':
+      return <StartSessionDialog name={dialog.name} reason={dialog.reason} />
   }
 }

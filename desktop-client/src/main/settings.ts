@@ -2,6 +2,7 @@
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
+import { isSessionMessage } from '../shared/planSession'
 import { DEFAULT_SETTINGS, type AppSettings } from '../shared/types'
 
 const THEMES = ['system', 'light', 'dark']
@@ -17,6 +18,8 @@ function sanitize(input: Record<string, unknown>, base: AppSettings): AppSetting
   if (typeof input.cliPath === 'string') s.cliPath = input.cliPath
   if (typeof input.showBackground === 'boolean') s.showBackground = input.showBackground
   if (typeof input.checkUsage === 'boolean') s.checkUsage = input.checkUsage
+  if (isSessionMessage(input.sessionMessage)) s.sessionMessage = input.sessionMessage
+  if (typeof input.autoStartSession === 'boolean') s.autoStartSession = input.autoStartSession
   return s
 }
 

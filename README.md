@@ -186,13 +186,14 @@ A visual home for all your instances. It is built with Electron, React and Mater
 </table>
 
 - **At a glance:** running/idle status, account, plan and organization, login state, plan usage (session and weekly limits), last use and disk size.
+- **Start the 5-hour session** of a Claude plan with one click, or automatically if you turn that on. It sends a tiny message, only when no session is running.
 - **Manage:** create, clone, rename, delete and restore instances. Every dialog shows the equivalent CLI command.
 - **Open in terminal:** Windows Terminal, Terminal.app or your Linux terminal, with an optional project folder, `-c` (continue) and extra arguments.
 - **Edit:** `settings.json` (with JSON validation), `CLAUDE.md` and keybindings for each instance.
 - **Built-in terminal panel** (<kbd>Ctrl</kbd>+<kbd>`</kbd>): shows every command the app runs, and lets you type your own.
 - **Light and dark** themes that follow your system.
 
-The login and usage checks never send a prompt, so they never use tokens. The usage check is the app's only network request, and you can turn it off in **Settings**. Read the **[Desktop app guide →](docs/desktop-app.md)**
+The login and usage checks never send a prompt, so they never use tokens. Only starting a 5-hour session does, when you click it or turn on doing it automatically. The usage check is the only network request the app makes on its own, and you can turn it off in **Settings**. Read the **[Desktop app guide →](docs/desktop-app.md)**
 
 ## 🧠 How it works
 
@@ -260,7 +261,7 @@ A setting is only added if it isn't there already, so your own status line is ke
 - ✅ **It only touches its own files.** Launchers carry a `claude-instance-managed` marker and config folders a `.claude-instance` tag. `ls`, `rm`, `rename` and `prune` ignore everything else.
 - ✅ **Logins are never copied.** `--copy-config` and `clone` copy setup only (`CLAUDE.md`, settings, keybindings, skills, agents, commands).
 - ✅ **Deletes are deliberate.** `rm` keeps the config folder by default, and `--purge` asks you to type the name.
-- ✅ **No telemetry.** The CLI never uses the network. The desktop app's only request is the optional plan usage check, sent to `api.anthropic.com` and nowhere else.
+- ✅ **No telemetry.** The CLI never uses the network. The only request the desktop app makes on its own is the optional plan usage check, sent to `api.anthropic.com` and nowhere else. Starting sessions automatically is off by default.
 - ✅ **Tested for all of this.** The end-to-end tests run the real binary against a throwaway home folder on Linux, on every push.
 
 > [!IMPORTANT]

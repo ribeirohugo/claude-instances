@@ -23,7 +23,7 @@ claude-instances is meant for keeping accounts you're entitled to apart, for exa
 <details>
 <summary><b>Does it send any data anywhere?</b></summary>
 
-The CLI never uses the network. The install scripts download a release from GitHub, and that's all. The desktop app has no telemetry: its only network request is the plan usage check, which sends an instance's OAuth token to `api.anthropic.com` (the server Claude Code itself uses). You can turn it off in the app's **Settings**, and then the app makes no requests at all. Details in [SECURITY.md](../SECURITY.md#how-credentials-are-handled).
+The CLI never uses the network. The install scripts download a release from GitHub, and that's all. The desktop app has no telemetry: the only network request it makes on its own is the plan usage check, which sends an instance's OAuth token to `api.anthropic.com` (the server Claude Code itself uses). You can turn it off in the app's **Settings**, and then the app makes no requests on its own. [Starting a 5-hour session](desktop-app.md#starting-the-5-hour-session) has Claude Code send a message, and is only automatic if you turn that on. Details in [SECURITY.md](../SECURITY.md#how-credentials-are-handled).
 
 </details>
 
@@ -179,7 +179,7 @@ The usage comes from the endpoint Claude Code's `/usage` reads, which is not a d
 <details>
 <summary><b>An instance shows "access token expired"</b></summary>
 
-The app never renews tokens itself, because doing so could log out a running session. Start the instance once and the status updates.
+The app never renews tokens itself, because doing so could log out a running session. Start the instance once and the status updates. **Start 5-hour session** also has Claude Code renew it.
 
 </details>
 

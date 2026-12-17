@@ -260,10 +260,10 @@ export class Cli {
 
   /**
    * Runs another program (Claude Code itself) and records it in the terminal
-   * panel like a CLI run, shown as `display`.
+   * panel like a CLI run, shown as `display`. `input` goes to its stdin.
    */
-  external(display: string, program: string, argv: string[], env: NodeJS.ProcessEnv, timeoutMs: number): Promise<CliRun> {
-    return this.spawnRun(this.newRun([], false, display), program, argv, env, timeoutMs)
+  external(display: string, program: string, argv: string[], env: NodeJS.ProcessEnv, timeoutMs: number, input?: string): Promise<CliRun> {
+    return this.spawnRun(this.newRun([], false, display), program, argv, env, timeoutMs, input)
   }
 
   private newRun(args: string[], quiet: boolean, display?: string): CliRun {
@@ -277,7 +277,14 @@ export class Cli {
     return { ...run }
   }
 
-  private spawnRun(run: CliRun, program: string, argv: string[], env: NodeJS.ProcessEnv, timeoutMs: number): Promise<CliRun> {
+  private spawnRun(
+    run: CliRun,
+    program: string,
+    argv: string[],
+    env: NodeJS.ProcessEnv,
+    timeoutMs: number,
+    input?: string
+  ): Promise<CliRun> {
     this.options.onRun({ ...run })
     return new Promise((resolve) => {
       let settled = false
@@ -290,9 +297,12 @@ export class Cli {
       const child = spawn(program, argv, {
         cwd: home,
         env,
-        stdio: ['ignore', 'pipe', 'pipe'],
+        stdio: ['pipe', 'pipe', 'pipe'],
         windowsHide: true
       })
+      // A program that ends without reading it is reported by its exit code.
+      child.stdin.on('error', () => undefined)
+      child.stdin.end(input)
       const timer = setTimeout(() => {
         run.stderr += `\n${program}: timed out`
         child.kill()

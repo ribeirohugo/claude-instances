@@ -1,0 +1,32 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, describe, expect, it } from 'vitest'
+import { DEFAULT_SETTINGS } from '../shared/types'
+import { SettingsStore } from './settings'
+
+const dir = mkdtempSync(join(tmpdir(), 'claude-instances-settings-'))
+afterAll(() => rmSync(dir, { recursive: true, force: true }))
+
+describe('SettingsStore', () => {
+  it('never sends messages on its own unless told to', () => {
+    expect(DEFAULT_SETTINGS.autoStartSession).toBe(false)
+    // Saved by a version without the setting.
+    const path = join(dir, 'old.json')
+    writeFileSync(path, JSON.stringify({ theme: 'light' }))
+    expect(new SettingsStore(path).get()).toEqual({ ...DEFAULT_SETTINGS, theme: 'light' })
+  })
+
+  it('keeps how sessions are started', () => {
+    const path = join(dir, 'kept.json')
+    new SettingsStore(path).update({ sessionMessage: 'good morning', autoStartSession: true })
+    expect(new SettingsStore(path).get()).toMatchObject({ sessionMessage: 'good morning', autoStartSession: true })
+  })
+
+  it('keeps the last message when the new one could not start a session', () => {
+    const store = new SettingsStore(join(dir, 'message.json'))
+    store.update({ sessionMessage: 'good morning' })
+    for (const sessionMessage of ['', '  ', '/usage', 'x'.repeat(201)]) store.update({ sessionMessage })
+    expect(store.get().sessionMessage).toBe('good morning')
+  })
+})

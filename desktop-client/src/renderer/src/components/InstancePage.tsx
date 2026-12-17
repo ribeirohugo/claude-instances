@@ -5,6 +5,7 @@ import OpenInNewRounded from '@mui/icons-material/OpenInNewRounded'
 import PlayArrowRounded from '@mui/icons-material/PlayArrowRounded'
 import RefreshRounded from '@mui/icons-material/RefreshRounded'
 import RestoreFromTrashRounded from '@mui/icons-material/RestoreFromTrashRounded'
+import TimerOutlined from '@mui/icons-material/TimerOutlined'
 import TravelExploreRounded from '@mui/icons-material/TravelExploreRounded'
 import {
   Alert,
@@ -27,10 +28,11 @@ import {
 import { useEffect, useState, type ReactNode } from 'react'
 import { ACTION_GROUPS, ACTIONS, actionAvailable, actionCommand, getAction } from '../../../shared/actions'
 import { commandFor } from '../../../shared/names'
+import { planSessionState, sessionLimit } from '../../../shared/planSession'
 import type { EnvShell, Instance } from '../../../shared/types'
 import { api, isWindows } from '../api'
-import { absoluteTime, formatSize, planLabel, relativeTime } from '../format'
-import { useStore, type InstanceTab } from '../store'
+import { absoluteTime, formatSize, planLabel, relativeTime, untilTime } from '../format'
+import { START_SESSION, useStore, type InstanceTab } from '../store'
 import { MONO } from '../theme'
 import { cleanError, CommandBox, CopyButton, EmptyState, InstanceAvatar, LoginLabel, Mono, StatusLabel, UsageMeter } from './common'
 import { ConfigEditor } from './ConfigEditor'
@@ -67,10 +69,15 @@ function Section({ title, children, action }: { title: string; children: ReactNo
 const muted = { color: 'text.disabled', fontSize: 'inherit' } as const
 
 function UsageSection({ name }: { name: string }): ReactNode {
-  const { login, usage, rechecking, recheck } = useStore()
+  const { login, usage, rechecking, recheck, actionsBusy, startPlanSession } = useStore()
   const status = login[name]
   const u = usage[name]
   const busy = !!rechecking[name]
+  const starting = !!actionsBusy[`${name}:${START_SESSION}`]
+  // Only with the plan's own login: an API key would be billed for the message.
+  const canStart = status?.state === 'logged-in' && status.method === 'claude.ai' && !!u
+  // Shown disabled while one is running, so the button can be found.
+  const sessionRunning = canStart && planSessionState(u) === 'running'
   const loading = (
     <Stack spacing={2}>
       <Skeleton variant="rounded" height={44} />
@@ -127,6 +134,25 @@ function UsageSection({ name }: { name: string }): ReactNode {
       }
     >
       {body}
+      {canStart && (
+        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mt: 2 }}>
+          <Button
+            size="small"
+            variant="outlined"
+            disabled={starting || sessionRunning}
+            startIcon={starting ? <CircularProgress size={14} color="inherit" /> : <TimerOutlined fontSize="small" />}
+            onClick={() => void startPlanSession(name)}
+            sx={{ flexShrink: 0 }}
+          >
+            Start 5-hour session
+          </Button>
+          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+            {sessionRunning
+              ? `A session is already running. You can start the next one when it resets, ${untilTime(sessionLimit(u)?.resetsAt ?? null)}.`
+              : 'Sends a tiny message with the cheapest model, so the 5 hours start now. Does nothing if a session is running.'}
+          </Typography>
+        </Stack>
+      )}
       <Typography variant="caption" sx={{ color: 'text.disabled', display: 'block', mt: 2 }}>
         {u && status?.state === 'logged-in' ? `Checked ${relativeTime(new Date(u.checkedAt).toISOString()).toLowerCase()}. ` : ''}
         Checking the login and usage does not use tokens.

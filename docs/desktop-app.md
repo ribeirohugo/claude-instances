@@ -10,7 +10,7 @@ Built with **Electron · React · TypeScript · Material UI**. Runs on Windows, 
   <img alt="The instances list" src="assets/screenshots/instances-light.png">
 </picture>
 
-**Contents:** [Get the app](#get-the-app) · [Instances list](#instances-list) · [Instance page](#instance-page) · [Claude Code actions](#claude-code-actions) · [Terminal panel](#terminal-panel) · [Login and plan usage](#login-and-plan-usage) · [Running status](#running-status) · [Privacy](#privacy) · [Platform notes](#platform-notes)
+**Contents:** [Get the app](#get-the-app) · [Instances list](#instances-list) · [Instance page](#instance-page) · [Claude Code actions](#claude-code-actions) · [Terminal panel](#terminal-panel) · [Login and plan usage](#login-and-plan-usage) · [Starting the 5-hour session](#starting-the-5-hour-session) · [Running status](#running-status) · [Privacy](#privacy) · [Platform notes](#platform-notes)
 
 ---
 
@@ -157,7 +157,7 @@ Press <kbd>Ctrl</kbd>+<kbd>`</kbd> to open it. It shows every `claude-instances`
 | Login | `claude auth status --json` with the instance's `CLAUDE_CONFIG_DIR` | None, it reads local files |
 | Plan usage | The endpoint Claude Code's `/usage` reads, with the instance's OAuth token | `api.anthropic.com` only. Can be turned off |
 
-Neither check sends a prompt, so **neither uses tokens**. To keep the app fully offline, turn off **Settings → Privacy → Check plan usage**. The app then never reads a token, and shows a dash instead of usage.
+Neither check sends a prompt, so **neither uses tokens**. Only [starting a session](#starting-the-5-hour-session) does. To keep the app fully offline, turn off **Settings → Privacy → Check plan usage**. The app then never reads a token, and shows a dash instead of usage.
 
 - **When the login is checked:** when the list loads or refreshes (including when the window regains focus), every minute for running instances, and right after a session ends, since that is where `/login` and `/logout` happen.
 - **When usage is fetched:** for logged-in instances when it is missing or older than 5 minutes, after a session ends, and on **Recheck**. At most once every 15 seconds per instance.
@@ -167,6 +167,15 @@ Neither check sends a prompt, so **neither uses tokens**. To keep the app fully 
 
 > [!NOTE]
 > The usage endpoint is not a documented API and may change. If it does, the app shows "usage unavailable" and everything else keeps working.
+
+## Starting the 5-hour session
+
+The 5 hours of a Claude plan start with your first message. **Start 5-hour session**, under **Plan usage** on an instance's page, sends a tiny one so they start now. While a session is running the button is disabled, and says when it resets.
+
+- **What it sends:** `hi`, or your own text from **Settings → Claude session**, with the Haiku model at low effort. No tools, instructions, plugins or MCP servers are loaded, and no conversation is added to your history. It uses a little of the plan, the weekly limit included. The command is shown in the terminal panel.
+- **Only when needed:** the app reads the usage again first, and sends nothing when a session is running. If the access token expired, it runs `claude -p /usage` so that Claude Code can renew it; that sends no prompt. If it still can't tell, it asks you.
+- **Only with the subscription login:** with an API key or a token variable set, it sends nothing.
+- **Automatic:** off by default. **Settings → Claude session → Start sessions automatically** sends the message for every instance with a subscription login, and your main `claude`, about a minute after its session is over. It works while the app is open, and sends nothing when it can't tell whether a session is running. It needs **Check plan usage**, so it isn't available on macOS.
 
 ## Running status
 
@@ -180,7 +189,8 @@ A Claude Code process that belongs to no instance counts as `main`. An instance 
 ## Privacy
 
 - **No telemetry**, no analytics, no update checks.
-- The plan usage check is the only network request. It reads the OAuth token from the instance's `.credentials.json`, sends it **only** to `api.anthropic.com`, and never logs it.
+- The plan usage check is the only network request the app makes on its own. It reads the OAuth token from the instance's `.credentials.json`, sends it **only** to `api.anthropic.com`, and never logs it.
+- **Start sessions automatically**, off by default, has Claude Code send your message to Anthropic with the instance's own login. It needs **Check plan usage**.
 - **Settings → Privacy → Check plan usage** turns it off. The setting is enforced in the app's main process, so with it off no token is read and nothing is sent.
 - App preferences are stored in Electron's user data folder.
 

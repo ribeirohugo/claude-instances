@@ -20,7 +20,8 @@ import {
   Typography
 } from '@mui/material'
 import { useState, type ReactNode } from 'react'
-import type { TerminalSetting, ThemeSetting } from '../../../shared/types'
+import { isSessionMessage, MAX_SESSION_MESSAGE } from '../../../shared/planSession'
+import { DEFAULT_SETTINGS, type TerminalSetting, type ThemeSetting } from '../../../shared/types'
 import { api, isWindows, REPO_URL } from '../api'
 import { useStore } from '../store'
 import { Mono, PageHeader } from './common'
@@ -52,6 +53,48 @@ function Row({ label, value }: { label: string; value: ReactNode }): ReactNode {
   )
 }
 
+function MessageField(): ReactNode {
+  const { settings, updateSettings } = useStore()
+  const saved = settings.sessionMessage
+  const [text, setText] = useState(saved)
+  const value = text.trim()
+  const valid = isSessionMessage(value)
+  const save = (): void => {
+    if (valid && value !== saved) void updateSettings({ sessionMessage: value })
+  }
+  return (
+    <Stack direction="row" spacing={2} sx={{ alignItems: 'flex-start' }}>
+      <Typography variant="body2" sx={{ width: 110, flexShrink: 0, pt: 1 }}>
+        Message
+      </Typography>
+      <TextField
+        size="small"
+        fullWidth
+        value={text}
+        error={!valid}
+        helperText={valid ? 'Short is best: it uses a little of the session.' : 'Enter a message. It cannot start with /, which is a command and starts no session.'}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={save}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') save()
+        }}
+        slotProps={{ htmlInput: { 'aria-label': 'Message to send', maxLength: MAX_SESSION_MESSAGE } }}
+      />
+      {text !== DEFAULT_SETTINGS.sessionMessage && (
+        <Button
+          onClick={() => {
+            setText(DEFAULT_SETTINGS.sessionMessage)
+            void updateSettings({ sessionMessage: DEFAULT_SETTINGS.sessionMessage })
+          }}
+          sx={{ flexShrink: 0 }}
+        >
+          Reset
+        </Button>
+      )}
+    </Stack>
+  )
+}
+
 export function SettingsPage(): ReactNode {
   const { settings, updateSettings, system, refreshSystem, refresh, installCli } = useStore()
   const [installing, setInstalling] = useState(false)
@@ -74,6 +117,7 @@ export function SettingsPage(): ReactNode {
     }
   }
 
+  const isMac = system?.platform === 'darwin'
   const sourceLabel = { installed: 'Installed', bundled: 'Bundled with the app', custom: 'Custom path', none: 'Not found' }
 
   return (
@@ -250,6 +294,30 @@ export function SettingsPage(): ReactNode {
           </Button>
         </Card>
 
+        <Card
+          title="Claude session"
+          description="The 5 hours of a Claude plan start with your first message. The app can send a tiny one, with the cheapest model at low effort, and only when no session is running."
+        >
+          <MessageField />
+          <FormControlLabel
+            sx={{ mt: 1.5 }}
+            disabled={isMac || !settings.checkUsage}
+            control={<Switch checked={settings.autoStartSession} onChange={(e) => void updateSettings({ autoStartSession: e.target.checked })} />}
+            label={<Typography variant="body2">Start sessions automatically</Typography>}
+          />
+          <Typography variant="caption" component="div" sx={{ color: 'text.secondary' }}>
+            While the app is open, sends the message for every instance with a subscription login, and your main <Mono>claude</Mono>, as soon as its
+            session is over. Each message uses a little of the plan, the weekly limit included. Off, only the button on an instance's page sends it.
+          </Typography>
+          {(isMac || !settings.checkUsage) && (
+            <Alert severity="info" sx={{ mt: 1 }}>
+              {isMac
+                ? 'Not available on macOS yet: the app cannot read there whether a session is running.'
+                : 'Needs “Check plan usage” below, to know whether a session is running.'}
+            </Alert>
+          )}
+        </Card>
+
         <Card title="Terminal panel">
           <FormControlLabel
             control={<Switch checked={settings.showBackground} onChange={(e) => void updateSettings({ showBackground: e.target.checked })} />}
@@ -265,8 +333,8 @@ export function SettingsPage(): ReactNode {
           title="Privacy"
           description={
             <>
-              The app has no telemetry. Its only network request is the plan usage check, which sends each instance's OAuth token to{' '}
-              <Mono>api.anthropic.com</Mono>, the same server Claude Code uses, and nowhere else.
+              The app has no telemetry. The only network request it makes on its own is the plan usage check, which sends each instance's OAuth token to{' '}
+              <Mono>api.anthropic.com</Mono>, the same server Claude Code uses, and nowhere else. Starting Claude sessions automatically, off by default, needs it.
             </>
           }
         >

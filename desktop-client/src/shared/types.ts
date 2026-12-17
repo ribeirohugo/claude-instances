@@ -68,8 +68,19 @@ export interface PlanUsage {
   error: string | null
   /** True when the server refused the login. */
   rejected: boolean
+  /** It failed because the access token expired, which Claude Code renews when it runs. */
+  expired?: boolean
   checkedAt: number
 }
+
+/** What starting the 5-hour session of an instance's plan did. */
+export type StartSessionResult =
+  | { outcome: 'started' }
+  /** One was running already, so nothing was sent. */
+  | { outcome: 'running'; resetsAt: string | null }
+  /** It could not be checked, so nothing was sent. */
+  | { outcome: 'unknown'; reason: string }
+  | { outcome: 'failed'; reason: string }
 
 /** Instance name -> process ids of the Claude Code processes running for it. */
 export type RunningMap = Record<string, number[]>
@@ -146,9 +157,13 @@ export interface AppSettings {
   showBackground: boolean
   /**
    * Fetch plan usage from api.anthropic.com with each instance's OAuth token.
-   * Off: the app makes no network requests at all.
+   * Off: the app makes no network requests on its own.
    */
   checkUsage: boolean
+  /** What to send to start the 5-hour session of a Claude plan. */
+  sessionMessage: string
+  /** Send it without being asked when no session is running, for every instance. Uses tokens and needs checkUsage. */
+  autoStartSession: boolean
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -157,7 +172,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   defaultCwd: '',
   cliPath: '',
   showBackground: false,
-  checkUsage: true
+  checkUsage: true,
+  sessionMessage: 'hi',
+  autoStartSession: false
 }
 
 export type CreateSource = { kind: 'empty' } | { kind: 'main' } | { kind: 'instance'; name: string }
@@ -257,6 +274,11 @@ export interface Api {
   checkLogin(names: string[]): Promise<Record<string, LoginStatus>>
   /** Plan usage from Anthropic's server. Also confirms the login is still accepted. No tokens. */
   checkUsage(name: string): Promise<PlanUsage>
+  /**
+   * Starts the plan's 5-hour session with a tiny message, unless one is
+   * running. `force` sends it also when that cannot be checked. Uses tokens.
+   */
+  startPlanSession(name: string, force: boolean): Promise<StartSessionResult>
   create(options: CreateOptions): Promise<CliRun>
   clone(source: string, name: string): Promise<CliRun>
   rename(oldName: string, newName: string): Promise<CliRun>

@@ -20,6 +20,8 @@ and Ubuntu 24.04; macOS not tested yet).
   in, expired, or rejected by the server), and its plan usage as Claude Code's
   `/usage` shows it, with reset times. **Recheck** on the instance page checks
   again now. Neither check sends a prompt, so neither uses tokens.
+- **Start 5-hour session**: sends a tiny message when no session of the plan
+  is running, on a click or automatically (off by default).
 - **Create, clone, rename and delete** instances, with the same options as the
   CLI (copy your main `~/.claude` setup or another instance, name badge,
   `--purge`). Every dialog shows the equivalent command.
@@ -174,6 +176,7 @@ src/
   main/          Electron main process
     cli.ts         finds, runs and installs the claude-instances command
     account.ts     login status and plan usage
+    planSession.ts starts the 5-hour session of a Claude plan
     processes.ts   running-status detection
     terminal.ts    opens an instance in a terminal window
     settings.ts    app preferences (stored in Electron's userData folder)

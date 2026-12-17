@@ -17,6 +17,7 @@ import { DEFAULT_SETTINGS } from '../../shared/types'
 import { actionCommand, getAction, type ActionId } from '../../shared/actions'
 import { commandFor } from '../../shared/names'
 import { api } from './api'
+import { untilTime } from './format'
 
 export type InstanceTab = 'overview' | 'actions' | 'sessions' | 'settings' | 'memory' | 'keybindings' | 'shell' | 'inspect'
 
@@ -35,6 +36,8 @@ export type DialogState =
   | { kind: 'start'; name: string }
   | { kind: 'prune' }
   | { kind: 'action'; name: string; action: ActionId }
+  /** It is not known whether a 5-hour session is running, because of `reason`. */
+  | { kind: 'start-session'; name: string; reason: string }
   | null
 
 export type Severity = 'success' | 'error' | 'info' | 'warning'
@@ -92,6 +95,12 @@ interface Store {
    * that need confirming open their dialog unless `confirmed`.
    */
   runAction(name: string, action: ActionId, confirmed?: boolean): Promise<boolean>
+  /**
+   * Starts the 5-hour session of an instance's plan with a tiny message,
+   * unless one is running. When that cannot be checked it asks first, unless
+   * `confirmed`.
+   */
+  startPlanSession(name: string, confirmed?: boolean): Promise<boolean>
   create(options: CreateOptions, startAfter: boolean): Promise<boolean>
   clone(source: string, name: string): Promise<boolean>
   rename(oldName: string, newName: string): Promise<boolean>
@@ -131,6 +140,8 @@ function errorText(run: CliRun): string {
 }
 
 const MAX_RUNS = 300
+/** Key in `actionsBusy` of starting a 5-hour session: `<name>:start-session`. */
+export const START_SESSION = 'start-session'
 /** Usage fetched automatically is refreshed when older than this. */
 const USAGE_TTL_MS = 5 * 60 * 1000
 /** How often the login of running instances is checked (a /login or /logout inside a session). */
@@ -408,6 +419,37 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
     [notify, recheck, refreshRunning]
   )
 
+  const startPlanSession = useCallback(
+    async (name: string, confirmed = false): Promise<boolean> => {
+      const key = `${name}:${START_SESSION}`
+      setActionsBusy((b) => ({ ...b, [key]: true }))
+      try {
+        const r = await api.startPlanSession(name, confirmed)
+        switch (r.outcome) {
+          case 'unknown':
+            setDialog({ kind: 'start-session', name, reason: r.reason })
+            return false
+          case 'failed':
+            notify(`The session was not started: ${r.reason}`, 'error')
+            return false
+          case 'running':
+            notify(`${commandFor(name)} already has a session running${r.resetsAt ? `, which resets ${untilTime(r.resetsAt)}` : ''}. Nothing was sent.`, 'info')
+            break
+          case 'started':
+            notify(`Started the 5-hour session of ${commandFor(name)}`, 'success')
+        }
+        await recheck(name)
+        return true
+      } catch (err) {
+        notify((err as Error).message.replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 'error')
+        return false
+      } finally {
+        setActionsBusy((b) => ({ ...b, [key]: false }))
+      }
+    },
+    [notify, recheck]
+  )
+
   const store: Store = {
     system,
     instances,
@@ -453,6 +495,7 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
 
     start,
     runAction,
+    startPlanSession,
     create: async (options, startAfter) => {
       const ok = await mutate(() => api.create(options), `Created instance '${options.name}'`)
       if (ok && startAfter) await start(options.name)

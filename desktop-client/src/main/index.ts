@@ -9,14 +9,17 @@ import {
   type CreateOptions,
   type EnvShell,
   type LoginStatus,
+  type PlanUsage,
   type SessionQuery,
   type StartOptions,
+  type StartSessionResult,
   type SystemInfo
 } from '../shared/types'
 import { checkLogin, checkUsage, usageOff } from './account'
 import { runAction } from './actions'
 import { Cli, claudeVersion, splitArgs } from './cli'
 import { binDir, configDir, home, isMac, isWindows, launcherPath } from './paths'
+import { AutoSessions, startPlanSession } from './planSession'
 import { getRunning, stopProcessWorker } from './processes'
 import { SettingsStore } from './settings'
 import { hasWindowsTerminal, openTerminal } from './terminal'
@@ -39,6 +42,20 @@ const cli = new Cli({
 })
 
 let knownNames: string[] = []
+/** The instances in the last list, main included. */
+let activeNames: string[] = []
+
+/** Checked here, not only in the UI: with the setting off, no token is read and nothing is sent. */
+const readUsage = async (name: string): Promise<PlanUsage> => (settings.get().checkUsage ? checkUsage(name) : usageOff())
+
+const startSession = (name: string, force: boolean): Promise<StartSessionResult> =>
+  startPlanSession(cli, name, { force, message: settings.get().sessionMessage, readUsage })
+
+const autoSessions = new AutoSessions({
+  settings: () => settings.get(),
+  names: () => activeNames,
+  start: (name) => startSession(name, false)
+})
 let systemInfo: Promise<SystemInfo> | null = null
 
 async function loadSystemInfo(): Promise<SystemInfo> {
@@ -124,6 +141,7 @@ function registerIpc(): void {
   ipcMain.handle('instances:list', async () => {
     const list = await cli.list()
     knownNames = list.filter((i) => !i.removed && !i.main).map((i) => i.name)
+    activeNames = list.filter((i) => !i.removed).map((i) => i.name)
     return list
   })
 
@@ -144,12 +162,9 @@ function registerIpc(): void {
     return result
   })
 
-  // Checked here, not only in the UI: with the setting off, no token is read and nothing is sent.
-  ipcMain.handle('account:usage', (_e, name: string) => {
-    const target = assertTarget(name)
-    if (!settings.get().checkUsage) return usageOff()
-    return checkUsage(target)
-  })
+  ipcMain.handle('account:usage', (_e, name: string) => readUsage(assertTarget(name)))
+
+  ipcMain.handle('account:startSession', (_e, name: string, force: unknown) => startSession(assertTarget(name), force === true))
 
   ipcMain.handle('instances:create', (_e, o: CreateOptions) => {
     const args = ['create', assertName(o.name)]
@@ -309,6 +324,7 @@ function registerIpc(): void {
     const next = settings.update(patch)
     nativeTheme.themeSource = next.theme
     if (next.cliPath !== before.cliPath) systemInfo = null
+    if ((next.autoStartSession && !before.autoStartSession) || (next.checkUsage && !before.checkUsage)) autoSessions.reset()
     return next
   })
 
@@ -399,6 +415,7 @@ if (!app.requestSingleInstanceLock()) {
     if (isWindows) app.setAppUserModelId('io.github.ribeirohugo.claude-instances-desktop')
     registerIpc()
     createWindow()
+    autoSessions.start()
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow()
     })
