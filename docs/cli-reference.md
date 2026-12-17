@@ -18,13 +18,14 @@ claude-instances sessions [ls] [<name>] [-a] [-s <text>] [-p <folder> | --here] 
 claude-instances sessions show <name> <id> [--tools] [--thinking] [--full] [--json]
 claude-instances sessions resume <name> <id> [--fork] [-- claude args...]
 claude-instances sessions rm <name> <id>... [--yes]
+claude-instances hi <name>... | --all [--message <text>] [--force]
 claude-instances doctor [--json]
 claude-instances completion bash|zsh|fish|powershell
 claude-instances self status | install | uninstall
 claude-instances help | version
 ```
 
-**Commands:** [`create`](#create) · [`clone`](#clone) · [`ls`](#ls) · [`run`](#run) · [`inspect`](#inspect) · [`rename`](#rename) · [`rm`](#rm) · [`prune`](#prune) · [`share`](#share--unshare) · [`env`](#env) · [`sessions`](#sessions) · [`doctor`](#doctor) · [`completion`](#completion) · [`self`](#self) · [`version`](#version)
+**Commands:** [`create`](#create) · [`clone`](#clone) · [`ls`](#ls) · [`run`](#run) · [`inspect`](#inspect) · [`rename`](#rename) · [`rm`](#rm) · [`prune`](#prune) · [`share`](#share--unshare) · [`env`](#env) · [`sessions`](#sessions) · [`hi`](#hi) · [`doctor`](#doctor) · [`completion`](#completion) · [`self`](#self) · [`version`](#version)
 **Also:** [Aliases](#aliases) · [Names](#names) · [The `main` instance](#the-main-instance) · [Environment variables](#environment-variables) · [JSON output](#json-output)
 
 ---
@@ -245,6 +246,30 @@ A session id can be shortened to its first characters (at least 4), as long as o
 ---
 
 ## claude-instances itself
+
+### `hi`
+
+```sh
+claude-instances hi work              # start its 5-hour session, if none is running
+claude-instances hi --all             # your main `claude` and every instance
+```
+
+```
+main                 already running, resets at 20:20
+work                 started
+```
+
+The 5 hours of a Claude plan's session start with your first message. `hi` sends a tiny one, with the Haiku model at low effort, so they start now. It loads no tools, instructions, plugins or MCP servers, and keeps no conversation. It uses a little of the plan, the weekly limit included. Use it with your system's scheduler to start the day's session at a fixed time.
+
+It first asks Claude Code for the plan's usage (`/usage`), which sends no prompt and uses no tokens, and sends nothing when a session is running or when it can't tell. Instances that use an API key or a token instead of a Claude plan are skipped.
+
+| Option | |
+|---|---|
+| `-a`, `--all` | Your main `claude` and every instance |
+| `-m`, `--message <text>` | What to send instead of `hi`. It can't start with `/` |
+| `-f`, `--force` | Send also when it can't tell whether a session is running. Never when one is |
+
+The exit code is 1 when a message could not be sent or it couldn't tell, and for an instance you named that has no plan login. A session that was already running is not an error.
 
 ### `doctor`
 

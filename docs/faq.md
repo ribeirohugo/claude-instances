@@ -23,7 +23,7 @@ claude-instances is meant for keeping accounts you're entitled to apart, for exa
 <details>
 <summary><b>Does it send any data anywhere?</b></summary>
 
-The CLI never uses the network. The install scripts download a release from GitHub, and that's all. The desktop app has no telemetry: the only network request it makes on its own is the plan usage check, which sends an instance's OAuth token to `api.anthropic.com` (the server Claude Code itself uses). You can turn it off in the app's **Settings**, and then the app makes no requests on its own. [Starting a 5-hour session](desktop-app.md#starting-the-5-hour-session) has Claude Code send a message, and is only automatic if you turn that on. Details in [SECURITY.md](../SECURITY.md#how-credentials-are-handled).
+The CLI never uses the network itself; only `hi` has Claude Code send a message, when you run it. The install scripts download a release from GitHub, and that's all. The desktop app has no telemetry: the only network request it makes on its own is the plan usage check, which sends an instance's OAuth token to `api.anthropic.com` (the server Claude Code itself uses). You can turn it off in the app's **Settings**, and then the app makes no requests on its own. [Starting a 5-hour session](desktop-app.md#starting-the-5-hour-session) has Claude Code send a message, and is only automatic if you turn that on. Details in [SECURITY.md](../SECURITY.md#how-credentials-are-handled).
 
 </details>
 

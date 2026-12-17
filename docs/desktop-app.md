@@ -177,6 +177,8 @@ The 5 hours of a Claude plan start with your first message. **Start 5-hour sessi
 - **Only with the subscription login:** with an API key or a token variable set, it sends nothing.
 - **Automatic:** off by default. **Settings → Claude session → Start sessions automatically** sends the message for every instance with a subscription login, and your main `claude`, about a minute after its session is over. It works while the app is open, and sends nothing when it can't tell whether a session is running. It needs **Check plan usage**, so it isn't available on macOS.
 
+The same from a terminal, or from a scheduler with the app closed: [`claude-instances hi`](cli-reference.md#hi).
+
 ## Running status
 
 | OS | How it's detected |

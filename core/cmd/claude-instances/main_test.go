@@ -1265,3 +1265,83 @@ func TestSessionsRemoveRefusesOpenSession(t *testing.T) {
 	contains(t, s.cli("sessions", "rm", "work", "aaaa1111", "-y").fails(t).err, "open in a running Claude Code")
 	mustExist(t, a)
 }
+
+// ---- hi -------------------------------------------------------------------------
+
+func TestHi(t *testing.T) {
+	const plan = `{"loggedIn": true, "authMethod": "claude.ai"}`
+	usage := func(limit string) string {
+		return `{"type":"assistant","usage_report":{"rate_limits":{"limits":[` + limit + `]}}}`
+	}
+	tomorrow := time.Now().Add(24 * time.Hour).Format(time.RFC3339)
+	running := usage(`{"kind":"session","percent":40,"resets_at":"` + tomorrow + `"}`)
+	idle := usage(`{"kind":"session","percent":0,"resets_at":null}`)
+	weekOnly := usage(`{"kind":"weekly_all","percent":0,"resets_at":null}`)
+
+	for name, c := range map[string]struct {
+		login, usage, exit string
+		args               []string
+		want               string
+		sent               string
+		code               int
+	}{
+		"idle":            {login: plan, usage: idle, want: "started", sent: "hi"},
+		"over":            {login: plan, usage: usage(`{"kind":"session","percent":90,"resets_at":"2020-01-01T00:00:00Z"}`), want: "started", sent: "hi"},
+		"own message":     {login: plan, usage: idle, args: []string{"-m", "good & %PATH%  day"}, want: "started", sent: "good & %PATH% day"},
+		"running":         {login: plan, usage: running, want: "already running, resets at"},
+		"running, forced": {login: plan, usage: running, args: []string{"--force"}, want: "already running"},
+		"unknown":         {login: plan, usage: weekOnly, want: "not sent", code: 1},
+		"no answer":       {login: plan, usage: "Error: offline", want: "not sent", code: 1},
+		"unknown, forced": {login: plan, usage: weekOnly, args: []string{"--force"}, want: "started", sent: "hi"},
+		"API key":         {login: `{"loggedIn": true, "authMethod": "api_key"}`, usage: idle, args: []string{"--force"}, want: "skipped: uses another login (api_key)", code: 1},
+		"logged out":      {login: `{"loggedIn": false}`, usage: idle, want: "skipped: not logged in", code: 1},
+		"refused":         {login: plan, usage: idle, exit: "1", want: "failed: the answer", sent: "hi", code: 1},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := newSandbox(t)
+			s.cli("create", "work").ok(t)
+			s.write(filepath.Join(s.idir, "work", ".claude.json"), "{}")
+			log := filepath.Join(s.home, "hi.log")
+			s.env["FAKE_HI_LOG"], s.env["FAKE_LOGIN"], s.env["FAKE_USAGE"], s.env["FAKE_HI_EXIT"] = log, c.login, c.usage, c.exit
+
+			r := s.cli(append([]string{"hi", "work"}, c.args...)...)
+			if r.code != c.code {
+				t.Fatalf("exit code %d, want %d\n%s%s", r.code, c.code, r.out, r.err)
+			}
+			contains(t, r.out, c.want)
+			calls := s.read(log)
+			contains(t, calls, filepath.Join(s.idir, "work")+"|auth status --json|")
+			if c.sent == "" {
+				notContains(t, calls, "haiku")
+			} else {
+				// Through stdin only, so no shell or cmd.exe can change it.
+				contains(t, calls, "--model haiku --effort low")
+				contains(t, calls, "|"+c.sent+"\n")
+			}
+		})
+	}
+}
+
+func TestHiNames(t *testing.T) {
+	s := newSandbox(t)
+	s.cli("create", "work").ok(t)
+	s.env["FAKE_HI_LOG"] = filepath.Join(s.home, "hi.log")
+	s.env["FAKE_LOGIN"] = `{"loggedIn": true, "authMethod": "claude.ai"}`
+	s.env["FAKE_USAGE"] = `{"usage_report":{"rate_limits":{"limits":[{"kind":"session","percent":0}]}}}`
+
+	// Never used: claude is not even run, so the instance does not look used.
+	out := s.cli("hi", "--all").ok(t).out
+	contains(t, out, "skipped: never used")
+	mustNotExist(t, s.env["FAKE_HI_LOG"])
+
+	s.write(filepath.Join(s.home, ".claude.json"), "{}")
+	out = s.cli("hi", "--all").ok(t).out
+	contains(t, out, "started")
+	contains(t, out, "skipped: never used")
+
+	contains(t, s.cli("hi").fails(t).err, "missing instance name")
+	contains(t, s.cli("hi", "work", "--all").fails(t).err, "not both")
+	contains(t, s.cli("hi", "nope").fails(t).err, "no instance named")
+	contains(t, s.cli("hi", "main", "-m", "/usage").fails(t).err, "cannot start with '/'")
+	contains(t, s.cli("hi", "main", "-m", " ").fails(t).err, "empty")
+}

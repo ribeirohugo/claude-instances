@@ -101,6 +101,8 @@ func (a *App) wireCompletion(root *cobra.Command) {
 			c.ValidArgsFunction = a.completeNames(nameSet{}, 1)
 		case "rm", "share", "unshare":
 			c.ValidArgsFunction = a.completeNames(nameSet{}, -1)
+		case "hi":
+			c.ValidArgsFunction = a.completeNames(nameSet{main: true}, -1)
 		case "run":
 			c.ValidArgsFunction = a.completeRun
 		case "sessions":

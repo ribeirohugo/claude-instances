@@ -2,10 +2,15 @@
 package claude
 
 import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"runtime"
 	"strings"
+	"time"
 
 	"github.com/ribeirohugo/claude-instances/core/internal/usecase"
 )
@@ -54,3 +59,29 @@ func sameKey(a, b string) bool {
 }
 
 func environ(target usecase.RunTarget) []string { return Environ(os.Environ(), target) }
+
+// Output runs claude in the background and collects what it prints.
+func (Claude) Output(ctx context.Context, target usecase.RunTarget, args []string, stdin string) (usecase.Output, error) {
+	path, err := exec.LookPath(Program)
+	if err != nil {
+		return usecase.Output{}, err
+	}
+	var stdout, stderr bytes.Buffer
+	cmd := exec.CommandContext(ctx, path, args...) //nolint:gosec // running claude is the point.
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = strings.NewReader(stdin), &stdout, &stderr
+	cmd.Env = environ(target)
+	cmd.Dir = target.Dir
+	// Do not wait for processes it left behind once it was stopped.
+	cmd.WaitDelay = 5 * time.Second
+	err = cmd.Run()
+	if ctx.Err() != nil {
+		return usecase.Output{}, fmt.Errorf("%s took too long to answer", Program)
+	}
+	out := usecase.Output{Stdout: stdout.String(), Stderr: stderr.String()}
+	var exit *exec.ExitError
+	if errors.As(err, &exit) {
+		out.Code = exit.ExitCode()
+		return out, nil
+	}
+	return out, err
+}

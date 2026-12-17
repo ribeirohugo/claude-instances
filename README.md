@@ -234,6 +234,7 @@ Deep dive: **[How it works →](docs/how-it-works.md)**
 | `share <name>…` | Load your `~/.claude/CLAUDE.md` in an instance too (new instances do by default). `unshare` stops it, `--all` takes every instance |
 | `env <name>` | Print the line that points plain `claude` at an instance in the current shell |
 | `sessions [<name>]` | List, search, read (`show`), continue (`resume`) and delete (`rm`) the conversations of an instance, or of all of them. `resume` opens the session in the folder it ran in |
+| `hi <name>…` | Start the 5-hour session of the plan with a tiny message, only if none is running. `--all` takes every instance |
 | `doctor` | Check the setup and say how to fix it: `claude` and launchers on `PATH`, stale launchers, two instances on one account |
 | `completion <shell>` | <kbd>Tab</kbd> completion for bash, zsh, fish and PowerShell, instance names included |
 | `self status \| install \| uninstall` | Manage the `claude-instances` command itself |
@@ -261,7 +262,7 @@ A setting is only added if it isn't there already, so your own status line is ke
 - ✅ **It only touches its own files.** Launchers carry a `claude-instance-managed` marker and config folders a `.claude-instance` tag. `ls`, `rm`, `rename` and `prune` ignore everything else.
 - ✅ **Logins are never copied.** `--copy-config` and `clone` copy setup only (`CLAUDE.md`, settings, keybindings, skills, agents, commands).
 - ✅ **Deletes are deliberate.** `rm` keeps the config folder by default, and `--purge` asks you to type the name.
-- ✅ **No telemetry.** The CLI never uses the network. The only request the desktop app makes on its own is the optional plan usage check, sent to `api.anthropic.com` and nowhere else. Starting sessions automatically is off by default.
+- ✅ **No telemetry.** The CLI never uses the network itself; only `hi` has Claude Code send a message, when you run it. The only request the desktop app makes on its own is the optional plan usage check, sent to `api.anthropic.com` and nowhere else. Starting sessions automatically is off by default.
 - ✅ **Tested for all of this.** The end-to-end tests run the real binary against a throwaway home folder on Linux, on every push.
 
 > [!IMPORTANT]
