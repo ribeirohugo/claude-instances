@@ -140,7 +140,8 @@ export class AutoSessions {
   ) {}
 
   start(): void {
-    this.timer ??= setInterval(() => void this.tick(), TICK_MS)
+    if (this.timer) return
+    this.timer = setInterval(() => void this.tick(), TICK_MS)
   }
 
   /** Forgets when to check, so a change of the settings takes effect now. */
