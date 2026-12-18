@@ -42,7 +42,7 @@ async function startNow(cli: Cli, name: string, { force, message, readUsage }: S
   // session of another account.
   const login = await checkLogin(name)
   if (login.state !== 'logged-in') {
-    return { outcome: 'failed', reason: login.error ?? 'This instance is not logged in.' }
+    return { outcome: 'failed', reason: login.error ?? 'This instance is not logged in.', retry: login.state === 'unknown' }
   }
   if (login.method !== 'claude.ai') {
     return {
@@ -95,17 +95,25 @@ const TICK_MS = MINUTE
 const MAX_WAIT_MS = 60 * MINUTE
 const RETRY_MS = 10 * MINUTE
 
-/** When to look at an instance again. Never soon after a message, so a wrong answer of the server cannot cause many. */
-export function nextCheck(result: StartSessionResult, now: number): number {
+/** Whether the check itself failed, before anything was sent. */
+function notChecked(result: StartSessionResult): boolean {
+  return result.outcome === 'unknown' || (result.outcome === 'failed' && result.retry === true)
+}
+
+/**
+ * When to look at an instance again. Never soon after a message, so a wrong
+ * answer of the server cannot cause many. `failures` is how many checks in a
+ * row failed before this one: the first are repeated soon, as the reason is
+ * often gone in a moment (the computer just woke up).
+ */
+export function nextCheck(result: StartSessionResult, now: number, failures = 0): number {
+  if (notChecked(result)) return now + Math.min(MINUTE * 2 ** failures, RETRY_MS)
   switch (result.outcome) {
     case 'running': {
       const reset = result.resetsAt ? Date.parse(result.resetsAt) + MINUTE : NaN
       return Number.isNaN(reset) ? now + RETRY_MS : Math.min(Math.max(reset, now + MINUTE), now + MAX_WAIT_MS)
     }
-    case 'unknown':
-      return now + RETRY_MS
-    case 'started':
-    case 'failed':
+    default:
       return now + MAX_WAIT_MS
   }
 }
@@ -113,6 +121,8 @@ export function nextCheck(result: StartSessionResult, now: number): number {
 /** Starts the sessions of all instances as soon as they can be, while the app is open and the setting is on. */
 export class AutoSessions {
   private readonly due = new Map<string, number>()
+  /** Failed checks in a row. */
+  private readonly failures = new Map<string, number>()
   private timer: NodeJS.Timeout | undefined
   private busy = false
 
@@ -122,6 +132,10 @@ export class AutoSessions {
       /** The instances that can be started, main included. */
       names: () => string[]
       start: (name: string) => Promise<StartSessionResult>
+      /** While offline every check would fail, so none is made. */
+      online: () => boolean
+      /** A session is running now: just started, or found. The numbers shown may be older. */
+      onSession: (name: string, started: boolean) => void
     }
   ) {}
 
@@ -132,6 +146,7 @@ export class AutoSessions {
   /** Forgets when to check, so a change of the settings takes effect now. */
   reset(): void {
     this.due.clear()
+    this.failures.clear()
     void this.tick()
   }
 
@@ -147,12 +162,15 @@ export class AutoSessions {
     try {
       for (const name of this.options.names()) {
         // Looked at each time: it may be turned off meanwhile.
-        if (!this.enabled()) return
+        if (!this.enabled() || !this.options.online()) return
         if ((this.due.get(name) ?? 0) > Date.now()) continue
         const result = await this.options
           .start(name)
           .catch((err: Error): StartSessionResult => ({ outcome: 'failed', reason: err.message }))
-        this.due.set(name, nextCheck(result, Date.now()))
+        const failures = this.failures.get(name) ?? 0
+        this.due.set(name, nextCheck(result, Date.now(), failures))
+        this.failures.set(name, notChecked(result) ? failures + 1 : 0)
+        if (result.outcome === 'started' || result.outcome === 'running') this.options.onSession(name, result.outcome === 'started')
       }
     } finally {
       this.busy = false

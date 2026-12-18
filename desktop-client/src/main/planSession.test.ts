@@ -91,7 +91,10 @@ describe('AutoSessions', () => {
   const setup = (fields: Partial<typeof DEFAULT_SETTINGS>, result: StartSessionResult = { outcome: 'started' }) => {
     const start = vi.fn().mockResolvedValue(result)
     const settings = { ...DEFAULT_SETTINGS, ...fields }
-    return { start, settings, auto: new AutoSessions({ settings: () => settings, names: () => ['main', 'work'], start }) }
+    const online = vi.fn(() => true)
+    const onSession = vi.fn()
+    const names = (): string[] => ['main', 'work']
+    return { start, settings, online, onSession, auto: new AutoSessions({ settings: () => settings, names, start, online, onSession }) }
   }
 
   it('does nothing by default, or when it cannot read the usage', async () => {
@@ -117,6 +120,51 @@ describe('AutoSessions', () => {
     })
     await auto.tick()
     expect(start).toHaveBeenCalledTimes(1)
+  })
+
+  it('tells the view about sessions it started or found, not about failed checks', async () => {
+    const { auto, start, onSession } = setup({ autoStartSession: true })
+    start.mockResolvedValueOnce({ outcome: 'running', resetsAt: inAnHour })
+    await auto.tick()
+    expect(onSession.mock.calls).toEqual([
+      ['main', false],
+      ['work', true]
+    ])
+    const failing = setup({ autoStartSession: true }, { outcome: 'unknown', reason: 'offline' })
+    await failing.auto.tick()
+    expect(failing.onSession).not.toHaveBeenCalled()
+  })
+
+  it('waits for the network, then checks at the next look', async () => {
+    const { auto, start, online } = setup({ autoStartSession: true })
+    online.mockReturnValue(false)
+    await auto.tick()
+    expect(start).not.toHaveBeenCalled()
+    online.mockReturnValue(true)
+    await auto.tick()
+    expect(start).toHaveBeenCalledTimes(2)
+  })
+
+  it('repeats a failed check soon, then less often', async () => {
+    vi.useFakeTimers()
+    try {
+      const { auto, start } = setup({ autoStartSession: true }, { outcome: 'unknown', reason: 'offline' })
+      const checkedAt: number[] = []
+      for (let minute = 0; minute <= 30; minute++) {
+        const before = start.mock.calls.length
+        await auto.tick()
+        if (start.mock.calls.length > before) checkedAt.push(minute)
+        vi.advanceTimersByTime(60_000)
+      }
+      expect(checkedAt).toEqual([0, 1, 3, 7, 15, 25])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('does not repeat soon a message that may have been sent', () => {
+    expect(nextCheck({ outcome: 'failed', reason: 'Weekly limit reached' }, 0)).toBe(3600_000)
+    expect(nextCheck({ outcome: 'failed', reason: 'The login could not be checked.', retry: true }, 0)).toBe(60_000)
   })
 
   it('looks again right after a reset, and within the hour', () => {

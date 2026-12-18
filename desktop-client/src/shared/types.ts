@@ -80,7 +80,8 @@ export type StartSessionResult =
   | { outcome: 'running'; resetsAt: string | null }
   /** It could not be checked, so nothing was sent. */
   | { outcome: 'unknown'; reason: string }
-  | { outcome: 'failed'; reason: string }
+  /** `retry`: the login could not be checked, so nothing was sent and it can be tried again soon. */
+  | { outcome: 'failed'; reason: string; retry?: boolean }
 
 /** Instance name -> process ids of the Claude Code processes running for it. */
 export type RunningMap = Record<string, number[]>
@@ -307,6 +308,8 @@ export interface Api {
   setSettings(patch: Partial<AppSettings>): Promise<AppSettings>
   setTitleBarColors(color: string, symbolColor: string): void
   onCliRun(listener: (run: CliRun) => void): () => void
+  /** The automatic start found a 5-hour session running, or just started one. */
+  onPlanSession(listener: (name: string, started: boolean) => void): () => void
   /** Conversations Claude Code kept, newest first. */
   listSessions(query: SessionQuery): Promise<SessionInfo[]>
   readSession(name: string, id: string): Promise<SessionTranscript>

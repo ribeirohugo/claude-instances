@@ -248,6 +248,17 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
     [checkLogins]
   )
 
+  // The automatic start runs in the main process: show what it changed now,
+  // not when the numbers here get old.
+  useEffect(
+    () =>
+      api.onPlanSession((name, started) => {
+        if (started) notify(`Started the 5-hour session of ${commandFor(name)}`, 'success')
+        void checkLogins([name], true)
+      }),
+    [notify, checkLogins]
+  )
+
   /**
    * Loads the instance list. Callers set `refreshing` first; it is cleared here.
    * State is only set in the promise callbacks, never synchronously.

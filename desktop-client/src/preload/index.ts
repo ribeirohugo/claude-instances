@@ -40,6 +40,11 @@ const api: Api = {
     const handler = (_e: IpcRendererEvent, run: CliRun): void => listener(run)
     ipcRenderer.on('cli:run', handler)
     return () => ipcRenderer.removeListener('cli:run', handler)
+  },
+  onPlanSession: (listener) => {
+    const handler = (_e: IpcRendererEvent, name: string, started: boolean): void => listener(name, started)
+    ipcRenderer.on('account:planSession', handler)
+    return () => ipcRenderer.removeListener('account:planSession', handler)
   }
 }
 

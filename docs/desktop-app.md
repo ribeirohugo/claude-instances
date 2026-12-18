@@ -175,7 +175,7 @@ The 5 hours of a Claude plan start with your first message. **Start 5-hour sessi
 - **What it sends:** `hi`, or your own text from **Settings → Claude session**, with the Haiku model at low effort. No tools, instructions, plugins or MCP servers are loaded, and no conversation is added to your history. It uses a little of the plan, the weekly limit included. The command is shown in the terminal panel.
 - **Only when needed:** the app reads the usage again first, and sends nothing when a session is running. If the access token expired, it runs `claude -p /usage` so that Claude Code can renew it; that sends no prompt. If it still can't tell, it asks you.
 - **Only with the subscription login:** with an API key or a token variable set, it sends nothing.
-- **Automatic:** off by default. **Settings → Claude session → Start sessions automatically** sends the message for every instance with a subscription login, and your main `claude`, about a minute after its session is over. It works while the app is open, and sends nothing when it can't tell whether a session is running. It needs **Check plan usage**, so it isn't available on macOS.
+- **Automatic:** off by default. **Settings → Claude session → Start sessions automatically** sends the message for every instance with a subscription login, and your main `claude`, about a minute after its session is over, or when you open the app. Offline, or after the computer wakes up, it waits for the network. It works while the app is open, and sends nothing when it can't tell whether a session is running. It needs **Check plan usage**, so it isn't available on macOS.
 
 The same from a terminal, or from a scheduler with the app closed: [`claude-instances hi`](cli-reference.md#hi).
 

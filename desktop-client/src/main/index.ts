@@ -1,4 +1,4 @@
-import { app, BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, shell } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, net, shell } from 'electron'
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { commandFor, isInstanceOrMain, isSessionId, isValidName, MAIN_NAME } from '../shared/names'
@@ -54,7 +54,11 @@ const startSession = (name: string, force: boolean): Promise<StartSessionResult>
 const autoSessions = new AutoSessions({
   settings: () => settings.get(),
   names: () => activeNames,
-  start: (name) => startSession(name, false)
+  start: (name) => startSession(name, false),
+  online: () => net.isOnline(),
+  onSession: (name, started) => {
+    if (win && !win.isDestroyed()) win.webContents.send('account:planSession', name, started)
+  }
 })
 let systemInfo: Promise<SystemInfo> | null = null
 
@@ -142,6 +146,8 @@ function registerIpc(): void {
     const list = await cli.list()
     knownNames = list.filter((i) => !i.removed && !i.main).map((i) => i.name)
     activeNames = list.filter((i) => !i.removed).map((i) => i.name)
+    // The first list comes right after the app opens: do not wait for the timer.
+    void autoSessions.tick()
     return list
   })
 
