@@ -5,35 +5,43 @@ import { dirname } from 'node:path'
 import { isSessionMessage } from '../shared/planSession'
 import { DEFAULT_SETTINGS, type AppSettings } from '../shared/types'
 
-const THEMES = ['system', 'light', 'dark']
-const TERMINALS = ['auto', 'wt', 'console']
+const isString = (v: unknown): boolean => typeof v === 'string'
+const isBoolean = (v: unknown): boolean => typeof v === 'boolean'
+const isOneOf =
+  (...values: string[]) =>
+  (v: unknown): boolean =>
+    typeof v === 'string' && values.includes(v)
 
-function sanitize(input: Record<string, unknown>, base: AppSettings): AppSettings {
-  const s = { ...base }
-  if (typeof input.theme === 'string' && THEMES.includes(input.theme)) s.theme = input.theme as AppSettings['theme']
-  if (typeof input.terminal === 'string' && TERMINALS.includes(input.terminal)) {
-    s.terminal = input.terminal as AppSettings['terminal']
-  }
-  if (typeof input.defaultCwd === 'string') s.defaultCwd = input.defaultCwd
-  if (typeof input.cliPath === 'string') s.cliPath = input.cliPath
-  if (typeof input.showBackground === 'boolean') s.showBackground = input.showBackground
-  if (typeof input.checkUsage === 'boolean') s.checkUsage = input.checkUsage
-  if (isSessionMessage(input.sessionMessage)) s.sessionMessage = input.sessionMessage
-  if (typeof input.autoStartSession === 'boolean') s.autoStartSession = input.autoStartSession
-  return s
+/** Every setting, and which values it takes. */
+const VALID: Record<keyof AppSettings, (v: unknown) => boolean> = {
+  theme: isOneOf('system', 'light', 'dark'),
+  terminal: isOneOf('auto', 'wt', 'console'),
+  defaultCwd: isString,
+  cliPath: isString,
+  showBackground: isBoolean,
+  checkUsage: isBoolean,
+  sessionMessage: isSessionMessage,
+  autoStartSession: isBoolean
+}
+const KEYS = Object.keys(VALID) as (keyof AppSettings)[]
+
+/** The settings of `input` with a valid value. */
+export function pickValid(input: Record<string, unknown>): Partial<AppSettings> {
+  return Object.fromEntries(KEYS.filter((k) => Object.hasOwn(input, k) && VALID[k](input[k])).map((k) => [k, input[k]]))
 }
 
 export class SettingsStore {
   private value: AppSettings
 
   constructor(private readonly file: string) {
-    let stored: Record<string, unknown> = {}
+    let stored: unknown = null
     try {
       stored = JSON.parse(readFileSync(file, 'utf8'))
     } catch {
       // First run, or an unreadable file: use the defaults.
     }
-    this.value = sanitize(stored, DEFAULT_SETTINGS)
+    const known = typeof stored === 'object' && stored !== null ? pickValid(stored as Record<string, unknown>) : {}
+    this.value = { ...DEFAULT_SETTINGS, ...known }
   }
 
   get(): AppSettings {
@@ -41,7 +49,7 @@ export class SettingsStore {
   }
 
   update(patch: Partial<AppSettings>): AppSettings {
-    this.value = sanitize(patch as Record<string, unknown>, this.value)
+    this.value = { ...this.value, ...pickValid(patch as Record<string, unknown>) }
     mkdirSync(dirname(this.file), { recursive: true })
     writeFileSync(this.file, JSON.stringify(this.value, null, 2) + '\n', 'utf8')
     return this.get()

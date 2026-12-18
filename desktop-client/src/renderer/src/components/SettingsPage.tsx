@@ -340,7 +340,7 @@ export function SettingsPage(): ReactNode {
         >
           <FormControlLabel
             control={<Switch checked={settings.checkUsage} onChange={(e) => void updateSettings({ checkUsage: e.target.checked })} />}
-            label={<Typography variant="body2">Check plan usage (turn off to keep the app fully offline)</Typography>}
+            label={<Typography variant="body2">Check plan usage (turn off to keep the app offline, unless you start a session or ask the assistant)</Typography>}
           />
         </Card>
 

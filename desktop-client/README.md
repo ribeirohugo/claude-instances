@@ -43,6 +43,9 @@ and Ubuntu 24.04; macOS not tested yet).
 - **Terminal panel** (Ctrl+backtick): shows every `claude-instances` command the
   app runs and its output, and lets you type any command (`ls -a`,
   `inspect work`, `run work -c`, ...).
+- **Assistant** (`Ctrl+I`): answers about the app and the instances in a sidebar,
+  through Claude Code without tools. It suggests changes as cards, checked
+  against a fixed list, and makes none until the user clicks.
 - Light and dark theme (follows the system by default).
 
 ## How it works
@@ -63,6 +66,7 @@ The app does not reimplement anything: every change goes through the
 | Plan usage          | `GET https://api.anthropic.com/api/oauth/usage` with the instance's login |
 | Claude Code actions | `claude <args>` with `CLAUDE_CONFIG_DIR` set to the instance (unset for main); log in and long-lived token open in a terminal through the launcher |
 | Config file editors | Reads and writes the files in `~/.claude-instances/<name>/` (or `~/.claude/`) directly |
+| Assistant           | `claude -p` without tools, with the login of the instance the user picks (`src/shared/assistant.ts`); it knows the guides in `../docs`, built in |
 | Install the command | `self status --json` and `self install` with the copy bundled with the app |
 
 The app ships with its own copy of `claude-instances` (the Go program in
@@ -177,6 +181,9 @@ src/
     cli.ts         finds, runs and installs the claude-instances command
     account.ts     login status and plan usage
     planSession.ts starts the 5-hour session of a Claude plan
+    assistant.ts   runs the assistant of the sidebar
+    assistantPrompt.ts     what it is told, with the guides in docs/
+    assistantProposals.ts  checks what it suggests
     processes.ts   running-status detection
     terminal.ts    opens an instance in a terminal window
     settings.ts    app preferences (stored in Electron's userData folder)
@@ -184,11 +191,11 @@ src/
   preload/       the window.api bridge (context-isolated)
   shared/        types and name rules used by both sides
   renderer/      React + MUI user interface
-    src/components/  pages, dialogs, terminal panel, status bar
+    src/components/  pages, dialogs, terminal panel, assistant, status bar
 ```
 
 For screenshots and debugging, `CLAUDE_INSTANCES_DESKTOP_VIEW` opens a given
-page (e.g. `instance/work/settings&console`) and
+page (e.g. `instance/work/settings&console`; `&assistant` opens the assistant) and
 `CLAUDE_INSTANCES_DESKTOP_SCREENSHOT=<file.png>` saves a screenshot of the
 window after it loads, then quits.
 

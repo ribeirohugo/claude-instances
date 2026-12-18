@@ -17,6 +17,7 @@ import {
 } from '../shared/types'
 import { checkLogin, checkUsage, usageOff } from './account'
 import { runAction } from './actions'
+import { Assistant } from './assistant'
 import { Cli, claudeVersion, splitArgs } from './cli'
 import { binDir, configDir, home, isMac, isWindows, launcherPath } from './paths'
 import { AutoSessions, startPlanSession } from './planSession'
@@ -58,6 +59,15 @@ const autoSessions = new AutoSessions({
   online: () => net.isOnline(),
   onSession: (name, started) => {
     if (win && !win.isDestroyed()) win.webContents.send('account:planSession', name, started)
+  }
+})
+
+const assistant = new Assistant({
+  cli,
+  dir: join(app.getPath('userData'), 'assistant'),
+  context: () => ({ active: activeNames, settings: settings.get(), isDir }),
+  onText: (text) => {
+    if (win && !win.isDestroyed()) win.webContents.send('assistant:text', text)
   }
 })
 let systemInfo: Promise<SystemInfo> | null = null
@@ -243,6 +253,11 @@ function registerIpc(): void {
     return cli.mutate(['sessions', 'rm', assertTarget(name), ...list, '--yes'])
   })
 
+  // Only ever runs Claude Code without tools; what it proposes comes back
+  // checked, and the UI does it through the handlers above and below.
+  ipcMain.handle('assistant:ask', (_e, request: unknown) => assistant.ask(request))
+  ipcMain.handle('assistant:stop', () => assistant.stop())
+
   ipcMain.handle('cli:install', async () => {
     const run = await cli.install()
     systemInfo = null
@@ -427,7 +442,10 @@ if (!app.requestSingleInstanceLock()) {
     })
   })
 
-  app.on('will-quit', stopProcessWorker)
+  app.on('will-quit', () => {
+    assistant.stop()
+    stopProcessWorker()
+  })
 
   app.on('window-all-closed', () => {
     if (!isMac) app.quit()

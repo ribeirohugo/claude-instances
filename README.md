@@ -186,6 +186,7 @@ A visual home for all your instances. It is built with Electron, React and Mater
 </table>
 
 - **At a glance:** running/idle status, account, plan and organization, login state, plan usage (session and weekly limits), last use and disk size.
+- **Ask the assistant** in the sidebar about the app, its settings and your instances. It has no tools: it suggests changes, and you click to make them.
 - **Start the 5-hour session** of a Claude plan with one click, or automatically if you turn that on. It sends a tiny message, only when no session is running.
 - **Manage:** create, clone, rename, delete and restore instances. Every dialog shows the equivalent CLI command.
 - **Open in terminal:** Windows Terminal, Terminal.app or your Linux terminal, with an optional project folder, `-c` (continue) and extra arguments.
@@ -193,7 +194,7 @@ A visual home for all your instances. It is built with Electron, React and Mater
 - **Built-in terminal panel** (<kbd>Ctrl</kbd>+<kbd>`</kbd>): shows every command the app runs, and lets you type your own.
 - **Light and dark** themes that follow your system.
 
-The login and usage checks never send a prompt, so they never use tokens. Only starting a 5-hour session does, when you click it or turn on doing it automatically. The usage check is the only network request the app makes on its own, and you can turn it off in **Settings**. Read the **[Desktop app guide →](docs/desktop-app.md)**
+The login and usage checks never send a prompt, so they never use tokens. Only starting a 5-hour session does, when you click it or turn on doing it automatically, and the assistant, when you ask it something. The usage check is the only network request the app makes on its own, and you can turn it off in **Settings**. Read the **[Desktop app guide →](docs/desktop-app.md)**
 
 ## 🧠 How it works
 

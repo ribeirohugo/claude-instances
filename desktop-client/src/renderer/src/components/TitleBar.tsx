@@ -1,8 +1,9 @@
+import AutoAwesomeRounded from '@mui/icons-material/AutoAwesomeRounded'
 import HelpOutlineRounded from '@mui/icons-material/HelpOutlineRounded'
 import SearchRounded from '@mui/icons-material/SearchRounded'
 import SettingsOutlined from '@mui/icons-material/SettingsOutlined'
 import TerminalRounded from '@mui/icons-material/TerminalRounded'
-import { Box, IconButton, InputAdornment, InputBase, Stack, Tooltip, Typography } from '@mui/material'
+import { Box, Button, IconButton, InputAdornment, InputBase, Stack, Tooltip, Typography } from '@mui/material'
 import { alpha } from '@mui/material/styles'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { api, isMac, REPO_URL } from '../api'
@@ -12,7 +13,7 @@ import { Logo } from './common'
 export const HEADER_HEIGHT = 48
 
 export function TitleBar(): ReactNode {
-  const { query, setQuery, navigate, view, consoleOpen, setConsoleOpen } = useStore()
+  const { query, setQuery, navigate, view, consoleOpen, setConsoleOpen, assistantOpen, setAssistantOpen } = useStore()
   const searchRef = useRef<HTMLInputElement>(null)
 
   // Ctrl/Cmd+K focuses search, as in Docker Desktop.
@@ -26,10 +27,14 @@ export function TitleBar(): ReactNode {
         e.preventDefault()
         setConsoleOpen(!consoleOpen)
       }
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'i') {
+        e.preventDefault()
+        setAssistantOpen(!assistantOpen)
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [consoleOpen, setConsoleOpen])
+  }, [consoleOpen, setConsoleOpen, assistantOpen, setAssistantOpen])
 
   return (
     <Box
@@ -86,6 +91,19 @@ export function TitleBar(): ReactNode {
       </Box>
 
       <Stack direction="row" spacing={0.5} className="no-drag" sx={{ alignItems: 'center' }}>
+        <Tooltip title={`Assistant (${isMac ? '⌘I' : 'Ctrl+I'})`}>
+          <Button
+            size="small"
+            variant={assistantOpen ? 'contained' : 'outlined'}
+            startIcon={<AutoAwesomeRounded />}
+            onClick={() => setAssistantOpen(!assistantOpen)}
+            aria-pressed={assistantOpen}
+            aria-label="AI assistant"
+            sx={{ minWidth: 0, height: 28, px: 1.25, mr: 0.5 }}
+          >
+            AI
+          </Button>
+        </Tooltip>
         <Tooltip title={`Terminal (${isMac ? '⌘' : 'Ctrl+'}\`)`}>
           <IconButton size="small" onClick={() => setConsoleOpen(!consoleOpen)} color={consoleOpen ? 'primary' : 'default'}>
             <TerminalRounded fontSize="small" />

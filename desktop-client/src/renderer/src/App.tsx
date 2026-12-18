@@ -2,6 +2,7 @@ import { Alert, Box, CssBaseline, Snackbar, useMediaQuery } from '@mui/material'
 import { ThemeProvider } from '@mui/material/styles'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api } from './api'
+import { AssistantPanel } from './components/AssistantPanel'
 import { ConsolePanel } from './components/ConsolePanel'
 import { Dialogs } from './components/Dialogs'
 import { InstancePage } from './components/InstancePage'
@@ -67,6 +68,7 @@ function Shell(): ReactNode {
           </Box>
           {consoleOpen && <ConsolePanel />}
         </Box>
+        <AssistantPanel />
       </Box>
       <StatusBar />
       <Dialogs />

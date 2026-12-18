@@ -36,6 +36,13 @@ const api: Api = {
   readSession: (name, id) => ipcRenderer.invoke('sessions:read', name, id),
   resumeSession: (name, id, cwd, fork) => ipcRenderer.invoke('sessions:resume', name, id, cwd, fork),
   deleteSessions: (name, ids) => ipcRenderer.invoke('sessions:delete', name, ids),
+  askAssistant: (request) => ipcRenderer.invoke('assistant:ask', request),
+  stopAssistant: () => ipcRenderer.invoke('assistant:stop'),
+  onAssistantText: (listener) => {
+    const handler = (_e: IpcRendererEvent, text: string): void => listener(text)
+    ipcRenderer.on('assistant:text', handler)
+    return () => ipcRenderer.removeListener('assistant:text', handler)
+  },
   onCliRun: (listener) => {
     const handler = (_e: IpcRendererEvent, run: CliRun): void => listener(run)
     ipcRenderer.on('cli:run', handler)

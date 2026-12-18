@@ -48,7 +48,7 @@ export function matches(i: Instance, q: string): boolean {
 
 function StatCard({ label, value, hint }: { label: string; value: ReactNode; hint?: string }): ReactNode {
   return (
-    <Paper sx={{ flex: 1, p: 2, border: 1, borderColor: 'divider', minWidth: 0 }}>
+    <Paper sx={{ flex: '1 1 120px', p: 2, border: 1, borderColor: 'divider', minWidth: 0 }}>
       <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
         {label}
       </Typography>
@@ -277,7 +277,7 @@ export function InstancesPage(): ReactNode {
         </Alert>
       )}
 
-      <Stack direction="row" spacing={2} sx={{ mb: 2.5 }}>
+      <Stack direction="row" spacing={2} useFlexGap sx={{ flexWrap: 'wrap', mb: 2.5 }}>
         <StatCard
           label="Instances"
           value={loading ? <Skeleton width={40} /> : managed.length}
