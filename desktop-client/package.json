@@ -1,7 +1,7 @@
 {
   "name": "claude-instances-desktop",
   "productName": "Claude Instances",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Desktop app to manage Claude Code instances visually (a GUI for the claude-instances command).",
   "main": "./out/main/index.js",
   "author": "Hugo Ribeiro",
