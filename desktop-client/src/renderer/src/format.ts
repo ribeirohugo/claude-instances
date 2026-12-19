@@ -1,33 +1,42 @@
-export function formatSize(bytes: number): string {
+import { isRtl } from '../../shared/languages'
+import { dateLocale, isolate, language, relative, t, tm } from './i18n'
+
+function sizeText(bytes: number): string {
   if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(1)} GB`
   if (bytes >= 1024 ** 2) return `${(bytes / 1024 ** 2).toFixed(1)} MB`
   if (bytes >= 1024) return `${(bytes / 1024).toFixed(1)} KB`
   return `${bytes} B`
 }
 
-export function relativeTime(iso: string | null): string {
-  if (!iso) return 'Never'
+export function formatSize(bytes: number): string {
+  // Starts with a number, which has no direction of its own: the mark says left to right.
+  return isRtl(language()) ? isolate(`\u200e${sizeText(bytes)}`) : sizeText(bytes)
+}
+
+/** `inline`: for the middle of a sentence. */
+export function relativeTime(iso: string | null, inline = false): string {
+  if (!iso) return t('Never')
   const diff = Date.now() - new Date(iso).getTime()
   const sec = Math.round(diff / 1000)
-  if (sec < 45) return 'Just now'
+  if (sec < 45) return inline ? t('just now') : t('Just now')
   const min = Math.round(sec / 60)
-  if (min < 60) return `${min} minute${min === 1 ? '' : 's'} ago`
+  if (min < 60) return relative(-min, 'minute')
   const hours = Math.round(min / 60)
-  if (hours < 24) return `${hours} hour${hours === 1 ? '' : 's'} ago`
+  if (hours < 24) return relative(-hours, 'hour')
   const days = Math.round(hours / 24)
-  if (days < 30) return `${days} day${days === 1 ? '' : 's'} ago`
+  if (days < 30) return relative(-days, 'day')
   const months = Math.round(days / 30)
-  if (months < 12) return `${months} month${months === 1 ? '' : 's'} ago`
+  if (months < 12) return relative(-months, 'month')
   const years = Math.round(days / 365)
-  return `${years} year${years === 1 ? '' : 's'} ago`
+  return relative(-years, 'year')
 }
 
 export function absoluteTime(iso: string | null): string {
-  return iso ? new Date(iso).toLocaleString() : 'Never used'
+  return iso ? new Date(iso).toLocaleString(dateLocale()) : t('Never used')
 }
 
 export function clockTime(ms: number): string {
-  return new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+  return new Date(ms).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit', second: '2-digit' })
 }
 
 /** A stable colour for an instance's avatar. */
@@ -57,12 +66,12 @@ export function tildePath(path: string, home: string | undefined): string {
 export function untilTime(iso: string | null): string {
   if (!iso) return ''
   const min = Math.round((new Date(iso).getTime() - Date.now()) / 60000)
-  if (min <= 0) return 'now'
-  if (min < 60) return `in ${min} min`
+  if (min <= 0) return t('now')
+  if (min < 60) return t('in {min} min', { min })
   const hours = Math.floor(min / 60)
-  if (hours < 24) return min % 60 ? `in ${hours} h ${min % 60} min` : `in ${hours} h`
+  if (hours < 24) return min % 60 ? t('in {hours} h {min} min', { hours, min: min % 60 }) : t('in {hours} h', { hours })
   const days = Math.round(hours / 24)
-  return `in ${days} day${days === 1 ? '' : 's'}`
+  return relative(days, 'day')
 }
 
 /** Plan names as Claude shows them: pro -> Pro, max -> Max. */
@@ -71,7 +80,7 @@ export function planLabel(plan: string | null): string | null {
   return plan.replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
 }
 
-/** Removes Electron's "Error invoking remote method" prefix from IPC errors. */
+/** An error in the language of the app, without Electron's "Error invoking remote method" in front. */
 export function cleanError(err: unknown): string {
-  return String((err as Error)?.message ?? err).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
+  return tm(String((err as Error)?.message ?? err).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''))
 }

@@ -16,6 +16,7 @@ import { actionAvailable, getAction } from '../../../shared/actions'
 import { commandFor } from '../../../shared/names'
 import type { Instance } from '../../../shared/types'
 import { api } from '../api'
+import { t } from '../i18n'
 import { useStore } from '../store'
 import { cleanError } from './common'
 
@@ -35,10 +36,10 @@ export function InstanceMenu({ instance, running }: { instance: Instance; runnin
 
   return (
     <>
-      <Tooltip title="More actions">
+      <Tooltip title={t('More actions')}>
         <IconButton
           size="small"
-          aria-label="More actions"
+          aria-label={t('More actions')}
           onClick={(e) => {
             e.stopPropagation()
             setAnchor(e.currentTarget)
@@ -60,25 +61,25 @@ export function InstanceMenu({ instance, running }: { instance: Instance; runnin
           <ListItemIcon>
             <PlayCircleOutlineRounded fontSize="small" />
           </ListItemIcon>
-          <ListItemText>Open with options…</ListItemText>
+          <ListItemText>{t('Open with options…')}</ListItemText>
         </MenuItem>
-        <MenuItem onClick={act(() => copy(command, `Copied ${command}`))}>
+        <MenuItem onClick={act(() => copy(command, t('Copied {name}', { name: command })))}>
           <ListItemIcon>
             <ContentCopyRounded fontSize="small" />
           </ListItemIcon>
-          <ListItemText>Copy command</ListItemText>
+          <ListItemText>{t('Copy command')}</ListItemText>
         </MenuItem>
         <MenuItem onClick={act(() => void api.openPath(instance.config).catch((e) => notify(cleanError(e), 'error')))}>
           <ListItemIcon>
             <FolderOpenOutlined fontSize="small" />
           </ListItemIcon>
-          <ListItemText>Open config folder</ListItemText>
+          <ListItemText>{t('Open config folder')}</ListItemText>
         </MenuItem>
         <MenuItem onClick={act(() => navigate({ page: 'instance', name, tab: 'settings' }))}>
           <ListItemIcon>
             <TuneRounded fontSize="small" />
           </ListItemIcon>
-          <ListItemText>Edit settings.json</ListItemText>
+          <ListItemText>{t('Edit {file}', { file: 'settings.json' })}</ListItemText>
         </MenuItem>
         <Divider />
         {state !== 'logged-in' && (
@@ -86,7 +87,7 @@ export function InstanceMenu({ instance, running }: { instance: Instance; runnin
             <ListItemIcon>
               <LoginRounded fontSize="small" />
             </ListItemIcon>
-            <ListItemText secondary="Opens a terminal">{state === 'logged-out' || state === undefined ? 'Log in' : 'Log in again'}</ListItemText>
+            <ListItemText secondary={t('Opens a terminal')}>{state === 'logged-out' || state === undefined ? t('Log in') : t('Log in again')}</ListItemText>
           </MenuItem>
         )}
         {canLogOut && (
@@ -94,14 +95,14 @@ export function InstanceMenu({ instance, running }: { instance: Instance; runnin
             <ListItemIcon>
               <LogoutRounded fontSize="small" />
             </ListItemIcon>
-            <ListItemText>Log out…</ListItemText>
+            <ListItemText>{t('Log out…')}</ListItemText>
           </MenuItem>
         )}
         <MenuItem onClick={act(() => navigate({ page: 'instance', name, tab: 'actions' }))}>
           <ListItemIcon>
             <BoltRounded fontSize="small" />
           </ListItemIcon>
-          <ListItemText secondary="Doctor, MCP servers, plugins…">Claude Code actions</ListItemText>
+          <ListItemText secondary={t('Doctor, MCP servers, plugins…')}>{t('Claude Code actions')}</ListItemText>
         </MenuItem>
         <Divider />
         {!instance.main && (
@@ -109,14 +110,14 @@ export function InstanceMenu({ instance, running }: { instance: Instance; runnin
             <ListItemIcon>
               <DriveFileRenameOutlineRounded fontSize="small" />
             </ListItemIcon>
-            <ListItemText secondary={running ? 'Close the instance first' : undefined}>Rename…</ListItemText>
+            <ListItemText secondary={running ? t('Close the instance first') : undefined}>{t('Rename…')}</ListItemText>
           </MenuItem>
         )}
         <MenuItem onClick={act(() => openDialog({ kind: 'clone', name }))}>
           <ListItemIcon>
             <FileCopyOutlined fontSize="small" />
           </ListItemIcon>
-          <ListItemText secondary={instance.main ? 'New instance with a copy of this setup' : undefined}>Clone…</ListItemText>
+          <ListItemText secondary={instance.main ? t('New instance with a copy of this setup') : undefined}>{t('Clone…')}</ListItemText>
         </MenuItem>
         <Divider />
         {instance.main ? (
@@ -124,14 +125,14 @@ export function InstanceMenu({ instance, running }: { instance: Instance; runnin
             <ListItemIcon>
               <LockOutlined fontSize="small" />
             </ListItemIcon>
-            <ListItemText secondary="claude-instances never renames or removes it">Your main Claude Code</ListItemText>
+            <ListItemText secondary={t('claude-instances never renames or removes it')}>{t('Your main Claude Code')}</ListItemText>
           </MenuItem>
         ) : (
           <MenuItem onClick={act(() => openDialog({ kind: 'delete', names: [name] }))} sx={{ color: 'error.main' }}>
             <ListItemIcon sx={{ color: 'inherit' }}>
               <DeleteOutlineRounded fontSize="small" />
             </ListItemIcon>
-            <ListItemText>Delete…</ListItemText>
+            <ListItemText>{t('Delete…')}</ListItemText>
           </MenuItem>
         )}
       </Menu>

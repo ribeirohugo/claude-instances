@@ -10,7 +10,7 @@ Built with **Electron · React · TypeScript · Material UI**. Runs on Windows, 
   <img alt="The instances list" src="assets/screenshots/instances-light.png">
 </picture>
 
-**Contents:** [Get the app](#get-the-app) · [Instances list](#instances-list) · [Instance page](#instance-page) · [Claude Code actions](#claude-code-actions) · [Terminal panel](#terminal-panel) · [Assistant](#assistant) · [Login and plan usage](#login-and-plan-usage) · [Starting the 5-hour session](#starting-the-5-hour-session) · [Running status](#running-status) · [Privacy](#privacy) · [Platform notes](#platform-notes)
+**Contents:** [Get the app](#get-the-app) · [Instances list](#instances-list) · [Instance page](#instance-page) · [Claude Code actions](#claude-code-actions) · [Terminal panel](#terminal-panel) · [Assistant](#assistant) · [Login and plan usage](#login-and-plan-usage) · [Starting the 5-hour session](#starting-the-5-hour-session) · [Running status](#running-status) · [Privacy](#privacy) · [Language](#language) · [Platform notes](#platform-notes)
 
 ---
 
@@ -213,6 +213,10 @@ A Claude Code process that belongs to no instance counts as `main`. An instance 
 - **Start sessions automatically**, off by default, has Claude Code send your message to Anthropic with the instance's own login. It needs **Check plan usage**.
 - **Settings → Privacy → Check plan usage** turns it off. The setting is enforced in the app's main process, so with it off no token is read and nothing is sent.
 - App preferences are stored in Electron's user data folder.
+
+## Language
+
+The app is in English, Arabic, Chinese (Simplified), Danish, Dutch, Finnish, French, German, Icelandic, Italian, Japanese, Norwegian, Polish, Portuguese (Brazil and Portugal), Romanian, Spanish and Swedish. **Settings → Language** picks one. **System**, the default, follows your computer, or uses English when the app doesn't have its language. What `claude-instances` and Claude Code print stays in English.
 
 ## Platform notes
 

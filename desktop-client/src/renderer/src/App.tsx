@@ -1,6 +1,10 @@
+import createCache from '@emotion/cache'
+import { CacheProvider } from '@emotion/react'
 import { Alert, Box, CssBaseline, Snackbar, useMediaQuery } from '@mui/material'
 import { ThemeProvider } from '@mui/material/styles'
+import rtlPlugin from '@mui/stylis-plugin-rtl'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { isRtl } from '../../shared/languages'
 import { api } from './api'
 import { AssistantPanel } from './components/AssistantPanel'
 import { ConsolePanel } from './components/ConsolePanel'
@@ -13,8 +17,13 @@ import { SettingsPage } from './components/SettingsPage'
 import { Sidebar } from './components/Sidebar'
 import { StatusBar } from './components/StatusBar'
 import { TitleBar } from './components/TitleBar'
+import { language, t } from './i18n'
 import { StoreProvider, useStore } from './store'
 import { makeTheme } from './theme'
+
+/** The styles as written, and mirrored for languages written from right to left. */
+const ltrStyles = createCache({ key: 'css' })
+const rtlStyles = createCache({ key: 'rtl', stylisPlugins: [rtlPlugin] })
 
 function Page(): ReactNode {
   const { view } = useStore()
@@ -81,15 +90,19 @@ function Themed(): ReactNode {
   const { settings } = useStore()
   const prefersDark = useMediaQuery('(prefers-color-scheme: dark)')
   const mode = settings.theme === 'system' ? (prefersDark ? 'dark' : 'light') : settings.theme
-  const theme = useMemo(() => makeTheme(mode), [mode])
+  const close = t('Close')
+  const direction = isRtl(language()) ? 'rtl' : 'ltr'
+  const theme = useMemo(() => makeTheme(mode, { close }, direction), [mode, close, direction])
   useEffect(() => {
     api.setTitleBarColors(theme.palette.shell.header, theme.palette.text.primary)
   }, [theme])
   return (
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
-      <Shell />
-    </ThemeProvider>
+    <CacheProvider value={direction === 'rtl' ? rtlStyles : ltrStyles}>
+      <ThemeProvider theme={theme}>
+        <CssBaseline />
+        <Shell />
+      </ThemeProvider>
+    </CacheProvider>
   )
 }
 

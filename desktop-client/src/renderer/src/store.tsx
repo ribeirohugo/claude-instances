@@ -15,9 +15,11 @@ import type {
 } from '../../shared/types'
 import { DEFAULT_SETTINGS } from '../../shared/types'
 import { actionCommand, getAction, type ActionId } from '../../shared/actions'
+import { isRtl, LANGUAGE_IDS, resolveLanguage } from '../../shared/languages'
 import { commandFor } from '../../shared/names'
 import { api } from './api'
-import { untilTime } from './format'
+import { cleanError, untilTime } from './format'
+import { setLanguage, t, tm } from './i18n'
 
 export type InstanceTab = 'overview' | 'actions' | 'sessions' | 'settings' | 'memory' | 'keybindings' | 'shell' | 'inspect'
 
@@ -138,7 +140,7 @@ function initialView(): { view: View; console: boolean; create: boolean; assista
 
 function errorText(run: CliRun): string {
   const text = (run.stderr.trim() || run.stdout.trim()).split(/\r?\n/)[0] ?? ''
-  return text.replace(/^claude-instances:\s*/, '') || `Command failed with exit code ${run.exitCode}`
+  return text.replace(/^claude-instances:\s*/, '') || t('Command failed with exit code {code}', { code: run.exitCode ?? '' })
 }
 
 const MAX_RUNS = 300
@@ -148,6 +150,14 @@ export const START_SESSION = 'start-session'
 const USAGE_TTL_MS = 5 * 60 * 1000
 /** How often the login of running instances is checked (a /login or /logout inside a session). */
 const LOGIN_POLL_MS = 60 * 1000
+
+const LANGUAGE_KEY = 'language'
+
+/** The settings until the saved ones arrive, in the language of the last start: the texts must not change at once. */
+function initialSettings(): AppSettings {
+  const saved = localStorage.getItem(LANGUAGE_KEY)
+  return { ...DEFAULT_SETTINGS, language: LANGUAGE_IDS.find((l) => l === saved) ?? 'system' }
+}
 
 export function StoreProvider({ children }: { children: ReactNode }): ReactNode {
   const [start0] = useState(initialView)
@@ -162,7 +172,15 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
   const [loadError, setLoadError] = useState<string | null>(null)
   // True from the start: the first load begins on mount.
   const [refreshing, setRefreshing] = useState(true)
-  const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS)
+  const [settings, setSettings] = useState<AppSettings>(initialSettings)
+  // Set before the components draw their texts. They all read the store, so they draw again when it changes.
+  const lang = resolveLanguage(settings.language, navigator.languages)
+  setLanguage(lang)
+  useEffect(() => {
+    document.documentElement.lang = lang
+    document.documentElement.dir = isRtl(lang) ? 'rtl' : 'ltr'
+    localStorage.setItem(LANGUAGE_KEY, settings.language)
+  }, [lang, settings.language])
   const [runs, setRuns] = useState<CliRun[]>([])
   const [view, setView] = useState<View>(start0.view)
   const [query, setQuery] = useState('')
@@ -256,7 +274,7 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
   useEffect(
     () =>
       api.onPlanSession((name, started) => {
-        if (started) notify(`Started the 5-hour session of ${commandFor(name)}`, 'success')
+        if (started) notify(t('Started the 5-hour session of {name}', { name: commandFor(name) }), 'success')
         void checkLogins([name], true)
       }),
     [notify, checkLogins]
@@ -281,7 +299,7 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
         },
         (err: unknown) => {
           if (!latest()) return
-          setLoadError((err as Error).message.replace(/^Error invoking remote method '[^']+': (Error: )?/, ''))
+          setLoadError(cleanError(err))
           setInstances((prev) => prev ?? [])
         }
       )
@@ -373,7 +391,7 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
         notify(errorText(run), 'error')
         return false
       } catch (err) {
-        notify((err as Error).message, 'error')
+        notify(cleanError(err), 'error')
         return false
       } finally {
         void refresh()
@@ -386,10 +404,10 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
     async (name: string, options?: StartOptions) => {
       try {
         await api.start(name, options)
-        notify(`Opened ${commandFor(name)} in a new terminal`, 'success')
+        notify(t('Opened {name} in a new terminal', { name: commandFor(name) }), 'success')
         window.setTimeout(() => void refreshRunning(), 4000)
       } catch (err) {
-        notify((err as Error).message.replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 'error')
+        notify(cleanError(err), 'error')
       }
     },
     [notify, refreshRunning]
@@ -414,17 +432,17 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
           return false
         }
         if (action.terminal) {
-          notify(`Opened ${actionCommand(commandFor(name), action)} in a new terminal`, 'success')
+          notify(t('Opened {name} in a new terminal', { name: actionCommand(commandFor(name), action) }), 'success')
           window.setTimeout(() => void refreshRunning(), 4000)
         } else if (action.done) {
-          notify(`${action.done} (${name})`, 'success')
+          notify(`${t(action.done)} (${name})`, 'success')
         }
         if (action.showsOutput) setConsoleOpen(true)
         // A terminal login is picked up when it ends or the app gets focus again.
         if (action.changesLogin && !action.terminal) await recheck(name)
         return true
       } catch (err) {
-        notify((err as Error).message.replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 'error')
+        notify(cleanError(err), 'error')
         return false
       } finally {
         setActionsBusy((b) => ({ ...b, [key]: false }))
@@ -444,13 +462,18 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
             setDialog({ kind: 'start-session', name, reason: r.reason })
             return false
           case 'failed':
-            notify(`The session was not started: ${r.reason}`, 'error')
+            notify(t('The session was not started: {reason}', { reason: tm(r.reason) }), 'error')
             return false
           case 'running':
-            notify(`${commandFor(name)} already has a session running${r.resetsAt ? `, which resets ${untilTime(r.resetsAt)}` : ''}. Nothing was sent.`, 'info')
+            notify(
+              r.resetsAt
+                ? t('{name} already has a session running, which resets {when}. Nothing was sent.', { name: commandFor(name), when: untilTime(r.resetsAt) })
+                : t('{name} already has a session running. Nothing was sent.', { name: commandFor(name) }),
+              'info'
+            )
             break
           case 'started':
-            notify(`Started the 5-hour session of ${commandFor(name)}`, 'success')
+            notify(t('Started the 5-hour session of {name}', { name: commandFor(name) }), 'success')
         }
         await recheck(name)
         return true
@@ -505,7 +528,7 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
     notify,
     dismissNotice: () => setNotice(null),
     clearRuns: () => setRuns([]),
-    copy: (text, what = 'Copied to clipboard') => {
+    copy: (text, what = t('Copied to clipboard')) => {
       void api.copyText(text).then(() => notify(what, 'info'))
     },
 
@@ -513,33 +536,35 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
     runAction,
     startPlanSession,
     create: async (options, startAfter) => {
-      const ok = await mutate(() => api.create(options), `Created instance '${options.name}'`)
+      const ok = await mutate(() => api.create(options), t("Created instance '{name}'", { name: options.name }))
       if (ok && startAfter) await start(options.name)
       return ok
     },
-    clone: (source, name) => mutate(() => api.clone(source, name), `Cloned '${source}' to '${name}'`),
+    clone: (source, name) => mutate(() => api.clone(source, name), t("Cloned '{name}' to '{to}'", { name: source, to: name })),
     rename: async (oldName, newName) => {
-      const ok = await mutate(() => api.rename(oldName, newName), `Renamed '${oldName}' to '${newName}'`)
+      const ok = await mutate(() => api.rename(oldName, newName), t("Renamed '{name}' to '{to}'", { name: oldName, to: newName }))
       if (ok && view.page === 'instance' && view.name === oldName) setView({ ...view, name: newName })
       return ok
     },
     remove: async (names, purge) => {
-      const label = names.length === 1 ? `'${names[0]}'` : `${names.length} instances`
-      const ok = await mutate(() => api.remove(names, purge), purge ? `Deleted ${label}` : `Removed ${label}; config kept`)
+      const label = names.map((n) => `'${n}'`).join(', ')
+      const ok = await mutate(() => api.remove(names, purge), purge ? t('Deleted {names}', { names: label }) : t('Removed {names}; config kept', { names: label }))
       if (ok && purge && view.page === 'instance' && names.includes(view.name)) setView({ page: 'instances' })
       return ok
     },
-    restore: (name) => mutate(() => api.restore(name), `Restored '${name}'`),
+    restore: (name) => mutate(() => api.restore(name), t("Restored '{name}'", { name })),
     prune: async () => {
-      const ok = await mutate(() => api.prune(), 'Deleted the config folders of removed instances')
+      const ok = await mutate(() => api.prune(), t('Deleted the config folders of removed instances'))
       if (ok && view.page === 'instance') setView({ page: 'removed' })
       return ok
     },
-    setShare: (name, on) =>
-      mutate(() => api.setShare(name, on), on ? `'${name}' now loads your ~/.claude/CLAUDE.md` : `'${name}' no longer loads your ~/.claude/CLAUDE.md`),
+    setShare: (name, on) => {
+      const file = '~/.claude/CLAUDE.md'
+      return mutate(() => api.setShare(name, on), on ? t("'{name}' now loads your {file}", { name, file }) : t("'{name}' no longer loads your {file}", { name, file }))
+    },
     installCli: async () => {
       const update = system?.cli.installAction === 'update'
-      const ok = await mutate(() => api.installCli(), update ? 'Updated the claude-instances command' : 'Installed the claude-instances command')
+      const ok = await mutate(() => api.installCli(), update ? t('Updated the claude-instances command') : t('Installed the claude-instances command'))
       await refreshSystem()
       return ok
     },

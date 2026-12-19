@@ -11,11 +11,13 @@ import { Alert, Box, Button, CircularProgress, IconButton, InputBase, MenuItem, 
 import { alpha } from '@mui/material/styles'
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
 import { MAX_QUESTION, type AssistantMessage, type Proposal } from '../../../shared/assistant'
+import { isRtl } from '../../../shared/languages'
 import { commandFor, MAIN_NAME } from '../../../shared/names'
 import type { CreateSource } from '../../../shared/types'
 import { api } from '../api'
 import { assistantInstances, describeApp, describeProposal, type ProposalView } from '../assistant'
 import { cleanError } from '../format'
+import { language, msg, t, tm } from '../i18n'
 import { useStore } from '../store'
 import { EmptyState, Mono } from './common'
 import { Markdown } from './Markdown'
@@ -25,10 +27,10 @@ const MIN_WIDTH = 300
 const MAX_WIDTH = 640
 
 const SUGGESTIONS = [
-  'What can I do in this app?',
-  'Help me set up a work and a personal account',
-  'Is anything wrong with my setup?',
-  'Which settings use the network?'
+  msg('What can I do in this app?'),
+  msg('Help me set up a work and a personal account'),
+  msg('Is anything wrong with my setup?'),
+  msg('Which settings use the network?')
 ]
 
 interface Card {
@@ -76,7 +78,7 @@ function ProposalCard({ card, disabled, onApply }: { card: Card; disabled: boole
           <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', color: 'success.main', height: 30 }}>
             <CheckRounded sx={{ fontSize: 16 }} />
             <Typography variant="caption" sx={{ fontWeight: 600 }}>
-              Done
+              {t('Done')}
             </Typography>
           </Stack>
         ) : (
@@ -138,8 +140,8 @@ export function AssistantPanel(): ReactNode {
       if (reply.outcome === 'done') {
         const cards = reply.proposals.map((p): Card => ({ proposal: p, view: describeProposal(p, settings), state: 'open' }))
         answer = entry('assistant', reply.text, cards)
-      } else if (reply.outcome === 'stopped') answer = entry('notice', 'Stopped')
-      else answer = entry('error', reply.reason)
+      } else if (reply.outcome === 'stopped') answer = entry('notice', t('Stopped'))
+      else answer = entry('error', tm(reply.reason))
     } catch (err) {
       answer = entry('error', cleanError(err))
     }
@@ -204,8 +206,10 @@ export function AssistantPanel(): ReactNode {
     e.preventDefault()
     const startX = e.clientX
     const startW = width
+    // Mirrored, the panel is on the left and grows to the right.
+    const side = isRtl(language()) ? -1 : 1
     const move = (ev: MouseEvent): void =>
-      setWidth(Math.max(Math.min(startW + startX - ev.clientX, MAX_WIDTH, window.innerWidth - 560), MIN_WIDTH))
+      setWidth(Math.max(Math.min(startW + side * (startX - ev.clientX), MAX_WIDTH, window.innerWidth - 560), MIN_WIDTH))
     const up = (): void => {
       window.removeEventListener('mousemove', move)
       window.removeEventListener('mouseup', up)
@@ -217,7 +221,7 @@ export function AssistantPanel(): ReactNode {
   return (
     <Box
       component="aside"
-      aria-label="AI assistant"
+      aria-label={t('AI assistant')}
       sx={{
         width,
         flexShrink: 0,
@@ -234,17 +238,17 @@ export function AssistantPanel(): ReactNode {
       <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', pl: 1.75, pr: 1, height: 44, borderBottom: 1, borderColor: 'divider', flexShrink: 0 }}>
         <AutoAwesomeRounded sx={{ fontSize: 17, color: 'primary.main' }} />
         <Typography variant="subtitle2" sx={{ flex: 1, pl: 0.5 }}>
-          Assistant
+          {t('Assistant')}
         </Typography>
-        <Tooltip title="New conversation">
+        <Tooltip title={t('New conversation')}>
           <span>
-            <IconButton size="small" onClick={restart} disabled={entries.length === 0} aria-label="New conversation">
+            <IconButton size="small" onClick={restart} disabled={entries.length === 0} aria-label={t('New conversation')}>
               <AddCommentOutlined sx={{ fontSize: 17 }} />
             </IconButton>
           </span>
         </Tooltip>
-        <Tooltip title="Close">
-          <IconButton size="small" onClick={() => setAssistantOpen(false)} aria-label="Close the assistant">
+        <Tooltip title={t('Close')}>
+          <IconButton size="small" onClick={() => setAssistantOpen(false)} aria-label={t('Close the assistant')}>
             <CloseRounded sx={{ fontSize: 18 }} />
           </IconButton>
         </Tooltip>
@@ -254,20 +258,20 @@ export function AssistantPanel(): ReactNode {
         {entries.length === 0 && store.instances !== null && !instance && (
           <EmptyState
             icon={<AutoAwesomeRounded />}
-            title="Needs a login"
+            title={t('Needs a login')}
             action={
               <Button variant="contained" onClick={() => navigate({ page: 'instances' })}>
-                Go to Instances
+                {t('Go to Instances')}
               </Button>
             }
           >
-            The assistant answers with the login of one of your instances, and none is logged in. Log in to one first.
+            {t('The assistant answers with the login of one of your instances, and none is logged in. Log in to one first.')}
           </EmptyState>
         )}
         {entries.length === 0 && instance && (
           <Stack spacing={1.25}>
             <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-              Ask about this app, its settings and your instances. It can suggest changes, and nothing changes until you click.
+              {t('Ask about this app, its settings and your instances. It can suggest changes, and nothing changes until you click.')}
             </Typography>
             {SUGGESTIONS.map((s) => (
               <Button
@@ -275,10 +279,10 @@ export function AssistantPanel(): ReactNode {
                 variant="outlined"
                 size="small"
                 disabled={busy}
-                onClick={() => void ask(s)}
+                onClick={() => void ask(t(s))}
                 sx={{ justifyContent: 'flex-start', textAlign: 'left', fontWeight: 500, borderColor: 'divider', color: 'text.primary' }}
               >
-                {s}
+                {t(s)}
               </Button>
             ))}
           </Stack>
@@ -336,7 +340,7 @@ export function AssistantPanel(): ReactNode {
             ) : (
               <Stack direction="row" spacing={1} role="status" sx={{ alignItems: 'center', color: 'text.secondary' }}>
                 <CircularProgress size={13} color="inherit" />
-                <Typography variant="body2">Thinking…</Typography>
+                <Typography variant="body2">{t('Thinking…')}</Typography>
               </Stack>
             )}
           </Box>
@@ -365,7 +369,7 @@ export function AssistantPanel(): ReactNode {
             fullWidth
             value={draft}
             disabled={!instance}
-            placeholder="Ask about Claude Instances"
+            placeholder={t('Ask about Claude Instances')}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
               // While composing (e.g. Japanese input), Enter picks a word.
@@ -374,24 +378,24 @@ export function AssistantPanel(): ReactNode {
                 void ask(draft)
               }
             }}
-            slotProps={{ input: { 'aria-label': 'Message to the assistant', maxLength: MAX_QUESTION } }}
+            slotProps={{ input: { 'aria-label': t('Message to the assistant'), maxLength: MAX_QUESTION } }}
             sx={{ fontSize: 13, py: 0.5 }}
           />
           {busy ? (
-            <Tooltip title="Stop">
-              <IconButton size="small" onClick={() => void api.stopAssistant()} aria-label="Stop">
+            <Tooltip title={t('Stop')}>
+              <IconButton size="small" onClick={() => void api.stopAssistant()} aria-label={t('Stop')}>
                 <StopRounded fontSize="small" />
               </IconButton>
             </Tooltip>
           ) : (
-            <IconButton size="small" color="primary" disabled={!draft.trim() || !instance} onClick={() => void ask(draft)} aria-label="Send">
+            <IconButton size="small" color="primary" disabled={!draft.trim() || !instance} onClick={() => void ask(draft)} aria-label={t('Send')}>
               <ArrowUpwardRounded fontSize="small" />
             </IconButton>
           )}
         </Stack>
         {instance && (
           <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', mt: 0.75, color: 'text.secondary' }}>
-            <Typography variant="caption">Uses the plan of</Typography>
+            <Typography variant="caption">{t('Uses the plan of')}</Typography>
             <Select
               variant="standard"
               disableUnderline
@@ -401,7 +405,7 @@ export function AssistantPanel(): ReactNode {
                 setChosen(e.target.value)
                 localStorage.setItem(STORAGE_KEY, e.target.value)
               }}
-              aria-label="Instance that answers"
+              aria-label={t('Instance that answers')}
               sx={{ fontSize: 12, fontWeight: 600 }}
             >
               {names.map((n) => (
@@ -411,9 +415,9 @@ export function AssistantPanel(): ReactNode {
               ))}
             </Select>
             <Box sx={{ flex: 1 }} />
-            <Tooltip title="Your messages, the app's settings, and the names, login state and plan usage of your instances go to Anthropic. Emails, logins, config files and sessions do not. The app does not save the conversation.">
+            <Tooltip title={t("Your messages, the app's settings, and the names, login state and plan usage of your instances go to Anthropic. Emails, logins, config files and sessions do not. The app does not save the conversation.")}>
               <Typography variant="caption" tabIndex={0} sx={{ textDecoration: 'underline dotted', cursor: 'help' }}>
-                What is sent?
+                {t('What is sent?')}
               </Typography>
             </Tooltip>
           </Stack>

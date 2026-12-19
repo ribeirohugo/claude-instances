@@ -9,7 +9,7 @@ function Inlines({ content }: { content: Inline[] }): ReactNode {
     if (c.type === 'bold') return <strong key={i}>{c.text}</strong>
     if (c.type === 'code') {
       return (
-        <Box key={i} component="code" sx={{ fontFamily: MONO, fontSize: '0.9em', bgcolor: 'shell.code', borderRadius: 0.5, px: 0.5, py: 0.125 }}>
+        <Box key={i} component="code" dir="ltr" sx={{ fontFamily: MONO, fontSize: '0.9em', bgcolor: 'shell.code', borderRadius: 0.5, px: 0.5, py: 0.125 }}>
           {c.text}
         </Box>
       )

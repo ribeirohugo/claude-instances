@@ -7,6 +7,7 @@ import { Box, Button, IconButton, InputAdornment, InputBase, Stack, Tooltip, Typ
 import { alpha } from '@mui/material/styles'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { api, isMac, REPO_URL } from '../api'
+import { t } from '../i18n'
 import { useStore } from '../store'
 import { Logo } from './common'
 
@@ -46,11 +47,11 @@ export function TitleBar(): ReactNode {
         alignItems: 'center',
         bgcolor: 'shell.header',
         borderBottom: 1,
-        borderColor: 'divider',
-        pl: isMac ? '84px' : 2,
-        // Leaves room for the window controls drawn by the system.
-        pr: isMac ? 1.5 : '148px'
+        borderColor: 'divider'
       }}
+      // Leaves room for the window controls. The system draws them on the same side in every
+      // language, so this is not in sx, which is mirrored in Arabic.
+      style={isMac ? { paddingLeft: 84, paddingRight: 12 } : { paddingLeft: 16, paddingRight: 148 }}
     >
       <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', width: 220, flexShrink: 0 }}>
         <Logo />
@@ -64,7 +65,7 @@ export function TitleBar(): ReactNode {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
-          placeholder="Search instances, accounts, folders"
+          placeholder={t('Search instances, accounts, folders')}
           startAdornment={
             <InputAdornment position="start">
               <SearchRounded fontSize="small" sx={{ color: 'text.secondary' }} />
@@ -91,30 +92,30 @@ export function TitleBar(): ReactNode {
       </Box>
 
       <Stack direction="row" spacing={0.5} className="no-drag" sx={{ alignItems: 'center' }}>
-        <Tooltip title={`Assistant (${isMac ? '⌘I' : 'Ctrl+I'})`}>
+        <Tooltip title={`${t('Assistant')} (${isMac ? '⌘I' : 'Ctrl+I'})`}>
           <Button
             size="small"
             variant={assistantOpen ? 'contained' : 'outlined'}
             startIcon={<AutoAwesomeRounded />}
             onClick={() => setAssistantOpen(!assistantOpen)}
             aria-pressed={assistantOpen}
-            aria-label="AI assistant"
+            aria-label={t('AI assistant')}
             sx={{ minWidth: 0, height: 28, px: 1.25, mr: 0.5 }}
           >
-            AI
+            {t('AI')}
           </Button>
         </Tooltip>
-        <Tooltip title={`Terminal (${isMac ? '⌘' : 'Ctrl+'}\`)`}>
+        <Tooltip title={`${t('Terminal')} (${isMac ? '⌘' : 'Ctrl+'}\`)`}>
           <IconButton size="small" onClick={() => setConsoleOpen(!consoleOpen)} color={consoleOpen ? 'primary' : 'default'}>
             <TerminalRounded fontSize="small" />
           </IconButton>
         </Tooltip>
-        <Tooltip title="Documentation">
+        <Tooltip title={t('Documentation')}>
           <IconButton size="small" onClick={() => void api.openExternal(`${REPO_URL}#readme`)}>
             <HelpOutlineRounded fontSize="small" />
           </IconButton>
         </Tooltip>
-        <Tooltip title="Settings">
+        <Tooltip title={t('Settings')}>
           <IconButton size="small" onClick={() => navigate({ page: 'settings' })} color={view.page === 'settings' ? 'primary' : 'default'}>
             <SettingsOutlined fontSize="small" />
           </IconButton>

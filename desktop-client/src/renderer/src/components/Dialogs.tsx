@@ -24,6 +24,7 @@ import { startSessionCommand } from '../../../shared/planSession'
 import type { CreateSource } from '../../../shared/types'
 import { api, SEP } from '../api'
 import { commandLine, formatSize, tildePath } from '../format'
+import { rich, t, tm, tn } from '../i18n'
 import { useStore } from '../store'
 import { EquivalentCommand, Mono } from './common'
 
@@ -83,17 +84,17 @@ function Frame({
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2.5 }}>
         <Button onClick={closeDialog} disabled={busy}>
-          Cancel
+          {t('Cancel')}
         </Button>
         <Button type="submit" variant="contained" color={danger ? 'error' : 'primary'} disabled={busy || disabled}>
-          {busy ? 'Working…' : submitLabel}
+          {busy ? t('Working…') : submitLabel}
         </Button>
       </DialogActions>
     </Dialog>
   )
 }
 
-function NameField({ value, onChange, problem, label = 'Name' }: { value: string; onChange: (v: string) => void; problem: string | null; label?: string }): ReactNode {
+function NameField({ value, onChange, problem, label = t('Name') }: { value: string; onChange: (v: string) => void; problem: string | null; label?: string }): ReactNode {
   const touched = value.length > 0
   return (
     <TextField
@@ -105,13 +106,13 @@ function NameField({ value, onChange, problem, label = 'Name' }: { value: string
       error={touched && !!problem}
       helperText={
         touched && problem ? (
-          problem
+          tm(problem)
         ) : value ? (
           <>
-            Command <Mono>claude-{value}</Mono> · config <Mono>{`~${SEP}.claude-instances${SEP}${value}`}</Mono>
+            {t('Command')} <Mono>claude-{value}</Mono> · {t('Config folder')} <Mono>{`~${SEP}.claude-instances${SEP}${value}`}</Mono>
           </>
         ) : (
-          'Lowercase letters, digits and dashes, e.g. work, personal, client-a'
+          t('Lowercase letters, digits and dashes, e.g. work, personal, client-a')
         )
       }
       slotProps={{ htmlInput: { spellCheck: false, autoComplete: 'off' } }}
@@ -142,34 +143,34 @@ function CreateDialog({ from }: { from?: string }): ReactNode {
 
   return (
     <Frame
-      title="Create instance"
-      submitLabel={startAfter ? 'Create and open' : 'Create'}
+      title={t('Create instance')}
+      submitLabel={startAfter ? t('Create and open') : t('Create')}
       busy={busy}
       disabled={!!problem || (kind === 'instance' && !source)}
       onSubmit={() => void submit(() => create({ name, source: src, badge, share }, startAfter))}
     >
       <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-        A new Claude Code with its own command, login, settings and history. It asks you to log in the first time it starts.
+        {t('A new Claude Code with its own command, login, settings and history. It asks you to log in the first time it starts.')}
       </Typography>
       <NameField value={name} onChange={setName} problem={problem} />
       {kept && !problem && (
         <Alert severity="info">
-          A config folder kept from a removed <Mono>{name}</Mono> instance exists. It will be reused, with its login and history.
+          {rich('A config folder kept from a removed {name} instance exists. It will be reused, with its login and history.', { name: <Mono>{name}</Mono> })}
         </Alert>
       )}
 
       <Box>
         <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
-          Start from
+          {t('Start from')}
         </Typography>
         <RadioGroup value={kind} onChange={(e) => setKind(e.target.value as CreateSource['kind'])}>
-          <FormControlLabel value="empty" control={<Radio size="small" />} label={<Typography variant="body2">An empty configuration</Typography>} />
+          <FormControlLabel value="empty" control={<Radio size="small" />} label={<Typography variant="body2">{t('An empty configuration')}</Typography>} />
           <FormControlLabel
             value="main"
             control={<Radio size="small" />}
             label={
               <Typography variant="body2">
-                A copy of my main <Mono>~/.claude</Mono> setup
+                {rich('A copy of my main {folder} setup', { folder: <Mono>~/.claude</Mono> })}
               </Typography>
             }
           />
@@ -178,7 +179,7 @@ function CreateDialog({ from }: { from?: string }): ReactNode {
               value="instance"
               disabled={managed.length === 0}
               control={<Radio size="small" />}
-              label={<Typography variant="body2">A copy of another instance</Typography>}
+              label={<Typography variant="body2">{t('A copy of another instance')}</Typography>}
             />
             <Select size="small" value={source} disabled={kind !== 'instance' || managed.length === 0} onChange={(e) => setSource(e.target.value)} sx={{ minWidth: 180 }}>
               {managed.map((i) => (
@@ -191,8 +192,10 @@ function CreateDialog({ from }: { from?: string }): ReactNode {
         </RadioGroup>
         {kind !== 'empty' && (
           <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.5 }}>
-            Copies {kind === 'main' && share ? '' : 'CLAUDE.md, '}settings.json, keybindings.json, skills, agents and commands
-            {kind === 'main' && share ? ' (CLAUDE.md is loaded from your main one instead)' : ''}. Logins, history and project data are never copied.
+            {kind === 'main' && share
+              ? t('Copies settings.json, keybindings.json, skills, agents and commands (CLAUDE.md is loaded from your main one instead).')
+              : t('Copies CLAUDE.md, settings.json, keybindings.json, skills, agents and commands.')}{' '}
+            {t('Logins, history and project data are never copied.')}
           </Typography>
         )}
       </Box>
@@ -200,19 +203,19 @@ function CreateDialog({ from }: { from?: string }): ReactNode {
       <Box>
         <FormControlLabel
           control={<Checkbox size="small" checked={badge} onChange={(e) => setBadge(e.target.checked)} />}
-          label={<Typography variant="body2">Show the instance name inside Claude Code (status line and startup message)</Typography>}
+          label={<Typography variant="body2">{t('Show the instance name inside {ai} (status line and startup message)', { ai: 'Claude Code' })}</Typography>}
         />
         <FormControlLabel
           control={<Checkbox size="small" checked={share} onChange={(e) => setShare(e.target.checked)} />}
           label={
             <Typography variant="body2">
-              Load my main <Mono>~/.claude/CLAUDE.md</Mono> too, so instructions I give my main Claude Code apply here as well
+              {rich('Load my main {file} too, so instructions I give my main Claude Code apply here as well', { file: <Mono>~/.claude/CLAUDE.md</Mono> })}
             </Typography>
           }
         />
         <FormControlLabel
           control={<Checkbox size="small" checked={startAfter} onChange={(e) => setStartAfter(e.target.checked)} />}
-          label={<Typography variant="body2">Open it in a terminal when created</Typography>}
+          label={<Typography variant="body2">{t('Open it in a terminal when created')}</Typography>}
         />
       </Box>
 
@@ -226,15 +229,15 @@ function RenameDialog({ name }: { name: string }): ReactNode {
   const [value, setValue] = useState(name)
   const [busy, submit] = useSubmit()
   const all = (instances ?? []).map((i) => i.name)
-  const problem = value === name ? 'Enter a new name' : nameProblem(value, all)
+  const problem = value === name ? t('Enter a new name') : nameProblem(value, all)
   const isRunning = (running[name]?.length ?? 0) > 0
   return (
-    <Frame title={`Rename ${name}`} submitLabel="Rename" busy={busy} disabled={!!problem || isRunning} onSubmit={() => void submit(() => rename(name, value))}>
+    <Frame title={t('Rename {name}', { name })} submitLabel={t('Rename')} busy={busy} disabled={!!problem || isRunning} onSubmit={() => void submit(() => rename(name, value))}>
       <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-        Renames the command and moves the config folder. Login, history and settings move with it.
+        {t('Renames the command and moves the config folder. Login, history and settings move with it.')}
       </Typography>
-      {isRunning && <Alert severity="warning">This instance is running. Close it first: its config folder cannot be moved while in use.</Alert>}
-      <NameField value={value} onChange={setValue} problem={problem} label="New name" />
+      {isRunning && <Alert severity="warning">{t('This instance is running. Close it first: its config folder cannot be moved while in use.')}</Alert>}
+      <NameField value={value} onChange={setValue} problem={problem} label={t('New name')} />
       <EquivalentCommand command={commandLine(['rename', name, value || '<new>'])} />
     </Frame>
   )
@@ -246,12 +249,14 @@ function CloneDialog({ name }: { name: string }): ReactNode {
   const [busy, submit] = useSubmit()
   const problem = nameProblem(value, (instances ?? []).map((i) => i.name))
   return (
-    <Frame title={`Clone ${name}`} submitLabel="Clone" busy={busy} disabled={!!problem} onSubmit={() => void submit(() => clone(name, value))}>
+    <Frame title={t('Clone {name}', { name })} submitLabel={t('Clone')} busy={busy} disabled={!!problem} onSubmit={() => void submit(() => clone(name, value))}>
       <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-        Creates a new instance with a copy of {name === 'main' ? <>your main <Mono>~/.claude</Mono></> : <><Mono>{name}</Mono>'s</>} CLAUDE.md,
-        settings, keybindings, skills, agents and commands. The login and history are not copied.
+        {rich('Creates a new instance with a copy of the setup of {source}: {list}. The login and history are not copied.', {
+          source: <Mono>{name === 'main' ? '~/.claude' : name}</Mono>,
+          list: t('CLAUDE.md, settings.json, keybindings.json, skills, agents and commands')
+        })}
       </Typography>
-      <NameField value={value} onChange={setValue} problem={problem} label="New instance name" />
+      <NameField value={value} onChange={setValue} problem={problem} label={t('New instance name')} />
       <EquivalentCommand command={commandLine(['clone', name, value || '<new>'])} />
     </Frame>
   )
@@ -271,8 +276,8 @@ function DeleteDialog({ names }: { names: string[] }): ReactNode {
 
   return (
     <Frame
-      title={single ? `Delete ${names[0]}` : `Delete ${names.length} instances`}
-      submitLabel={purge ? 'Delete permanently' : 'Delete'}
+      title={single ? t('Delete {name}', { name: names[0] }) : tn(names.length, 'Delete {n} instance', 'Delete {n} instances')}
+      submitLabel={purge ? t('Delete permanently') : t('Delete')}
       danger
       busy={busy}
       disabled={purge && confirm !== expected}
@@ -284,40 +289,37 @@ function DeleteDialog({ names }: { names: string[] }): ReactNode {
         </Typography>
       )}
       <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-        Removes the {single ? (
-          <>
-            <Mono>claude-{names[0]}</Mono> command
-          </>
-        ) : (
-          'commands'
-        )}. By default the config folder
-        {single ? '' : 's'} (login, history, settings) {single ? 'is' : 'are'} kept and listed under Removed, so you can restore {single ? 'it' : 'them'}{' '}
-        later.
+        {single
+          ? rich('Removes the {name} command. By default the config folder (login, history, settings) is kept and listed under Removed, so you can restore it later.', {
+              name: <Mono>claude-{names[0]}</Mono>
+            })
+          : t('Removes the commands. By default the config folders (login, history, settings) are kept and listed under Removed, so you can restore them later.')}
       </Typography>
       {runningNames.length > 0 && (
         <Alert severity="warning">
-          {runningNames.join(', ')} {runningNames.length === 1 ? 'is' : 'are'} running. Close {runningNames.length === 1 ? 'it' : 'them'} first, especially
-          before deleting config folders.
+          {t('Running now: {names}. Close first, especially before deleting config folders.', { names: runningNames.join(', ') })}
         </Alert>
       )}
       <FormControlLabel
         control={<Checkbox checked={purge} onChange={(e) => setPurge(e.target.checked)} color="error" />}
         label={
           <Typography variant="body2">
-            Also delete the config folder{single ? '' : 's'} ({formatSize(size)}): login, history and settings
+            {single
+              ? t('Also delete the config folder ({size}): login, history and settings', { size: formatSize(size) })
+              : t('Also delete the config folders ({size}): login, history and settings', { size: formatSize(size) })}
           </Typography>
         }
       />
       {purge && (
         <Box>
           <Alert severity="error" sx={{ mb: 1.5 }}>
-            This permanently deletes {list.map((i) => tildePath(i.config, system?.home)).join(', ')}. It cannot be undone.
+            {t('This permanently deletes {folders}. It cannot be undone.', { folders: list.map((i) => tildePath(i.config, system?.home)).join(', ') })}
           </Alert>
           <TextField
             autoFocus
             fullWidth
             size="small"
-            label={`Type "${expected}" to confirm`}
+            label={t('Type "{text}" to confirm', { text: expected })}
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
             slotProps={{ htmlInput: { spellCheck: false, autoComplete: 'off' } }}
@@ -339,8 +341,8 @@ function StartDialog({ name }: { name: string }): ReactNode {
   const folder = cwd || system?.home || '~'
   return (
     <Frame
-      title={`Open ${name}`}
-      submitLabel="Open in terminal"
+      title={t('Open {name}', { name })}
+      submitLabel={t('Open in terminal')}
       busy={busy}
       onSubmit={() =>
         void submit(async () => {
@@ -352,11 +354,11 @@ function StartDialog({ name }: { name: string }): ReactNode {
       <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
         <TextField
           fullWidth
-          label="Project folder"
+          label={t('Project folder')}
           value={cwd}
           onChange={(e) => setCwd(e.target.value)}
           placeholder={system?.home}
-          helperText="Claude Code starts in this folder. Empty uses the default from Settings."
+          helperText={t('Claude Code starts in this folder. Empty uses the default from Settings.')}
           slotProps={{ inputLabel: { shrink: true } }}
         />
         <Button
@@ -367,20 +369,20 @@ function StartDialog({ name }: { name: string }): ReactNode {
             if (dir) setCwd(dir)
           }}
         >
-          Browse
+          {t('Browse')}
         </Button>
       </Stack>
       <FormControlLabel
         control={<Checkbox size="small" checked={cont} onChange={(e) => setCont(e.target.checked)} />}
         label={
           <Typography variant="body2">
-            Continue the most recent conversation in this folder (<Mono>-c</Mono>)
+            {t('Continue the most recent conversation in this folder')} (<Mono>-c</Mono>)
           </Typography>
         }
       />
       <TextField
         fullWidth
-        label="Extra arguments for claude"
+        label={t('Extra arguments for {command}', { command: 'claude' })}
         value={extra}
         onChange={(e) => setExtra(e.target.value)}
         placeholder="--model opus"
@@ -396,10 +398,9 @@ function PruneDialog(): ReactNode {
   const [busy, submit] = useSubmit()
   const size = removed.reduce((n, i) => n + i.sizeBytes, 0)
   return (
-    <Frame title="Prune removed instances" submitLabel={`Delete ${removed.length} folder${removed.length === 1 ? '' : 's'}`} danger busy={busy} disabled={removed.length === 0} onSubmit={() => void submit(prune)}>
+    <Frame title={t('Prune removed instances')} submitLabel={tn(removed.length, 'Delete {n} folder', 'Delete {n} folders')} danger busy={busy} disabled={removed.length === 0} onSubmit={() => void submit(prune)}>
       <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-        Permanently deletes the config folders kept by earlier deletes, with their logins, history and settings ({formatSize(size)} in total). Only folders
-        created by claude-instances are touched.
+        {t('Permanently deletes the config folders kept by earlier deletes, with their logins, history and settings ({size} in total). Only folders created by claude-instances are touched.', { size: formatSize(size) })}
       </Typography>
       <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
         {removed.map((i) => (
@@ -428,16 +429,16 @@ function ActionDialog({ name, action: id }: { name: string; action: ActionId }):
   const email = login[name]?.email
   const isRunning = (running[name]?.length ?? 0) > 0
   return (
-    <Frame title={`${action.label}: ${name}`} submitLabel={action.label} danger busy={busy} onSubmit={() => void submit(() => runAction(name, id, true))}>
+    <Frame title={`${t(action.label)}: ${name}`} submitLabel={t(action.label)} danger busy={busy} onSubmit={() => void submit(() => runAction(name, id, true))}>
       <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-        {action.confirm}
+        {t(action.confirm ?? '')}
       </Typography>
       {id === 'logout' && email && (
         <Typography variant="body2">
-          Account: <strong>{email}</strong>
+          {t('Account')}: <strong>{email}</strong>
         </Typography>
       )}
-      {isRunning && <Alert severity="warning">{commandFor(name)} is running now.</Alert>}
+      {isRunning && <Alert severity="warning">{t('{name} is running now.', { name: commandFor(name) })}</Alert>}
       <EquivalentCommand command={actionCommand(commandFor(name), action)} />
     </Frame>
   )
@@ -448,14 +449,14 @@ function StartSessionDialog({ name, reason }: { name: string; reason: string }):
   const [busy, submit] = useSubmit()
   return (
     <Frame
-      title={`Start the 5-hour session: ${name}`}
-      submitLabel="Start anyway"
+      title={`${t('Start the 5-hour session')}: ${name}`}
+      submitLabel={t('Start anyway')}
       busy={busy}
       onSubmit={() => void submit(() => startPlanSession(name, true))}
     >
-      <Alert severity="info">Could not check whether a session is running. {reason}</Alert>
+      <Alert severity="info">{t('Could not check whether a session is running.')} {tm(reason)}</Alert>
       <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-        This sends a tiny message with the cheapest model. If a session is running already, it only uses a little of it.
+        {t('This sends a tiny message with the cheapest model. If a session is running already, it only uses a little of it.')}
       </Typography>
       <EquivalentCommand command={startSessionCommand(name, settings.sessionMessage)} />
     </Frame>

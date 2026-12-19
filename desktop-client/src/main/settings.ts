@@ -2,6 +2,7 @@
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
+import { LANGUAGE_IDS } from '../shared/languages'
 import { isSessionMessage } from '../shared/planSession'
 import { DEFAULT_SETTINGS, type AppSettings } from '../shared/types'
 
@@ -14,6 +15,7 @@ const isOneOf =
 
 /** Every setting, and which values it takes. */
 const VALID: Record<keyof AppSettings, (v: unknown) => boolean> = {
+  language: isOneOf('system', ...LANGUAGE_IDS),
   theme: isOneOf('system', 'light', 'dark'),
   terminal: isOneOf('auto', 'wt', 'console'),
   defaultCwd: isString,

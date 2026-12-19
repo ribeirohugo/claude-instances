@@ -46,7 +46,8 @@ and Ubuntu 24.04; macOS not tested yet).
 - **Assistant** (`Ctrl+I`): answers about the app and the instances in a sidebar,
   through Claude Code without tools. It suggests changes as cards, checked
   against a fixed list, and makes none until the user clicks.
-- Light and dark theme (follows the system by default).
+- In 18 languages, and light and dark theme (both follow the system by
+  default).
 
 ## How it works
 
@@ -120,6 +121,13 @@ cannot see (for example after signing out of all devices on claude.ai). Notes:
 started `claude` (`claude-<name>.cmd`, the Git Bash launcher, or
 `claude-instances run <name>`). An instance started some other way (for
 example plain `claude` after `claude-instances env`) shows as idle.
+
+**Languages.** The texts of the UI are in English in the code, inside `t()`
+(see `src/renderer/src/i18n.ts`), and their translations in
+`src/renderer/src/locales/`. A test fails when a language misses one. To add a
+language, add it to `src/shared/languages.ts` and `i18n.ts`, with its file. In
+Arabic the window is mirrored: commands, paths and code need `dir="ltr"` (as
+`Mono` has).
 
 ## Development
 

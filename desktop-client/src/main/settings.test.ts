@@ -23,6 +23,14 @@ describe('SettingsStore', () => {
     expect(new SettingsStore(path).get()).toMatchObject({ sessionMessage: 'good morning', autoStartSession: true })
   })
 
+  it('keeps the language, and ignores one the app does not have', () => {
+    const path = join(dir, 'language.json')
+    new SettingsStore(path).update({ language: 'pt-PT' })
+    expect(new SettingsStore(path).get().language).toBe('pt-PT')
+    writeFileSync(path, JSON.stringify({ language: 'tlh' }))
+    expect(new SettingsStore(path).get().language).toBe('system')
+  })
+
   it('keeps the last message when the new one could not start a session', () => {
     const store = new SettingsStore(join(dir, 'message.json'))
     store.update({ sessionMessage: 'good morning' })

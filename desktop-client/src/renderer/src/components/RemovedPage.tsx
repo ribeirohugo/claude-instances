@@ -21,6 +21,7 @@ import {
 import type { ReactNode } from 'react'
 import { api } from '../api'
 import { absoluteTime, formatSize, relativeTime, tildePath } from '../format'
+import { msg, rich, t } from '../i18n'
 import { useStore } from '../store'
 import { cleanError, EmptyState, InstanceAvatar, Mono, PageHeader } from './common'
 import { CliMissing, matches } from './InstancesPage'
@@ -33,13 +34,13 @@ export function RemovedPage(): ReactNode {
   return (
     <Box sx={{ p: 3, maxWidth: 1400 }}>
       <PageHeader
-        title="Removed"
-        subtitle={
-          <>
-            Config folders kept by <Mono>claude-instances rm</Mono>. They still hold the login, history and settings. Restore one to get its
-            command back, or prune them to free disk space{instances !== null && total > 0 ? ` (${formatSize(total)})` : ''}.
-          </>
-        }
+        title={t('Removed')}
+        subtitle={rich(
+          instances !== null && total > 0
+            ? msg('Config folders kept by {command}. They still hold the login, history and settings. Restore one to get its command back, or prune them to free disk space ({size}).')
+            : msg('Config folders kept by {command}. They still hold the login, history and settings. Restore one to get its command back, or prune them to free disk space.'),
+          { command: <Mono>claude-instances rm</Mono>, size: formatSize(total) }
+        )}
         actions={
           <Button
             color="error"
@@ -48,7 +49,7 @@ export function RemovedPage(): ReactNode {
             disabled={removed.length === 0}
             onClick={() => openDialog({ kind: 'prune' })}
           >
-            Prune
+            {t('Prune')}
           </Button>
         }
       />
@@ -56,22 +57,22 @@ export function RemovedPage(): ReactNode {
 
       <Paper sx={{ border: 1, borderColor: 'divider', overflow: 'hidden' }}>
         {instances !== null && rows.length === 0 ? (
-          <EmptyState icon={<DeleteSweepOutlined />} title={removed.length === 0 ? 'Nothing here' : 'No matching folders'}>
+          <EmptyState icon={<DeleteSweepOutlined />} title={removed.length === 0 ? t('Nothing here') : t('No matching folders')}>
             {removed.length === 0
-              ? 'When you delete an instance but keep its config folder, it shows up here.'
-              : 'Nothing matches your search.'}
+              ? t('When you delete an instance but keep its config folder, it shows up here.')
+              : t('Nothing matches your search.')}
           </EmptyState>
         ) : (
           <TableContainer>
             <Table size="small">
               <TableHead>
                 <TableRow>
-                  <TableCell>Name</TableCell>
-                  <TableCell>Account</TableCell>
-                  <TableCell>Last used</TableCell>
-                  <TableCell>Config folder</TableCell>
-                  <TableCell align="right">Size</TableCell>
-                  <TableCell align="right">Actions</TableCell>
+                  <TableCell>{t('Name')}</TableCell>
+                  <TableCell>{t('Account')}</TableCell>
+                  <TableCell>{t('Last used')}</TableCell>
+                  <TableCell>{t('Config folder')}</TableCell>
+                  <TableCell align="right">{t('Size')}</TableCell>
+                  <TableCell align="right">{t('Actions')}</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -98,7 +99,7 @@ export function RemovedPage(): ReactNode {
                         <TableCell>
                           {i.account ?? (
                             <Typography variant="body2" sx={{ color: 'text.disabled', fontStyle: 'italic' }}>
-                              Not logged in
+                              {t('Not logged in')}
                             </Typography>
                           )}
                         </TableCell>
@@ -112,12 +113,12 @@ export function RemovedPage(): ReactNode {
                         </TableCell>
                         <TableCell align="right">{formatSize(i.sizeBytes)}</TableCell>
                         <TableCell align="right" onClick={(e) => e.stopPropagation()} sx={{ whiteSpace: 'nowrap' }}>
-                          <Tooltip title="Restore (recreate its command)">
+                          <Tooltip title={t('Restore (recreate its command)')}>
                             <IconButton size="small" color="primary" onClick={() => void restore(i.name)}>
                               <RestoreFromTrashRounded fontSize="small" />
                             </IconButton>
                           </Tooltip>
-                          <Tooltip title="Open config folder">
+                          <Tooltip title={t('Open config folder')}>
                             <IconButton size="small" onClick={() => void api.openPath(i.config).catch((e) => notify(cleanError(e), 'error'))}>
                               <FolderOpenOutlined fontSize="small" />
                             </IconButton>

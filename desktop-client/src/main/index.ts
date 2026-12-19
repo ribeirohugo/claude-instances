@@ -9,6 +9,7 @@ import {
   type CreateOptions,
   type EnvShell,
   type LoginStatus,
+  type PickFileLabels,
   type PlanUsage,
   type SessionQuery,
   type StartOptions,
@@ -328,9 +329,9 @@ function registerIpc(): void {
     return r.canceled ? null : (r.filePaths[0] ?? null)
   })
 
-  ipcMain.handle('dialog:pickFile', async () => {
+  ipcMain.handle('dialog:pickFile', async (_e, labels: PickFileLabels) => {
     const filters = isWindows
-      ? [{ name: 'claude-instances script', extensions: ['ps1', 'cmd'] }, { name: 'All files', extensions: ['*'] }]
+      ? [{ name: String(labels.program), extensions: ['ps1', 'cmd'] }, { name: String(labels.all), extensions: ['*'] }]
       : []
     const r = await dialog.showOpenDialog(win!, { properties: ['openFile'], defaultPath: binDir, filters })
     return r.canceled ? null : (r.filePaths[0] ?? null)

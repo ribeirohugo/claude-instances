@@ -2,6 +2,7 @@
 
 import type { ActionId } from './actions'
 import type { AssistantReply, AssistantRequest } from './assistant'
+import type { LanguageSetting } from './languages'
 
 /** One Claude Code instance, as reported by `claude-instances inspect --json`. */
 export interface Instance {
@@ -148,6 +149,7 @@ export type ThemeSetting = 'system' | 'light' | 'dark'
 export type TerminalSetting = 'auto' | 'wt' | 'console'
 
 export interface AppSettings {
+  language: LanguageSetting
   theme: ThemeSetting
   /** Windows only: which terminal opens an instance. */
   terminal: TerminalSetting
@@ -169,6 +171,7 @@ export interface AppSettings {
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
+  language: 'system',
   theme: 'system',
   terminal: 'auto',
   defaultCwd: '',
@@ -177,6 +180,11 @@ export const DEFAULT_SETTINGS: AppSettings = {
   checkUsage: true,
   sessionMessage: 'hi',
   autoStartSession: false
+}
+
+export interface PickFileLabels {
+  program: string
+  all: string
 }
 
 export type CreateSource = { kind: 'empty' } | { kind: 'main' } | { kind: 'instance'; name: string }
@@ -303,7 +311,7 @@ export interface Api {
   openConfigFile(name: string, file: ConfigFile): Promise<void>
   openExternal(url: string): Promise<void>
   pickFolder(defaultPath?: string): Promise<string | null>
-  pickFile(): Promise<string | null>
+  pickFile(labels: PickFileLabels): Promise<string | null>
   copyText(text: string): Promise<void>
   getSettings(): Promise<AppSettings>
   setSettings(patch: Partial<AppSettings>): Promise<AppSettings>

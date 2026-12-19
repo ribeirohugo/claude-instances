@@ -45,6 +45,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { SessionEntry, SessionInfo, SessionTranscript } from '../../../shared/types'
 import { api } from '../api'
 import { absoluteTime, formatSize, relativeTime, tildePath } from '../format'
+import { dateLocale, rich, t, tn } from '../i18n'
 import { useStore } from '../store'
 import { MONO } from '../theme'
 import { cleanError, CopyButton, EmptyState, InstanceAvatar, Mono, PageHeader } from './common'
@@ -130,7 +131,7 @@ export function SessionsView({ instance }: { instance?: string }): ReactNode {
   const resume = async (s: SessionInfo, fork = false): Promise<void> => {
     try {
       await api.resumeSession(s.instance, s.id, s.cwd, fork)
-      notify(fork ? 'Opened a copy of the session in a new terminal' : 'Opened the session in a new terminal', 'success')
+      notify(fork ? t('Opened a copy of the session in a new terminal') : t('Opened the session in a new terminal'), 'success')
     } catch (err) {
       notify(cleanError(err), 'error')
     }
@@ -150,7 +151,7 @@ export function SessionsView({ instance }: { instance?: string }): ReactNode {
               applySearch('')
             }
           }}
-          placeholder="Search inside conversations, then press Enter"
+          placeholder={t('Search inside conversations, then press Enter')}
           sx={{ flex: 1, minWidth: 280 }}
           slotProps={{
             input: {
@@ -163,7 +164,7 @@ export function SessionsView({ instance }: { instance?: string }): ReactNode {
                 <InputAdornment position="end">
                   <IconButton
                     size="small"
-                    aria-label="Clear search"
+                    aria-label={t('Clear search')}
                     onClick={() => {
                       setSearchText('')
                       applySearch('')
@@ -178,16 +179,16 @@ export function SessionsView({ instance }: { instance?: string }): ReactNode {
         />
         {!fixed && (
           <Select size="small" value={filter} displayEmpty onChange={(e) => requery(() => setFilter(e.target.value))} sx={{ minWidth: 180 }}>
-            <MenuItem value="">All instances</MenuItem>
+            <MenuItem value="">{t('All instances')}</MenuItem>
             {owners.map((i) => (
               <MenuItem key={i.name} value={i.name}>
                 {i.name}
-                {i.removed ? ' (removed)' : ''}
+                {i.removed ? ` (${t('removed')})` : ''}
               </MenuItem>
             ))}
           </Select>
         )}
-        <Tooltip title="Reload">
+        <Tooltip title={t('Reload')}>
           <span>
             <IconButton onClick={load} disabled={loading}>
               {loading ? <CircularProgress size={18} /> : <RefreshRounded fontSize="small" />}
@@ -204,24 +205,24 @@ export function SessionsView({ instance }: { instance?: string }): ReactNode {
 
       <Paper sx={{ border: 1, borderColor: 'divider', overflow: 'hidden' }}>
         {list !== null && rows.length === 0 ? (
-          <EmptyState icon={<ChatBubbleOutlineRounded />} title={search || query ? 'No matching sessions' : 'No sessions yet'}>
+          <EmptyState icon={<ChatBubbleOutlineRounded />} title={search || query ? t('No matching sessions') : t('No sessions yet')}>
             {search
-              ? `No conversation mentions "${search}".`
+              ? t('No conversation mentions "{text}".', { text: search })
               : query
-                ? 'Nothing matches your search.'
-                : 'Conversations show up here once you have used Claude Code with this instance.'}
+                ? t('Nothing matches your search.')
+                : t('Conversations show up here once you have used Claude Code with this instance.')}
           </EmptyState>
         ) : (
           <TableContainer>
             <Table size="small">
               <TableHead>
                 <TableRow>
-                  {!fixed && <TableCell>Instance</TableCell>}
-                  <TableCell>Conversation</TableCell>
-                  <TableCell>Folder</TableCell>
-                  <TableCell>Updated</TableCell>
-                  <TableCell align="right">Size</TableCell>
-                  <TableCell align="right">Actions</TableCell>
+                  {!fixed && <TableCell>{t('Instance')}</TableCell>}
+                  <TableCell>{t('Conversation')}</TableCell>
+                  <TableCell>{t('Folder')}</TableCell>
+                  <TableCell>{t('Updated')}</TableCell>
+                  <TableCell align="right">{t('Size')}</TableCell>
+                  <TableCell align="right">{t('Actions')}</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -250,17 +251,17 @@ export function SessionsView({ instance }: { instance?: string }): ReactNode {
                         <TableCell sx={{ maxWidth: 520 }}>
                           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                             <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap>
-                              {s.title || <em>Untitled</em>}
+                              {s.title ? <bdi>{s.title}</bdi> : <em>{t('Untitled')}</em>}
                             </Typography>
-                            {s.live && <Chip size="small" color="success" variant="outlined" label="Open" sx={{ height: 20 }} />}
+                            {s.live && <Chip size="small" color="success" variant="outlined" label={t('Open')} sx={{ height: 20 }} />}
                           </Stack>
                           <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }} noWrap>
                             {s.snippet !== undefined ? (
                               <>
-                                <b>{s.matches === 1 ? '1 match' : `${s.matches} matches`}:</b> {s.snippet}
+                                <b>{tn(s.matches ?? 0, '{n} match', '{n} matches')}:</b> <bdi>{s.snippet}</bdi>
                               </>
                             ) : (
-                              s.lastPrompt || s.firstPrompt
+                              <bdi>{s.lastPrompt || s.firstPrompt}</bdi>
                             )}
                           </Typography>
                         </TableCell>
@@ -278,14 +279,14 @@ export function SessionsView({ instance }: { instance?: string }): ReactNode {
                           {formatSize(s.sizeBytes)}
                         </TableCell>
                         <TableCell align="right" onClick={(e) => e.stopPropagation()} sx={{ whiteSpace: 'nowrap' }}>
-                          <Tooltip title={canResume(s.instance) ? 'Continue in a terminal' : 'Restore the instance to continue its sessions'}>
+                          <Tooltip title={canResume(s.instance) ? t('Continue in a terminal') : t('Restore the instance to continue its sessions')}>
                             <span>
                               <IconButton size="small" color="primary" disabled={!canResume(s.instance)} onClick={() => void resume(s)}>
                                 <PlayArrowRounded fontSize="small" />
                               </IconButton>
                             </span>
                           </Tooltip>
-                          <Tooltip title={s.live ? 'Close it in Claude Code first' : 'Delete'}>
+                          <Tooltip title={s.live ? t('Close it in {ai} first', { ai: 'Claude Code' }) : t('Delete')}>
                             <span>
                               <IconButton size="small" disabled={s.live} onClick={() => setToDelete(s)}>
                                 <DeleteOutlineRounded fontSize="small" />
@@ -302,8 +303,10 @@ export function SessionsView({ instance }: { instance?: string }): ReactNode {
       </Paper>
       {list !== null && rows.length > 0 && (
         <Typography variant="caption" sx={{ color: 'text.disabled', display: 'block', mt: 1 }}>
-          {rows.length} session{rows.length === 1 ? '' : 's'}
-          {search ? ` mentioning "${search}"` : ''}. Click one to read it.
+          {search
+            ? tn(rows.length, '{n} session mentioning "{text}".', '{n} sessions mentioning "{text}".', { text: search })
+            : tn(rows.length, '{n} session.', '{n} sessions.')}{' '}
+          {t('Click one to read it.')}
         </Typography>
       )}
 
@@ -331,13 +334,11 @@ export function SessionsPage(): ReactNode {
   return (
     <Box sx={{ p: 3, maxWidth: 1400 }}>
       <PageHeader
-        title="Sessions"
-        subtitle={
-          <>
-            The conversations Claude Code kept for each instance, newest first. Read them, continue one in a terminal (it opens in the folder the
-            session ran in), or delete the ones you no longer need. Same as <Mono>claude-instances sessions</Mono>.
-          </>
-        }
+        title={t('Sessions')}
+        subtitle={rich(
+          'The conversations Claude Code kept for each instance, newest first. Read them, continue one in a terminal (it opens in the folder the session ran in), or delete the ones you no longer need. Same as {command}.',
+          { command: <Mono>claude-instances sessions</Mono> }
+        )}
       />
       <CliMissing />
       <SessionsView />
@@ -364,7 +365,7 @@ function DeleteSessionDialog({
     try {
       const run = await api.deleteSessions(session.instance, [session.id])
       if (run.exitCode === 0) {
-        notify('Session deleted', 'success')
+        notify(t('Session deleted'), 'success')
         onDeleted(session)
       } else {
         notify(cleanError(new Error((run.stderr || run.stdout).replace(/^claude-instances:\s*/, '').trim())), 'error')
@@ -377,14 +378,18 @@ function DeleteSessionDialog({
   }
   return (
     <Dialog open={session !== null} onClose={busy ? undefined : onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>Delete this session?</DialogTitle>
+      <DialogTitle>{t('Delete this session?')}</DialogTitle>
       <DialogContent>
         <Typography variant="body2" sx={{ mb: 1.5 }}>
-          <b>{session?.title}</b>
+          <b>
+            <bdi>{session?.title}</bdi>
+          </b>
         </Typography>
         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-          The conversation of <b>{session?.instance}</b>, its file checkpoints and its subagent transcripts are deleted for good. It can no longer be
-          continued with <Mono>--resume</Mono>.
+          {rich('The conversation of {name}, its file checkpoints and its subagent transcripts are deleted for good. It can no longer be continued with {option}.', {
+            name: <b>{session?.instance}</b>,
+            option: <Mono>--resume</Mono>
+          })}
         </Typography>
         {session && (
           <Box sx={{ mt: 2 }}>
@@ -396,7 +401,7 @@ function DeleteSessionDialog({
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose} disabled={busy}>
-          Cancel
+          {t('Cancel')}
         </Button>
         <Button
           color="error"
@@ -405,7 +410,7 @@ function DeleteSessionDialog({
           onClick={() => void remove()}
           startIcon={busy ? <CircularProgress size={14} color="inherit" /> : undefined}
         >
-          Delete
+          {t('Delete')}
         </Button>
       </DialogActions>
     </Dialog>
@@ -421,17 +426,18 @@ function entryVisible(e: SessionEntry, tools: boolean, thinking: boolean): boole
 }
 
 function time(iso: string | null): string {
-  return iso ? new Date(iso).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }) : ''
+  return iso ? new Date(iso).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' }) : ''
 }
 
 function EntryView({ e }: { e: SessionEntry }): ReactNode {
-  const text = { whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontSize: 13.5, lineHeight: 1.6 } as const
+  // Each paragraph in the direction of its own language.
+  const text = { unicodeBidi: 'plaintext', whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontSize: 13.5, lineHeight: 1.6 } as const
   switch (e.kind) {
     case 'prompt':
       return (
         <Box sx={{ alignSelf: 'flex-end', maxWidth: '85%' }}>
           <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', textAlign: 'right', mb: 0.25 }}>
-            You · {time(e.time)}
+            {t('You')} · {time(e.time)}
           </Typography>
           <Box
             sx={{
@@ -465,6 +471,7 @@ function EntryView({ e }: { e: SessionEntry }): ReactNode {
     case 'tool-result':
       return (
         <Box
+          dir="ltr"
           sx={{
             fontFamily: MONO,
             fontSize: 12,
@@ -479,7 +486,7 @@ function EntryView({ e }: { e: SessionEntry }): ReactNode {
             overflow: 'auto'
           }}
         >
-          {e.kind === 'tool-call' ? `▶ ${e.tool ?? 'tool'}: ` : e.isError ? '✗ error: ' : '◀ '}
+          {e.kind === 'tool-call' ? `▶ ${e.tool ?? t('tool')}: ` : e.isError ? `✗ ${t('error')}: ` : '◀ '}
           {e.text}
           {e.truncated ? ' …' : ''}
         </Box>
@@ -499,7 +506,7 @@ function EntryView({ e }: { e: SessionEntry }): ReactNode {
     case 'summary':
       return (
         <Alert severity="info" variant="outlined" sx={{ py: 0 }}>
-          Earlier messages were compacted into a summary.
+          {t('Earlier messages were compacted into a summary.')}
         </Alert>
       )
     default:
@@ -588,42 +595,43 @@ function ViewerBody({
           <InstanceAvatar name={s.instance} size={36} />
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Typography variant="h6" sx={{ lineHeight: 1.3 }}>
-              {s.title || 'Untitled'}
+              <bdi>{s.title || t('Untitled')}</bdi>
             </Typography>
             <Typography variant="body2" sx={{ color: 'text.secondary' }} noWrap>
               {s.instance} · <Mono sx={{ fontSize: 12.5 }}>{tildePath(s.cwd, system?.home)}</Mono>
               {s.gitBranch && s.gitBranch !== 'HEAD' ? ` · ${s.gitBranch}` : ''}
             </Typography>
             <Typography variant="caption" sx={{ color: 'text.disabled' }}>
-              {s.started ? `Started ${absoluteTime(s.started)} · ` : ''}updated {relativeTime(s.updated).toLowerCase()} · {formatSize(s.sizeBytes)}
-              {transcript ? ` · ${messages} messages` : ''}
+              {s.started ? `${t('Started {time}', { time: absoluteTime(s.started) })} · ` : ''}
+              {t('updated {when}', { when: relativeTime(s.updated, true) })} · {formatSize(s.sizeBytes)}
+              {transcript ? ` · ${tn(messages, '{n} message', '{n} messages')}` : ''}
             </Typography>
           </Box>
-          <IconButton onClick={onClose} aria-label="Close">
+          <IconButton onClick={onClose} aria-label={t('Close')}>
             <CloseRounded />
           </IconButton>
         </Stack>
         <Stack direction="row" spacing={1} sx={{ mt: 1.5, alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
-          <Tooltip title={canResume ? `Opens a terminal in ${s.cwd}` : 'Restore the instance to continue its sessions'}>
+          <Tooltip title={canResume ? t('Opens a terminal in {folder}', { folder: s.cwd }) : t('Restore the instance to continue its sessions')}>
             <span>
               <Button variant="contained" size="small" startIcon={<PlayArrowRounded />} disabled={!canResume} onClick={() => onResume(s, false)}>
-                Continue
+                {t('Continue')}
               </Button>
             </span>
           </Tooltip>
-          <Tooltip title="Continue in a new session; this one stays as it is">
+          <Tooltip title={t('Continue in a new session; this one stays as it is')}>
             <span>
               <Button size="small" startIcon={<CallSplitRounded />} disabled={!canResume} onClick={() => onResume(s, true)}>
-                Fork
+                {t('Fork')}
               </Button>
             </span>
           </Tooltip>
-          <Tooltip title="Open the folder it ran in">
+          <Tooltip title={t('Open the folder it ran in')}>
             <IconButton size="small" onClick={() => void api.openPath(s.cwd).catch((e) => notify(cleanError(e), 'error'))}>
               <FolderOpenOutlined fontSize="small" />
             </IconButton>
           </Tooltip>
-          <Tooltip title={s.live ? 'Close it in Claude Code first' : 'Delete'}>
+          <Tooltip title={s.live ? t('Close it in {ai} first', { ai: 'Claude Code' }) : t('Delete')}>
             <span>
               <IconButton size="small" disabled={s.live} onClick={() => onDelete(s)}>
                 <DeleteOutlineRounded fontSize="small" />
@@ -633,12 +641,12 @@ function ViewerBody({
           <Box sx={{ flex: 1 }} />
           <FormControlLabel
             control={<Switch size="small" checked={tools} onChange={(e) => setTools(e.target.checked)} />}
-            label="Tools"
+            label={t('Tools')}
             slotProps={{ typography: { variant: 'body2' } }}
           />
           <FormControlLabel
             control={<Switch size="small" checked={thinking} onChange={(e) => setThinking(e.target.checked)} />}
-            label="Thinking"
+            label={t('Thinking')}
             slotProps={{ typography: { variant: 'body2' } }}
           />
         </Stack>
@@ -648,19 +656,19 @@ function ViewerBody({
           >
             {resumeCommand(s)}
           </Mono>
-          <CopyButton text={resumeCommand(s)} what="Command copied" />
-          <Tooltip title="Session id">
+          <CopyButton text={resumeCommand(s)} what={t('Command copied')} />
+          <Tooltip title={t('Session id')}>
             <Chip
               size="small"
               label={shortId(s.id)}
-              onClick={() => void api.copyText(s.id).then(() => notify('Session id copied', 'success'))}
+              onClick={() => void api.copyText(s.id).then(() => notify(t('Session id copied'), 'success'))}
               sx={{ fontFamily: MONO, fontSize: 11 }}
             />
           </Tooltip>
         </Stack>
         {s.live && (
           <Alert severity="info" sx={{ mt: 1.5, py: 0 }}>
-            This session is open in a running Claude Code; what you see may be missing the latest messages.
+            {t('This session is open in a running {ai}; what you see may be missing the latest messages.', { ai: 'Claude Code' })}
           </Alert>
         )}
       </Box>
@@ -676,13 +684,13 @@ function ViewerBody({
           </Stack>
         ) : visible.length === 0 ? (
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            Nothing to show.
+            {t('Nothing to show.')}
           </Typography>
         ) : (
           <Stack spacing={1.5}>
             {hidden > 0 && (
               <Button size="small" onClick={() => setShown((n) => n + PAGE)} sx={{ alignSelf: 'center' }}>
-                Show {Math.min(PAGE, hidden)} earlier ({hidden} hidden)
+                {t('Show {n} earlier ({hidden} hidden)', { n: Math.min(PAGE, hidden), hidden })}
               </Button>
             )}
             {visible.slice(hidden).map((e, i) => (

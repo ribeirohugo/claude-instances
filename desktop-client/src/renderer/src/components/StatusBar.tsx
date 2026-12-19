@@ -2,10 +2,11 @@ import TerminalRounded from '@mui/icons-material/TerminalRounded'
 import { Box, ButtonBase, Stack, Tooltip, Typography } from '@mui/material'
 import { alpha } from '@mui/material/styles'
 import type { ReactNode } from 'react'
+import { msg, t, tm, tn } from '../i18n'
 import { useStore } from '../store'
 import { StatusDot } from './common'
 
-const SOURCE_LABEL = { installed: 'installed', bundled: 'bundled with the app', custom: 'custom path', none: '' }
+const SOURCE_LABEL = { installed: msg('installed'), bundled: msg('bundled with the app'), custom: msg('custom path'), none: '' }
 
 export function StatusBar(): ReactNode {
   const { system, running, consoleOpen, setConsoleOpen, navigate, refreshing } = useStore()
@@ -35,14 +36,14 @@ export function StatusBar(): ReactNode {
           />
           <Typography variant="caption" sx={{ fontWeight: 600 }}>
             {!system
-              ? 'Starting…'
+              ? t('Starting…')
               : cliOk
                 ? `claude-instances ${system.cli.version}`
-                : system.cli.error ?? 'claude-instances not found'}
+                : system.cli.error ? tm(system.cli.error) : t('claude-instances not found')}
           </Typography>
           {cliOk && system && (
             <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-              ({SOURCE_LABEL[system.cli.source]})
+              ({t(SOURCE_LABEL[system.cli.source])})
             </Typography>
           )}
         </ButtonBase>
@@ -50,13 +51,13 @@ export function StatusBar(): ReactNode {
 
       {system && (
         <Typography variant="caption" sx={{ color: system.claude.found ? 'text.secondary' : 'warning.main' }}>
-          {system.claude.found ? `Claude Code ${system.claude.version}` : 'Claude Code not found on PATH'}
+          {system.claude.found ? `Claude Code ${system.claude.version}` : t('Claude Code not found on PATH')}
         </Typography>
       )}
 
       {refreshing && (
         <Typography variant="caption" sx={{ color: 'text.disabled' }}>
-          Refreshing…
+          {t('Refreshing…')}
         </Typography>
       )}
 
@@ -65,7 +66,7 @@ export function StatusBar(): ReactNode {
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
         <StatusDot running={runningCount > 0} size={7} />
         <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-          {runningCount === 0 ? 'No instances running' : `${runningCount} instance${runningCount === 1 ? '' : 's'} running`}
+          {runningCount === 0 ? t('No instances running') : tn(runningCount, '{n} instance running', '{n} instances running')}
         </Typography>
       </Stack>
 
@@ -83,7 +84,7 @@ export function StatusBar(): ReactNode {
       >
         <TerminalRounded sx={{ fontSize: 15 }} />
         <Typography variant="caption" sx={{ fontWeight: 600 }}>
-          Terminal
+          {t('Terminal')}
         </Typography>
       </ButtonBase>
     </Stack>

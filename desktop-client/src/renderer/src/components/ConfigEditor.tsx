@@ -5,19 +5,17 @@ import { Alert, Box, Button, LinearProgress, Paper, Stack, Typography } from '@m
 import { useCallback, useEffect, useState, type ChangeEvent, type KeyboardEvent, type ReactNode } from 'react'
 import type { ConfigFile } from '../../../shared/types'
 import { api } from '../api'
+import { msg, t } from '../i18n'
 import { useStore } from '../store'
 import { MONO } from '../theme'
-import { cleanError, Mono } from './common'
+import { cleanError } from './common'
 
-const HINTS: Record<ConfigFile, ReactNode> = {
-  'settings.json': (
-    <>
-      Permissions, hooks, environment variables, model and status line for this instance only. The name badge added by{' '}
-      <Mono>create</Mono> lives here as <Mono>statusLine</Mono> and <Mono>companyAnnouncements</Mono>.
-    </>
+const HINTS: Record<ConfigFile, string> = {
+  'settings.json': msg(
+    'Permissions, hooks, environment variables, model and status line for this instance only. The name badge is here too, as statusLine and companyAnnouncements.'
   ),
-  'CLAUDE.md': <>Instructions Claude Code reads in every project when it runs as this instance (its global memory).</>,
-  'keybindings.json': <>Custom keyboard shortcuts for this instance.</>
+  'CLAUDE.md': msg('Instructions Claude Code reads in every project when it runs as this instance (its global memory).'),
+  'keybindings.json': msg('Custom keyboard shortcuts for this instance.')
 }
 
 function jsonProblem(text: string): string | null {
@@ -65,7 +63,7 @@ export function ConfigEditor({ name, file, running }: { name: string; file: Conf
     try {
       await api.writeConfigFile(name, file, text)
       setLoaded((l) => (l ? { ...l, exists: true, text } : l))
-      notify(`Saved ${file}${running ? '. Restart the instance if a change does not apply.' : ''}`, 'success')
+      notify(running ? t('Saved {file}. Restart the instance if a change does not apply.', { file }) : t('Saved {file}', { file }), 'success')
     } catch (err) {
       notify(cleanError(err), 'error')
     } finally {
@@ -89,11 +87,11 @@ export function ConfigEditor({ name, file, running }: { name: string; file: Conf
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            {HINTS[file]}
+            {t(HINTS[file])}
           </Typography>
           <Typography variant="caption" sx={{ color: 'text.disabled', fontFamily: MONO }} noWrap component="div">
-            {loaded.path}
-            {!loaded.exists && ' (does not exist yet, saving creates it)'}
+            <bdi dir="ltr">{loaded.path}</bdi>
+            {!loaded.exists && ` (${t('does not exist yet, saving creates it')})`}
           </Typography>
         </Box>
         <Button
@@ -101,13 +99,14 @@ export function ConfigEditor({ name, file, running }: { name: string; file: Conf
           startIcon={<OpenInNewRounded />}
           onClick={() => void api.openConfigFile(name, file).then(load, (e) => notify(cleanError(e), 'error'))}
         >
-          Open in editor
+          {t('Open in editor')}
         </Button>
       </Stack>
 
       <Paper sx={{ border: 1, borderColor: problem ? 'error.main' : 'divider', overflow: 'hidden' }}>
         <Box
           component="textarea"
+          dir="ltr"
           value={text}
           spellCheck={false}
           placeholder={isJson ? '{\n}' : '# Instructions for Claude Code'}
@@ -150,30 +149,30 @@ export function ConfigEditor({ name, file, running }: { name: string; file: Conf
           <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', color: 'error.main', minWidth: 0 }}>
             <ErrorOutlineRounded fontSize="small" />
             <Typography variant="body2" noWrap>
-              Invalid JSON: {problem}
+              {t('Invalid JSON')}: {problem}
             </Typography>
           </Stack>
         ) : dirty ? (
           <Typography variant="body2" sx={{ color: 'warning.main' }}>
-            Unsaved changes
+            {t('Unsaved changes')}
           </Typography>
         ) : (
           <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', color: 'text.secondary' }}>
             <CheckCircleOutlineRounded fontSize="small" />
-            <Typography variant="body2">{loaded.exists ? 'Saved' : 'Empty'}</Typography>
+            <Typography variant="body2">{loaded.exists ? t('Saved') : t('Empty')}</Typography>
           </Stack>
         )}
         <Box sx={{ flex: 1 }} />
         {isJson && (
           <Button onClick={format} disabled={!!problem || !text.trim()}>
-            Format
+            {t('Format')}
           </Button>
         )}
         <Button onClick={() => setText(loaded.text)} disabled={!dirty}>
-          Revert
+          {t('Revert')}
         </Button>
         <Button variant="contained" onClick={() => void save()} disabled={!dirty || !!problem || saving}>
-          {saving ? 'Saving…' : 'Save'}
+          {saving ? t('Saving…') : t('Save')}
         </Button>
       </Stack>
     </Stack>

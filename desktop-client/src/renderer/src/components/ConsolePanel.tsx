@@ -8,6 +8,7 @@ import { Box, CircularProgress, IconButton, Stack, Tooltip, Typography } from '@
 import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
 import type { CliRun } from '../../../shared/types'
 import { clockTime, commandLine } from '../format'
+import { rich, t } from '../i18n'
 import { useStore } from '../store'
 import { MONO } from '../theme'
 
@@ -105,17 +106,17 @@ export function ConsolePanel(): ReactNode {
       <Stack direction="row" sx={{ alignItems: 'center', px: 1.5, height: 34, borderBottom: '1px solid rgba(255,255,255,0.07)', color: '#c9cdd6' }}>
         <TerminalRounded sx={{ fontSize: 16, mr: 1 }} />
         <Typography sx={{ fontSize: 12.5, fontWeight: 600, flex: 1 }}>
-          Terminal{' '}
+          {t('Terminal')}{' '}
           <Box component="span" sx={{ color: '#6b7280', fontWeight: 400 }}>
-            · commands run through claude-instances
+            · {t('commands run through claude-instances')}
           </Box>
         </Typography>
-        <Tooltip title="Clear">
+        <Tooltip title={t('Clear')}>
           <IconButton size="small" onClick={clearRuns} sx={{ color: 'inherit' }}>
             <DeleteSweepOutlined sx={{ fontSize: 17 }} />
           </IconButton>
         </Tooltip>
-        <Tooltip title="Close">
+        <Tooltip title={t('Close')}>
           <IconButton size="small" onClick={() => setConsoleOpen(false)} sx={{ color: 'inherit' }}>
             <CloseRounded sx={{ fontSize: 17 }} />
           </IconButton>
@@ -124,13 +125,17 @@ export function ConsolePanel(): ReactNode {
 
       <Box
         ref={scrollRef}
+        dir="ltr"
         onClick={() => window.getSelection()?.isCollapsed && inputRef.current?.focus()}
         sx={{ flex: 1, overflow: 'auto', px: 1.75, py: 1.25, fontFamily: MONO, fontSize: 12.5, lineHeight: 1.55, color: 'shell.consoleText' }}
       >
         {visible.length === 0 && (
-          <Box sx={{ color: '#6b7280' }}>
-            Commands the app runs appear here. Type any claude-instances command below, e.g. <b>ls -a</b>, <b>inspect work</b> or{' '}
-            <b>help</b>.
+          <Box dir="auto" sx={{ color: '#6b7280' }}>
+            {rich('Commands the app runs appear here. Type any claude-instances command below, e.g. {first}, {second} or {third}.', {
+              first: <b>ls -a</b>,
+              second: <b>inspect work</b>,
+              third: <b>help</b>
+            })}
           </Box>
         )}
         {visible.map((r) => (
@@ -140,6 +145,7 @@ export function ConsolePanel(): ReactNode {
 
       <Stack
         direction="row"
+        dir="ltr"
         sx={{ alignItems: 'center', px: 1.75, height: 38, borderTop: '1px solid rgba(255,255,255,0.07)', fontFamily: MONO, fontSize: 12.5 }}
       >
         <Box component="span" sx={{ color: '#7aa2ff', mr: 1, userSelect: 'none', whiteSpace: 'nowrap' }}>
@@ -151,7 +157,7 @@ export function ConsolePanel(): ReactNode {
           value={line}
           disabled={busy}
           spellCheck={false}
-          placeholder={busy ? 'running…' : 'ls -a'}
+          placeholder={busy ? t('running…') : 'ls -a'}
           onChange={(e: ChangeEvent<HTMLInputElement>) => setLine(e.target.value)}
           onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
             if (e.key === 'Enter') void submit()

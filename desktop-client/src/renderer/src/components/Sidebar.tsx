@@ -6,6 +6,7 @@ import { Box, Chip, List, ListItemButton, ListItemIcon, ListItemText, Stack, Typ
 import { alpha } from '@mui/material/styles'
 import type { ReactNode } from 'react'
 import { api, REPO_URL } from '../api'
+import { rich, t } from '../i18n'
 import { useStore, type View } from '../store'
 
 function NavItem({ icon, label, count, selected, onClick }: { icon: ReactNode; label: string; count?: number; selected: boolean; onClick: () => void }): ReactNode {
@@ -56,20 +57,20 @@ export function Sidebar(): ReactNode {
       <List disablePadding>
         <NavItem
           icon={<LayersOutlined fontSize="small" />}
-          label="Instances"
+          label={t('Instances')}
           count={loaded ? active.length : undefined}
           selected={is('instances')}
           onClick={() => navigate({ page: 'instances' })}
         />
         <NavItem
           icon={<ChatBubbleOutlineRounded fontSize="small" />}
-          label="Sessions"
+          label={t('Sessions')}
           selected={is('sessions')}
           onClick={() => navigate({ page: 'sessions' })}
         />
         <NavItem
           icon={<DeleteSweepOutlined fontSize="small" />}
-          label="Removed"
+          label={t('Removed')}
           count={loaded ? removed.length : undefined}
           selected={is('removed')}
           onClick={() => navigate({ page: 'removed' })}
@@ -80,17 +81,17 @@ export function Sidebar(): ReactNode {
 
       <Box sx={{ m: 1.5, p: 1.5, borderRadius: 2, border: 1, borderColor: 'divider', bgcolor: 'background.paper' }}>
         <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
-          Your original
+          {t('Your original')}
         </Typography>
         <Typography
           variant="body2"
           onClick={() => navigate({ page: 'instance', name: 'main' })}
           sx={{ fontWeight: 600, cursor: 'pointer', '&:hover': { color: 'primary.main' } }}
         >
-          claude → ~/.claude
+          <bdi dir="ltr">claude → ~/.claude</bdi>
         </Typography>
         <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.5, lineHeight: 1.4 }}>
-          Listed as <b>main</b>; never renamed or removed. Each instance has its own login, settings and history.
+          {rich('Listed as {main}; never renamed or removed. Each instance has its own login, settings and history.', { main: <b>main</b> })}
         </Typography>
         <Stack
           direction="row"
@@ -100,7 +101,7 @@ export function Sidebar(): ReactNode {
         >
           <MenuBookOutlined sx={{ fontSize: 15 }} />
           <Typography variant="caption" sx={{ fontWeight: 600 }}>
-            How it works
+            {t('How it works')}
           </Typography>
         </Stack>
         {system && (

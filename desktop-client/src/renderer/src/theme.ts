@@ -11,10 +11,11 @@ declare module '@mui/material/styles' {
 
 export const MONO = '"Cascadia Mono", "Cascadia Code", Consolas, "SF Mono", Menlo, "DejaVu Sans Mono", monospace'
 
-export function makeTheme(mode: 'light' | 'dark'): Theme {
+export function makeTheme(mode: 'light' | 'dark', labels: { close: string }, direction: 'ltr' | 'rtl'): Theme {
   const dark = mode === 'dark'
   const primary = dark ? '#6d8bff' : '#3456e0'
   return createTheme({
+    direction,
     palette: {
       mode,
       primary: { main: primary },
@@ -59,6 +60,9 @@ export function makeTheme(mode: 'light' | 'dark'): Theme {
           },
           '*::-webkit-scrollbar-track': { background: 'transparent' }
         })
+      },
+      MuiAlert: {
+        defaultProps: { closeText: labels.close }
       },
       MuiPaper: {
         defaultProps: { elevation: 0 },

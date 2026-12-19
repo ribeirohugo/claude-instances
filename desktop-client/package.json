@@ -24,10 +24,12 @@
     "dist:linux": "npm run build && node scripts/build-core.mjs --platform linux && electron-builder --linux"
   },
   "devDependencies": {
+    "@emotion/cache": "^11.14.0",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
     "@mui/icons-material": "^9.6.0",
     "@mui/material": "^9.6.0",
+    "@mui/stylis-plugin-rtl": "^9.6.0",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
