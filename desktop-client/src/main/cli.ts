@@ -14,15 +14,18 @@ import type {
   CliInstallAction,
   CliRun,
   CliSource,
+  DoctorReport,
   Instance,
   InstalledCli,
   SessionEntry,
   SessionEntryKind,
   SessionInfo,
   SessionQuery,
-  SessionTranscript
+  SessionTranscript,
+  SyncPlan
 } from '../shared/types'
 import { isInstanceOrMain, isSessionId, isValidName, MAIN_NAME } from '../shared/names'
+import { parseDoctor, parseSyncPlan } from './health'
 import { binDir, childEnv, configDir, home, isWindows } from './paths'
 
 /** File name of the program on this system. */
@@ -376,6 +379,23 @@ export class Cli {
     const t = parseTranscript(r.stdout)
     if (!t) throw new Error('could not read the output of claude-instances sessions show --json')
     return t
+  }
+
+  /** `doctor --json`. It exits with 1 when it finds a problem, and still reports. */
+  async doctor(): Promise<DoctorReport> {
+    const r = await this.run(['doctor', '--json'], true)
+    const report = parseDoctor(r.stdout)
+    if (!report) throw new Error(r.exitCode === 0 ? 'could not read the output of claude-instances doctor --json' : errorMessage(r))
+    return report
+  }
+
+  /** What sync can copy from one instance (or main) into another. */
+  async syncPlan(from: string, to: string): Promise<SyncPlan> {
+    const r = await this.run(['sync', from, to, '--json'], true)
+    if (r.exitCode !== 0) throw new Error(errorMessage(r))
+    const plan = parseSyncPlan(r.stdout)
+    if (!plan) throw new Error('could not read the output of claude-instances sync --json')
+    return plan
   }
 
   async inspect(name: string): Promise<Instance | null> {

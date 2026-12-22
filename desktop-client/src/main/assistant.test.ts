@@ -46,11 +46,12 @@ describe('the arguments', () => {
 })
 
 describe('the prompt', () => {
-  it('has the scope, every setting but the program to run, and the guides', () => {
+  it('has the scope, every setting but the program to run and the folders, and the guides', () => {
     const text = systemPrompt()
     expect(text).toContain('Anything else is out of scope')
-    for (const key of Object.keys(DEFAULT_SETTINGS).filter((k) => k !== 'cliPath')) expect(text).toContain(`- ${key}:`)
-    expect(text).not.toContain('cliPath')
+    const hidden = ['cliPath', 'instanceFolders', 'folderRules']
+    for (const key of Object.keys(DEFAULT_SETTINGS).filter((k) => !hidden.includes(k))) expect(text).toContain(`- ${key}:`)
+    for (const key of hidden) expect(text).not.toContain(key)
     expect(text).toContain('# 🖥️ Desktop app')
     expect(text).toContain('# 📖 CLI reference')
     expect(text).not.toContain('<picture>')
@@ -144,6 +145,11 @@ describe('readProposals', () => {
 
   it('passes on only the fields it knows', () => {
     expect(propose({ kind: 'start', name: 'main', args: '--dangerously-skip-permissions', cwd: '/' }).proposals).toEqual([{ kind: 'start', name: 'main' }])
+  })
+
+  it('opens the Health page', () => {
+    const open = { kind: 'open', page: 'health' }
+    expect(propose(open).proposals).toEqual([open])
   })
 
   it('takes a few at most', () => {

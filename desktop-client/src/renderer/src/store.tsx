@@ -3,9 +3,12 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import type {
+  AppAlert,
   AppSettings,
   CliRun,
   CreateOptions,
+  DoctorCheck,
+  DoctorReport,
   Instance,
   LoginStatus,
   PlanUsage,
@@ -17,17 +20,20 @@ import { DEFAULT_SETTINGS } from '../../shared/types'
 import { actionCommand, getAction, type ActionId } from '../../shared/actions'
 import { isRtl, LANGUAGE_IDS, resolveLanguage } from '../../shared/languages'
 import { commandFor } from '../../shared/names'
+import { otherInstanceFor, startFolder } from '../../shared/projects'
 import { api } from './api'
+import { forgetDrafts, renameDrafts } from './drafts'
 import { cleanError, untilTime } from './format'
-import { setLanguage, t, tm } from './i18n'
+import { setLanguage, t, tm, tn } from './i18n'
 
-export type InstanceTab = 'overview' | 'actions' | 'sessions' | 'settings' | 'memory' | 'keybindings' | 'shell' | 'inspect'
+export type InstanceTab = 'overview' | 'actions' | 'sessions' | 'compare' | 'settings' | 'memory' | 'keybindings' | 'shell' | 'inspect'
 
 export type View =
   | { page: 'instances' }
   | { page: 'instance'; name: string; tab?: InstanceTab }
   | { page: 'removed' }
   | { page: 'sessions' }
+  | { page: 'health' }
   | { page: 'settings' }
 
 export type DialogState =
@@ -40,6 +46,8 @@ export type DialogState =
   | { kind: 'action'; name: string; action: ActionId }
   /** It is not known whether a 5-hour session is running, because of `reason`. */
   | { kind: 'start-session'; name: string; reason: string }
+  /** The folder rules link `folder` to `linked`, not to `name`. */
+  | { kind: 'wrong-instance'; name: string; linked: string; folder: string; options: StartOptions }
   | null
 
 export type Severity = 'success' | 'error' | 'info' | 'warning'
@@ -76,6 +84,10 @@ interface Store {
   assistantOpen: boolean
   dialog: DialogState
   notice: Notice | null
+  /** The last report of claude-instances doctor; null until the first one. */
+  health: DoctorReport | null
+  healthError: string | null
+  checkingHealth: boolean
 
   refresh(): Promise<void>
   refreshSystem(): Promise<void>
@@ -93,7 +105,17 @@ interface Store {
   clearRuns(): void
   copy(text: string, what?: string): void
 
-  start(name: string, options?: StartOptions): Promise<void>
+  /**
+   * Opens an instance in a terminal. When the folder rules link the folder
+   * to another instance, it asks first, unless `confirmed`.
+   */
+  start(name: string, options?: StartOptions, confirmed?: boolean): Promise<boolean>
+  /** Runs claude-instances doctor again. */
+  checkHealth(): Promise<void>
+  /** Runs the fix of a doctor check (the UI asks first). */
+  fixCheck(check: DoctorCheck): Promise<boolean>
+  /** Copies items of a sync plan from one instance (or main) into another. */
+  syncCopy(from: string, to: string, items: string[]): Promise<boolean>
   /**
    * Runs a Claude Code action for an instance (log out, doctor, ...). Actions
    * that need confirming open their dialog unless `confirmed`.
@@ -134,6 +156,7 @@ function initialView(): { view: View; console: boolean; create: boolean; assista
   if (parts[0] === 'removed') view = { page: 'removed' }
   else if (parts[0] === 'settings') view = { page: 'settings' }
   else if (parts[0] === 'sessions') view = { page: 'sessions' }
+  else if (parts[0] === 'health') view = { page: 'health' }
   else if (parts[0] === 'instance' && parts[1]) view = { page: 'instance', name: parts[1], tab: parts[2] as InstanceTab }
   return { view, console: flags.includes('console'), create: flags.includes('create'), assistant: flags.includes('assistant') }
 }
@@ -169,10 +192,13 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
   const [rechecking, setRechecking] = useState<Record<string, boolean>>({})
   const usageRef = useRef<Record<string, PlanUsage>>({})
   const runningRef = useRef<RunningMap>({})
+  /** Names of the active instances, as last listed. */
+  const activeRef = useRef<string[]>([])
   const [loadError, setLoadError] = useState<string | null>(null)
   // True from the start: the first load begins on mount.
   const [refreshing, setRefreshing] = useState(true)
   const [settings, setSettings] = useState<AppSettings>(initialSettings)
+  const settingsRef = useRef<AppSettings>(DEFAULT_SETTINGS)
   // Set before the components draw their texts. They all read the store, so they draw again when it changes.
   const lang = resolveLanguage(settings.language, navigator.languages)
   setLanguage(lang)
@@ -189,6 +215,9 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
   const [dialog, setDialog] = useState<DialogState>(start0.create ? { kind: 'create' } : null)
   const [actionsBusy, setActionsBusy] = useState<Record<string, boolean>>({})
   const [notice, setNotice] = useState<Notice | null>(null)
+  const [health, setHealth] = useState<DoctorReport | null>(null)
+  const [healthError, setHealthError] = useState<string | null>(null)
+  const [checkingHealth, setCheckingHealth] = useState(false)
   const noticeId = useRef(0)
   const refreshSeq = useRef(0)
 
@@ -280,6 +309,19 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
     [notify, checkLogins]
   )
 
+  /** Runs claude-instances doctor. State is only set in the promise callbacks. */
+  const checkHealth = useCallback(async () => {
+    setCheckingHealth(true)
+    try {
+      setHealth(await api.runDoctor())
+      setHealthError(null)
+    } catch (err) {
+      setHealthError(cleanError(err))
+    } finally {
+      setCheckingHealth(false)
+    }
+  }, [])
+
   /**
    * Loads the instance list. Callers set `refreshing` first; it is cleared here.
    * State is only set in the promise callbacks, never synchronously.
@@ -295,7 +337,10 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
           setInstances(list)
           setLoadError(null)
           void refreshRunning()
-          void checkLogins(list.filter((i) => !i.removed).map((i) => i.name))
+          const names = list.filter((i) => !i.removed).map((i) => i.name)
+          activeRef.current = names
+          void checkHealth()
+          void checkLogins(names)
         },
         (err: unknown) => {
           if (!latest()) return
@@ -306,7 +351,7 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
       .finally(() => {
         if (latest()) setRefreshing(false)
       })
-  }, [refreshRunning, checkLogins])
+  }, [refreshRunning, checkLogins, checkHealth])
 
   const refresh = useCallback(async () => {
     setRefreshing(true)
@@ -331,7 +376,10 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
         return next.length > MAX_RUNS ? next.slice(next.length - MAX_RUNS) : next
       })
     )
-    void api.getSettings().then(setSettings)
+    void api.getSettings().then((s) => {
+      settingsRef.current = s
+      setSettings(s)
+    })
     void api.getSystemInfo().then(setSystem)
     void loadInstances() // `refreshing` starts out true.
     return off
@@ -361,22 +409,29 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
     }
   }, [refresh, refreshRunning, checkLogins])
 
-  const updateSettings = useCallback(
-    async (patch: Partial<AppSettings>) => {
-      const next = await api.setSettings(patch)
+  /** Shows saved settings, and reloads what depends on the ones that changed. */
+  const applySettings = useCallback(
+    async (next: AppSettings) => {
+      const before = settingsRef.current
+      settingsRef.current = next
       setSettings(next)
-      if (patch.checkUsage !== undefined) {
+      if (next.checkUsage !== before.checkUsage) {
         // Forget usage fetched under the old setting, then check again.
         usageRef.current = {}
         setUsage({})
         await refresh()
       }
-      if (patch.cliPath !== undefined) {
+      if (next.cliPath !== before.cliPath) {
         await refreshSystem()
         await refresh()
       }
     },
     [refresh, refreshSystem]
+  )
+
+  const updateSettings = useCallback(
+    async (patch: Partial<AppSettings>) => applySettings(await api.setSettings(patch)),
+    [applySettings]
   )
 
   /** Runs a CLI command that changes instances, then reports and refreshes. */
@@ -401,17 +456,83 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
   )
 
   const start = useCallback(
-    async (name: string, options?: StartOptions) => {
+    async (name: string, options: StartOptions = {}, confirmed = false) => {
+      const home = system?.home
+      if (!confirmed && home) {
+        const s = settingsRef.current
+        const folder = options.cwd || startFolder(name, s, home)
+        const linked = otherInstanceFor(
+          folder,
+          name,
+          // A rule can outlive its instance.
+          s.folderRules.filter((r) => activeRef.current.includes(r.instance)),
+          home,
+          api.platform
+        )
+        if (linked) {
+          setDialog({ kind: 'wrong-instance', name, linked, folder, options })
+          return false
+        }
+      }
       try {
         await api.start(name, options)
         notify(t('Opened {name} in a new terminal', { name: commandFor(name) }), 'success')
         window.setTimeout(() => void refreshRunning(), 4000)
+        return true
       } catch (err) {
         notify(cleanError(err), 'error')
+        return false
       }
     },
-    [notify, refreshRunning]
+    [notify, refreshRunning, system]
   )
+
+  // Notifications of the main process, in the language of the app. A click shows the instance.
+  useEffect(
+    () =>
+      api.onAlert((a: AppAlert) => {
+        let title: string
+        let body = ''
+        switch (a.kind) {
+          case 'usage':
+            title = t('{name} used {percent} of its {limit} limit', { name: commandFor(a.name), percent: `${a.percent}%`, limit: tm(a.limit) })
+            body = a.resetsAt ? t('It resets {when}.', { when: untilTime(a.resetsAt) }) : ''
+            break
+          case 'reset':
+            title = t('The {limit} limit of {name} has reset', { name: commandFor(a.name), limit: tm(a.limit) })
+            break
+          case 'login':
+            title = t('{name} needs you to log in again', { name: commandFor(a.name) })
+            body = a.state === 'expired' ? t('Its login has expired.') : t('The server rejected its login.')
+        }
+        const n = new Notification(title, { body })
+        n.onclick = () => api.showWindow(a.name)
+        if (a.kind === 'login') void checkLogins([a.name], true)
+      }),
+    [checkLogins]
+  )
+
+  useEffect(() => api.onShowInstance((name) => setView({ page: 'instance', name })), [])
+  useEffect(
+    () =>
+      api.onOpenInstance((name) => {
+        setView({ page: 'instance', name })
+        void start(name)
+      }),
+    [start]
+  )
+
+  // The tray menu is drawn by the main process, with these texts.
+  useEffect(() => {
+    const limits = ['Current session', 'Weekly · all models', 'Weekly · Opus', 'Weekly · Sonnet']
+    api.setTrayLabels({
+      show: t('Show Claude Instances'),
+      open: t('Open in terminal'),
+      quit: t('Quit'),
+      tooltip: 'Claude Instances',
+      limits: Object.fromEntries(limits.map((l) => [l, tm(l)]))
+    })
+  }, [lang])
 
   const runAction = useCallback(
     async (name: string, id: ActionId, confirmed = false): Promise<boolean> => {
@@ -508,6 +629,9 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
     assistantOpen,
     dialog,
     notice,
+    health,
+    healthError,
+    checkingHealth,
 
     refresh,
     refreshSystem,
@@ -533,6 +657,19 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
     },
 
     start,
+    checkHealth,
+    fixCheck: async (check) => {
+      const args = check.fixArgs ?? []
+      if (args[0] === 'run') {
+        await start(args[1], {}, true)
+        return true
+      }
+      const ok = await mutate(() => api.fixDoctor(args), t('Done: {command}', { command: `claude-instances ${args.join(' ')}` }))
+      void checkHealth()
+      return ok
+    },
+    syncCopy: (from, to, items) =>
+      mutate(() => api.syncCopy(from, to, items), tn(items.length, 'Copied {n} item to {name}', 'Copied {n} items to {name}', { name: to })),
     runAction,
     startPlanSession,
     create: async (options, startAfter) => {
@@ -543,12 +680,16 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
     clone: (source, name) => mutate(() => api.clone(source, name), t("Cloned '{name}' to '{to}'", { name: source, to: name })),
     rename: async (oldName, newName) => {
       const ok = await mutate(() => api.rename(oldName, newName), t("Renamed '{name}' to '{to}'", { name: oldName, to: newName }))
+      if (ok) renameDrafts(oldName, newName)
+      // Its start folder and folder rules followed it.
+      if (ok) await applySettings(await api.getSettings())
       if (ok && view.page === 'instance' && view.name === oldName) setView({ ...view, name: newName })
       return ok
     },
     remove: async (names, purge) => {
       const label = names.map((n) => `'${n}'`).join(', ')
       const ok = await mutate(() => api.remove(names, purge), purge ? t('Deleted {names}', { names: label }) : t('Removed {names}; config kept', { names: label }))
+      if (ok && purge) names.forEach(forgetDrafts)
       if (ok && purge && view.page === 'instance' && names.includes(view.name)) setView({ page: 'instances' })
       return ok
     },

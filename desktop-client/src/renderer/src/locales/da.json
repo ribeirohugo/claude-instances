@@ -534,5 +534,91 @@
   "Reset auto mode": "Nulstil automatisk tilstand",
   "Removes the autoMode section from this instance's settings.json.": "Fjerner sektionen autoMode fra instansens settings.json.",
   "Removes the autoMode section from this instance's settings.json, so auto mode goes back to its defaults.": "Fjerner sektionen autoMode fra instansens settings.json, så automatisk tilstand vender tilbage til standardværdierne.",
-  "Auto mode reset to its defaults": "Automatisk tilstand er nulstillet til standardværdierne"
+  "Auto mode reset to its defaults": "Automatisk tilstand er nulstillet til standardværdierne",
+  "Keep running in the tray when the window is closed": "Fortsæt i meddelelsesområdet, når vinduet lukkes",
+  "Show notifications": "Vis notifikationer",
+  "Compare": "Sammenlign",
+  "{name} used {percent} of its {limit} limit": "{name} har brugt {percent} af grænsen \"{limit}\"",
+  "It resets {when}.": "Den nulstilles {when}.",
+  "The {limit} limit of {name} has reset": "Grænsen \"{limit}\" for {name} er nulstillet",
+  "{name} needs you to log in again": "Du skal logge ind igen i {name}",
+  "Its login has expired.": "Dens login er udløbet.",
+  "The server rejected its login.": "Serveren afviste dens login.",
+  "Show Claude Instances": "Vis Claude Instances",
+  "Quit": "Afslut",
+  "Done: {command}": "Udført: {command}",
+  "Different": "Forskellig",
+  "Only in {name}": "Kun i {name}",
+  "Same": "Ens",
+  "There is no other {ai} instance to compare with.": "Der er ingen anden instans af {ai} at sammenligne med.",
+  "Compares what copying a setup copies ({items}), each skill, agent or command on its own. Logins, history and sessions are never copied.": "Sammenligner det, der kopieres med en konfiguration ({items}), hver skill, agent eller kommando for sig. Logins, historik og sessioner kopieres aldrig.",
+  "Compare with": "Sammenlign med",
+  "Copy direction": "Kopieringsretning",
+  "Neither has any of these yet.": "Ingen af dem har noget af dette endnu.",
+  "Select all": "Vælg alle",
+  "Nothing to copy: {name} has the same already.": "Intet at kopiere: {name} har allerede det samme.",
+  "Copy to {name}?": "Kopiér til {name}?",
+  "These replace what {name} has. It keeps its own login, history, name badge and shared instructions.": "Dette erstatter det, {name} har. Den beholder sit eget login, sin historik, sin navnevisning og sine delte instruktioner.",
+  "Use the file on disk": "Brug filen på disken",
+  "{file} changed on disk": "{file} er ændret på disken",
+  "Save mine anyway": "Gem min version alligevel",
+  "It was changed after you opened it here, perhaps by {ai} or another editor. Saving your version overwrites that change.": "Den blev ændret, efter du åbnede den her, måske af {ai} eller en anden editor. Hvis du gemmer din version, overskrives den ændring.",
+  "Discard and open": "Kassér og åbn",
+  "Save and open": "Gem og åbn",
+  "Your editor opens the file as it is on disk, without your unsaved changes here.": "Din editor åbner filen, som den er på disken, uden dine ændringer her, der ikke er gemt.",
+  "Open {name} instead?": "Åbn {name} i stedet?",
+  "Open {name} anyway": "Åbn {name} alligevel",
+  "Your folder rules link {folder} to {linked}, not to {name}.": "Dine mapperegler knytter {folder} til {linked}, ikke til {name}.",
+  "Open settings": "Åbn indstillinger",
+  "Review": "Gennemgå",
+  "Fix": "Ret",
+  "What claude-instances doctor finds in your setup: Claude Code, PATH, launchers and accounts. Checking changes nothing.": "Det, claude-instances doctor finder i din konfiguration: Claude Code, PATH, startfiler og konti. Kontrollen ændrer intet.",
+  "Everything looks good.": "Alt ser godt ud.",
+  "Fix this?": "Ret dette?",
+  "Starts in {folder}": "Starter i {folder}",
+  "the default": "standard",
+  "Change": "Skift",
+  "Folder rules": "Mapperegler",
+  "Link project folders to instances. When you open an instance in a folder linked to another instance, the app asks first. A folder covers its subfolders; {star} is any one folder name, so {example} covers each project in ~/work.": "Knyt projektmapper til instanser. Når du åbner en instans i en mappe, der er knyttet til en anden instans, spørger appen først. En mappe omfatter sine undermapper; {star} er et vilkårligt mappenavn, så {example} omfatter hvert projekt i ~/work.",
+  "Add rule": "Tilføj regel",
+  "Start folder of each instance": "Startmappe for hver instans",
+  "Where “Open in terminal” starts each instance. Without one of its own, an instance starts in the folder of Settings → Opening instances.": "Hvor \"Åbn i terminal\" starter hver instans. Uden sin egen mappe starter en instans i mappen fra Indstillinger → Åbning af instanser.",
+  "Recent folders": "Seneste mapper",
+  "The folders you opened instances in from the app, offered again when you open one with options. They stay on this computer.": "De mapper, du har åbnet instanser i fra appen. De foreslås igen, når du åbner en med indstillinger, og bliver på denne computer.",
+  "Cleared the recent folders": "Seneste mapper er ryddet",
+  "Menu bar": "Menulinje",
+  "Tray": "Meddelelsesområde",
+  "Keep running in the menu bar when the window is closed": "Fortsæt i menulinjen, når vinduet lukkes",
+  "Its icon shows the plan usage of each instance and opens them. Automatic 5-hour sessions and notifications go on while the window is closed. Quit from its menu.": "Ikonet viser abonnementsforbruget for hver instans og kan åbne dem. Automatiske 5-timers-sessioner og notifikationer fortsætter, mens vinduet er lukket. Afslut fra ikonets menu.",
+  "Notifications": "Notifikationer",
+  "When an instance has used 80% of a plan limit, when that limit resets, and when a login stops working. Only while the app runs.": "Når en instans har brugt 80 % af en abonnementsgrænse, når grænsen nulstilles, og når et login holder op med at virke. Kun mens appen kører.",
+  "Checking plan usage is off (Settings → Privacy), so only logins are watched.": "Kontrol af abonnementsforbrug er slået fra (Indstillinger → Privatliv), så kun logins overvåges.",
+  "Copied {n} items to {name}": {
+    "one": "{n} element kopieret til {name}",
+    "other": "{n} elementer kopieret til {name}"
+  },
+  "{n} items can be copied": {
+    "one": "{n} element kan kopieres",
+    "other": "{n} elementer kan kopieres"
+  },
+  "Copy {n} items to {name}": {
+    "one": "Kopiér {n} element til {name}",
+    "other": "Kopiér {n} elementer til {name}"
+  },
+  "{n} problems stop instances from working.": {
+    "one": "{n} problem forhindrer instanser i at virke.",
+    "other": "{n} problemer forhindrer instanser i at virke."
+  },
+  "No problems, {n} warnings.": {
+    "one": "Ingen problemer, {n} advarsel.",
+    "other": "Ingen problemer, {n} advarsler."
+  },
+  "{n} checks passed": {
+    "one": "{n} kontrol bestået",
+    "other": "{n} kontroller bestået"
+  },
+  "{n} folders": {
+    "one": "{n} mappe",
+    "other": "{n} mapper"
+  }
 }

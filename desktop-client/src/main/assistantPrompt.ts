@@ -20,7 +20,9 @@ const SETTINGS: Record<AssistantSetting, string> = {
   showBackground: 'true or false: show the background commands of the app in the terminal panel',
   checkUsage: 'true or false: check the plan usage of the instances',
   sessionMessage: `text that starts the 5-hour session of a Claude plan, up to ${MAX_SESSION_MESSAGE} characters, not starting with /`,
-  autoStartSession: 'true or false: start those sessions automatically. Uses a little of the plan; needs checkUsage; not on macOS'
+  autoStartSession: 'true or false: start those sessions automatically. Uses a little of the plan; needs checkUsage; not on macOS',
+  closeToTray: 'true or false: closing the window keeps the app running in the tray (menu bar on macOS), so automatic sessions and notifications go on',
+  notifications: 'true or false: system notifications when plan usage reaches 80%, when a limit resets after that, and when a login expires'
 }
 
 /** The guides are written for GitHub: leaves out pictures and layout. */
@@ -76,8 +78,8 @@ When the user wants something the app can do, propose it: write one sentence abo
 The kinds, and nothing else:
 - {"kind":"settings","set":{...}} changes settings of the app. Only these keys:
 ${settings.join('\n')}
-  The custom path of the claude-instances program is not among them: the user sets it in Settings → Command line tool.
-- {"kind":"open","page":"instances"}, also "removed", "sessions" or "settings", opens a page.
+  The custom path of the claude-instances program is not among them: the user sets it in Settings → Command line tool. Nor are the start folder of each instance and the folder rules, also in Settings: the user sets those.
+- {"kind":"open","page":"instances"}, also "removed", "sessions", "health" (what doctor finds, with fixes) or "settings", opens a page.
 - {"kind":"open","page":"instance","name":"...","tab":"..."} opens an instance. Tabs: ${tabs.join(', ')}.
 - {"kind":"create","name":"work","from":"main"} creates an instance. The name is lowercase letters, digits and dashes, and not ${RESERVED_NAMES.join(', ')}. "from" copies the setup, never the login, of main or another instance; leave it out to start empty.
 - {"kind":"rename","name":"...","to":"..."} renames an instance.

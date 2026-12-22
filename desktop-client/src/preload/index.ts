@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
-import type { Api, CliRun } from '../shared/types'
+import type { Api, AppAlert, CliRun } from '../shared/types'
 
 const api: Api = {
   platform: process.platform,
@@ -22,7 +22,7 @@ const api: Api = {
   start: (name, options) => ipcRenderer.invoke('instances:start', name, options),
   runAction: (name, action) => ipcRenderer.invoke('instances:action', name, action),
   readConfigFile: (name, file) => ipcRenderer.invoke('config:read', name, file),
-  writeConfigFile: (name, file, text) => ipcRenderer.invoke('config:write', name, file, text),
+  writeConfigFile: (name, file, text, base) => ipcRenderer.invoke('config:write', name, file, text, base),
   openPath: (path) => ipcRenderer.invoke('shell:openPath', path),
   openConfigFile: (name, file) => ipcRenderer.invoke('shell:openConfigFile', name, file),
   openExternal: (url) => ipcRenderer.invoke('shell:openExternal', url),
@@ -52,7 +52,30 @@ const api: Api = {
     const handler = (_e: IpcRendererEvent, name: string, started: boolean): void => listener(name, started)
     ipcRenderer.on('account:planSession', handler)
     return () => ipcRenderer.removeListener('account:planSession', handler)
-  }
+  },
+  getRecentFolders: () => ipcRenderer.invoke('folders:recent'),
+  clearRecentFolders: () => ipcRenderer.invoke('folders:clearRecent'),
+  runDoctor: () => ipcRenderer.invoke('doctor:run'),
+  fixDoctor: (args) => ipcRenderer.invoke('doctor:fix', args),
+  syncPlan: (from, to) => ipcRenderer.invoke('sync:plan', from, to),
+  syncCopy: (from, to, items) => ipcRenderer.invoke('sync:copy', from, to, items),
+  onAlert: (listener) => {
+    const handler = (_e: IpcRendererEvent, alert: AppAlert): void => listener(alert)
+    ipcRenderer.on('app:alert', handler)
+    return () => ipcRenderer.removeListener('app:alert', handler)
+  },
+  onShowInstance: (listener) => {
+    const handler = (_e: IpcRendererEvent, name: string): void => listener(name)
+    ipcRenderer.on('app:showInstance', handler)
+    return () => ipcRenderer.removeListener('app:showInstance', handler)
+  },
+  onOpenInstance: (listener) => {
+    const handler = (_e: IpcRendererEvent, name: string): void => listener(name)
+    ipcRenderer.on('app:openInstance', handler)
+    return () => ipcRenderer.removeListener('app:openInstance', handler)
+  },
+  setTrayLabels: (labels) => ipcRenderer.send('tray:labels', labels),
+  showWindow: (name) => ipcRenderer.send('window:show', name)
 }
 
 contextBridge.exposeInMainWorld('api', api)

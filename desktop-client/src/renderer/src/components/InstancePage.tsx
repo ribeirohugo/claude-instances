@@ -28,13 +28,15 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { ACTION_GROUPS, ACTIONS, actionAvailable, actionCommand, getAction } from '../../../shared/actions'
 import { commandFor } from '../../../shared/names'
 import { planSessionState, sessionLimit } from '../../../shared/planSession'
+import { startFolder } from '../../../shared/projects'
 import type { EnvShell, Instance } from '../../../shared/types'
 import { api, isWindows } from '../api'
-import { absoluteTime, formatSize, planLabel, relativeTime, untilTime } from '../format'
+import { absoluteTime, cleanError, formatSize, planLabel, relativeTime, tildePath, untilTime } from '../format'
 import { dateLocale, msg, rich, t, tm } from '../i18n'
 import { START_SESSION, useStore, type InstanceTab } from '../store'
 import { MONO } from '../theme'
-import { BackIcon, cleanError, CommandBox, CopyButton, EmptyState, InstanceAvatar, LoginLabel, Mono, StatusLabel, UsageMeter } from './common'
+import { BackIcon, CommandBox, CopyButton, EmptyState, InstanceAvatar, LoginLabel, Mono, StatusLabel, UsageMeter } from './common'
+import { CompareTab } from './CompareTab'
 import { ConfigEditor } from './ConfigEditor'
 import { InstanceMenu } from './InstanceMenu'
 import { SessionsView } from './SessionsPage'
@@ -167,6 +169,47 @@ function UsageSection({ name }: { name: string }): ReactNode {
   )
 }
 
+/** Where Open in terminal starts this instance, and a way to change it. */
+function StartFolderField({ name }: { name: string }): ReactNode {
+  const { settings, updateSettings, system } = useStore()
+  const own = settings.instanceFolders[name]
+  const folder = startFolder(name, settings, system?.home ?? '~')
+  const set = (dir: string | null): void => {
+    const next = { ...settings.instanceFolders }
+    if (dir) next[name] = dir
+    else delete next[name]
+    void updateSettings({ instanceFolders: next })
+  }
+  return (
+    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+      <FolderOpenOutlined fontSize="small" sx={{ color: 'text.secondary' }} />
+      <Typography variant="body2" sx={{ flex: 1, minWidth: 0 }} noWrap>
+        {rich('Starts in {folder}', { folder: <Mono sx={{ fontSize: 12.5 }}>{tildePath(folder, system?.home)}</Mono> })}
+        {!own && (
+          <Typography component="span" variant="caption" sx={{ color: 'text.disabled' }}>
+            {' '}
+            ({t('the default')})
+          </Typography>
+        )}
+      </Typography>
+      <Button
+        size="small"
+        onClick={async () => {
+          const dir = await api.pickFolder(folder)
+          if (dir) set(dir)
+        }}
+      >
+        {t('Change')}
+      </Button>
+      {own && (
+        <Button size="small" onClick={() => set(null)}>
+          {t('Reset')}
+        </Button>
+      )}
+    </Stack>
+  )
+}
+
 function Overview({ instance, pids }: { instance: Instance; pids: number[] }): ReactNode {
   const { openDialog, notify, login, runAction, setShare } = useStore()
   const [sharing, setSharing] = useState(false)
@@ -272,6 +315,7 @@ function Overview({ instance, pids }: { instance: Instance; pids: number[] }): R
             }
           >
             <Stack spacing={1.25}>
+              <StartFolderField name={n} />
               <CommandBox label={t('Start a session')} command={cmd} />
               <CommandBox label={t('Continue the last conversation')} command={`${cmd} -c`} />
               <CommandBox label={t('Through the CLI')} command={`claude-instances run ${n}`} />
@@ -477,6 +521,7 @@ export function InstancePage({ name }: { name: string }): ReactNode {
     { value: 'overview', label: t('Overview') },
     ...(instance.removed ? [] : [{ value: 'actions' as const, label: t('Actions') }]),
     { value: 'sessions', label: t('Sessions') },
+    ...(instance.removed ? [] : [{ value: 'compare' as const, label: t('Compare') }]),
     { value: 'settings', label: 'settings.json' },
     { value: 'memory', label: 'CLAUDE.md' },
     { value: 'keybindings', label: t('Keybindings') },
@@ -558,9 +603,10 @@ export function InstancePage({ name }: { name: string }): ReactNode {
       {current === 'overview' && <Overview instance={instance} pids={pids} />}
       {current === 'actions' && <ActionsTab instance={instance} />}
       {current === 'sessions' && <SessionsView instance={name} />}
-      {current === 'settings' && <ConfigEditor name={name} file="settings.json" running={pids.length > 0} />}
-      {current === 'memory' && <ConfigEditor name={name} file="CLAUDE.md" running={pids.length > 0} />}
-      {current === 'keybindings' && <ConfigEditor name={name} file="keybindings.json" running={pids.length > 0} />}
+      {current === 'compare' && <CompareTab instance={instance} />}
+      {current === 'settings' && <ConfigEditor key={`${name}/settings.json`} name={name} file="settings.json" running={pids.length > 0} />}
+      {current === 'memory' && <ConfigEditor key={`${name}/CLAUDE.md`} name={name} file="CLAUDE.md" running={pids.length > 0} />}
+      {current === 'keybindings' && <ConfigEditor key={`${name}/keybindings.json`} name={name} file="keybindings.json" running={pids.length > 0} />}
       {current === 'shell' && <ShellTab name={name} />}
       {current === 'inspect' && <InspectTab instance={instance} pids={pids} />}
     </Box>

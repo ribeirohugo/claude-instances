@@ -9,6 +9,23 @@ const dir = mkdtempSync(join(tmpdir(), 'claude-instances-settings-'))
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
 describe('SettingsStore', () => {
+  it('keeps valid folders and rules, and drops the rest', () => {
+    const store = new SettingsStore(join(dir, 'folders.json'))
+    const good = { instanceFolders: { work: '/projects/work', main: '/code' }, folderRules: [{ pattern: '~/work/*', instance: 'work' }] }
+    expect(store.update(good)).toMatchObject(good)
+    expect(new SettingsStore(join(dir, 'folders.json')).get()).toMatchObject(good)
+    const bad = [
+      { instanceFolders: { 'Not valid': '/x' } },
+      { instanceFolders: { work: '' } },
+      { instanceFolders: [] },
+      { folderRules: [{ pattern: '~/x', instance: '../x' }] },
+      { folderRules: [{ pattern: '~/x', instance: 'work', extra: 1 }] },
+      { folderRules: {} },
+      { closeToTray: 'yes' }
+    ]
+    for (const patch of bad) expect(store.update(patch as never), JSON.stringify(patch)).toMatchObject({ ...good, closeToTray: false })
+  })
+
   it('never sends messages on its own unless told to', () => {
     expect(DEFAULT_SETTINGS.autoStartSession).toBe(false)
     // Saved by a version without the setting.

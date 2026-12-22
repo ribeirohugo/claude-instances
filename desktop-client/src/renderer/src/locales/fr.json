@@ -534,5 +534,91 @@
   "Reset auto mode": "Réinitialiser le mode auto",
   "Removes the autoMode section from this instance's settings.json.": "Supprime la section autoMode du settings.json de cette instance.",
   "Removes the autoMode section from this instance's settings.json, so auto mode goes back to its defaults.": "Supprime la section autoMode du settings.json de cette instance, pour que le mode auto revienne à ses valeurs par défaut.",
-  "Auto mode reset to its defaults": "Mode auto remis à ses valeurs par défaut"
+  "Auto mode reset to its defaults": "Mode auto remis à ses valeurs par défaut",
+  "Keep running in the tray when the window is closed": "Continuer dans la zone de notification quand la fenêtre est fermée",
+  "Show notifications": "Afficher les notifications",
+  "Compare": "Comparer",
+  "{name} used {percent} of its {limit} limit": "{name} a utilisé {percent} de la limite « {limit} »",
+  "It resets {when}.": "Réinitialisation {when}.",
+  "The {limit} limit of {name} has reset": "La limite « {limit} » de {name} a été réinitialisée",
+  "{name} needs you to log in again": "{name} demande une nouvelle connexion",
+  "Its login has expired.": "Sa connexion a expiré.",
+  "The server rejected its login.": "Le serveur a refusé sa connexion.",
+  "Show Claude Instances": "Afficher Claude Instances",
+  "Quit": "Quitter",
+  "Done: {command}": "Terminé : {command}",
+  "Different": "Différent",
+  "Only in {name}": "Seulement dans {name}",
+  "Same": "Identique",
+  "There is no other {ai} instance to compare with.": "Il n'y a pas d'autre instance de {ai} à comparer.",
+  "Compares what copying a setup copies ({items}), each skill, agent or command on its own. Logins, history and sessions are never copied.": "Compare ce que copie la copie d'une configuration ({items}), chaque skill, agent ou commande séparément. Les connexions, l'historique et les sessions ne sont jamais copiés.",
+  "Compare with": "Comparer avec",
+  "Copy direction": "Sens de la copie",
+  "Neither has any of these yet.": "Aucune des deux n'a encore ces éléments.",
+  "Select all": "Tout sélectionner",
+  "Nothing to copy: {name} has the same already.": "Rien à copier : {name} a déjà la même chose.",
+  "Copy to {name}?": "Copier vers {name} ?",
+  "These replace what {name} has. It keeps its own login, history, name badge and shared instructions.": "Ces éléments remplacent ceux de {name}. Elle garde sa connexion, son historique, son étiquette de nom et ses instructions partagées.",
+  "Use the file on disk": "Utiliser le fichier du disque",
+  "{file} changed on disk": "{file} a changé sur le disque",
+  "Save mine anyway": "Enregistrer ma version quand même",
+  "It was changed after you opened it here, perhaps by {ai} or another editor. Saving your version overwrites that change.": "Il a été modifié après son ouverture ici, peut-être par {ai} ou un autre éditeur. Enregistrer votre version écrase cette modification.",
+  "Discard and open": "Abandonner et ouvrir",
+  "Save and open": "Enregistrer et ouvrir",
+  "Your editor opens the file as it is on disk, without your unsaved changes here.": "Votre éditeur ouvre le fichier tel qu'il est sur le disque, sans vos modifications non enregistrées ici.",
+  "Open {name} instead?": "Ouvrir plutôt {name} ?",
+  "Open {name} anyway": "Ouvrir {name} quand même",
+  "Your folder rules link {folder} to {linked}, not to {name}.": "Vos règles de dossiers associent {folder} à {linked}, pas à {name}.",
+  "Open settings": "Ouvrir les paramètres",
+  "Review": "Examiner",
+  "Fix": "Corriger",
+  "What claude-instances doctor finds in your setup: Claude Code, PATH, launchers and accounts. Checking changes nothing.": "Ce que claude-instances doctor trouve dans votre configuration : Claude Code, le PATH, les lanceurs et les comptes. La vérification ne change rien.",
+  "Everything looks good.": "Tout va bien.",
+  "Fix this?": "Corriger ce point ?",
+  "Starts in {folder}": "Démarre dans {folder}",
+  "the default": "par défaut",
+  "Change": "Modifier",
+  "Folder rules": "Règles de dossiers",
+  "Link project folders to instances. When you open an instance in a folder linked to another instance, the app asks first. A folder covers its subfolders; {star} is any one folder name, so {example} covers each project in ~/work.": "Associez des dossiers de projets à des instances. Quand vous ouvrez une instance dans un dossier associé à une autre instance, l'application demande d'abord. Un dossier comprend ses sous-dossiers ; {star} remplace un nom de dossier, donc {example} comprend chaque projet de ~/work.",
+  "Add rule": "Ajouter une règle",
+  "Start folder of each instance": "Dossier de départ de chaque instance",
+  "Where “Open in terminal” starts each instance. Without one of its own, an instance starts in the folder of Settings → Opening instances.": "Où « Ouvrir dans le terminal » démarre chaque instance. Sans dossier à elle, une instance démarre dans celui de Paramètres → Ouverture des instances.",
+  "Recent folders": "Dossiers récents",
+  "The folders you opened instances in from the app, offered again when you open one with options. They stay on this computer.": "Les dossiers dans lesquels vous avez ouvert des instances depuis l'application, proposés à nouveau quand vous en ouvrez une avec des options. Ils restent sur cet ordinateur.",
+  "Cleared the recent folders": "Dossiers récents effacés",
+  "Menu bar": "Barre des menus",
+  "Tray": "Zone de notification",
+  "Keep running in the menu bar when the window is closed": "Continuer dans la barre des menus quand la fenêtre est fermée",
+  "Its icon shows the plan usage of each instance and opens them. Automatic 5-hour sessions and notifications go on while the window is closed. Quit from its menu.": "Son icône affiche l'utilisation du forfait de chaque instance et permet de les ouvrir. Les sessions automatiques de 5 heures et les notifications continuent quand la fenêtre est fermée. Pour quitter, utilisez son menu.",
+  "Notifications": "Notifications",
+  "When an instance has used 80% of a plan limit, when that limit resets, and when a login stops working. Only while the app runs.": "Quand une instance a utilisé 80 % d'une limite du forfait, quand cette limite est réinitialisée et quand une connexion ne fonctionne plus. Seulement quand l'application est en cours d'exécution.",
+  "Checking plan usage is off (Settings → Privacy), so only logins are watched.": "La vérification de l'utilisation du forfait est désactivée (Paramètres → Confidentialité) : seules les connexions sont surveillées.",
+  "Copied {n} items to {name}": {
+    "one": "{n} élément copié vers {name}",
+    "other": "{n} éléments copiés vers {name}"
+  },
+  "{n} items can be copied": {
+    "one": "{n} élément peut être copié",
+    "other": "{n} éléments peuvent être copiés"
+  },
+  "Copy {n} items to {name}": {
+    "one": "Copier {n} élément vers {name}",
+    "other": "Copier {n} éléments vers {name}"
+  },
+  "{n} problems stop instances from working.": {
+    "one": "{n} problème empêche les instances de fonctionner.",
+    "other": "{n} problèmes empêchent les instances de fonctionner."
+  },
+  "No problems, {n} warnings.": {
+    "one": "Aucun problème, {n} avertissement.",
+    "other": "Aucun problème, {n} avertissements."
+  },
+  "{n} checks passed": {
+    "one": "{n} vérification réussie",
+    "other": "{n} vérifications réussies"
+  },
+  "{n} folders": {
+    "one": "{n} dossier",
+    "other": "{n} dossiers"
+  }
 }

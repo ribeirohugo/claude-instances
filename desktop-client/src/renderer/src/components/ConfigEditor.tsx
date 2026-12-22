@@ -2,13 +2,15 @@ import CheckCircleOutlineRounded from '@mui/icons-material/CheckCircleOutlineRou
 import ErrorOutlineRounded from '@mui/icons-material/ErrorOutlineRounded'
 import OpenInNewRounded from '@mui/icons-material/OpenInNewRounded'
 import { Alert, Box, Button, LinearProgress, Paper, Stack, Typography } from '@mui/material'
-import { useCallback, useEffect, useState, type ChangeEvent, type KeyboardEvent, type ReactNode } from 'react'
-import type { ConfigFile } from '../../../shared/types'
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent, type ReactNode } from 'react'
+import type { ConfigFile, ConfigFileContent } from '../../../shared/types'
 import { api } from '../api'
+import { getDraft, keepDraft } from '../drafts'
 import { msg, t } from '../i18n'
 import { useStore } from '../store'
 import { MONO } from '../theme'
-import { cleanError } from './common'
+import { cleanError } from '../format'
+import { ChoiceDialog } from './common'
 
 const HINTS: Record<ConfigFile, string> = {
   'settings.json': msg(
@@ -30,46 +32,113 @@ function jsonProblem(text: string): string | null {
 
 export function ConfigEditor({ name, file, running }: { name: string; file: ConfigFile; running: boolean }): ReactNode {
   const { notify } = useStore()
-  const [loaded, setLoaded] = useState<{ path: string; exists: boolean; text: string } | null>(null)
+  const [loaded, setLoaded] = useState<ConfigFileContent | null>(null)
   const [text, setText] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  /** Saving found the file changed on disk: this is it now. */
+  const [conflict, setConflict] = useState<ConfigFileContent | null>(null)
+  /** The file changed on disk while there were unsaved changes here. */
+  const [changed, setChanged] = useState<ConfigFileContent | null>(null)
+  const [askOpen, setAskOpen] = useState(false)
   const isJson = file.endsWith('.json')
+  const loadedRef = useRef(loaded)
+  const textRef = useRef(text)
+  useEffect(() => {
+    loadedRef.current = loaded
+    textRef.current = text
+    if (loaded) keepDraft(name, file, loaded, text)
+  }, [name, file, loaded, text])
+
+  /** Shows the file as it is on disk, dropping unsaved changes. */
+  const take = useCallback((c: ConfigFileContent) => {
+    setLoaded(c)
+    setText(c.text)
+    setChanged(null)
+    setConflict(null)
+  }, [])
 
   // State is only set once the file has been read, never synchronously.
   const load = useCallback(
     () =>
       api.readConfigFile(name, file).then(
         (c) => {
-          setLoaded(c)
-          setText(c.text)
+          take(c)
           setError(null)
         },
         (err: unknown) => setError(cleanError(err))
       ),
-    [name, file]
+    [name, file, take]
   )
 
+  // Opened: with the unsaved changes of last time, if there are any.
   useEffect(() => {
-    void load()
-  }, [load])
+    void api.readConfigFile(name, file).then(
+      (c) => {
+        const draft = getDraft(name, file)
+        take(c)
+        if (!draft) return
+        setText(draft.text)
+        if (draft.loaded.version === c.version) return
+        setLoaded({ ...draft.loaded, path: c.path })
+        setChanged(c)
+      },
+      (err: unknown) => setError(cleanError(err))
+    )
+  }, [name, file, take])
+
+  // Back from another editor: show its change, or say there is one when it
+  // would replace unsaved changes here.
+  useEffect(() => {
+    const onFocus = (): void => {
+      void api.readConfigFile(name, file).then(
+        (c) => {
+          const l = loadedRef.current
+          if (!l) return
+          if (c.version === l.version) return setChanged(null)
+          if (textRef.current === l.text) take(c)
+          else setChanged(c)
+        },
+        () => undefined
+      )
+    }
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
+  }, [name, file, take])
 
   const dirty = loaded !== null && text !== loaded.text
   const problem = isJson ? jsonProblem(text) : null
 
-  const save = useCallback(async () => {
-    if (!dirty || problem) return
-    setSaving(true)
-    try {
-      await api.writeConfigFile(name, file, text)
-      setLoaded((l) => (l ? { ...l, exists: true, text } : l))
-      notify(running ? t('Saved {file}. Restart the instance if a change does not apply.', { file }) : t('Saved {file}', { file }), 'success')
-    } catch (err) {
-      notify(cleanError(err), 'error')
-    } finally {
-      setSaving(false)
-    }
-  }, [dirty, problem, name, file, text, running, notify])
+  /** Saves over the version `base` of the file; another one on disk is a conflict. */
+  const save = useCallback(
+    async (base = loaded?.version ?? null): Promise<boolean> => {
+      if (!loaded || problem) return false
+      setSaving(true)
+      try {
+        const r = await api.writeConfigFile(name, file, text, base)
+        if (!r.saved) {
+          setConflict(r.current)
+          return false
+        }
+        setLoaded(r.current)
+        setChanged(null)
+        setConflict(null)
+        notify(running ? t('Saved {file}. Restart the instance if a change does not apply.', { file }) : t('Saved {file}', { file }), 'success')
+        return true
+      } catch (err) {
+        notify(cleanError(err), 'error')
+        return false
+      } finally {
+        setSaving(false)
+      }
+    },
+    [loaded, problem, name, file, text, running, notify]
+  )
+
+  const openInEditor = (): void => {
+    setAskOpen(false)
+    void api.openConfigFile(name, file).then(load, (e) => notify(cleanError(e), 'error'))
+  }
 
   const format = (): void => {
     try {
@@ -97,11 +166,24 @@ export function ConfigEditor({ name, file, running }: { name: string; file: Conf
         <Button
           size="small"
           startIcon={<OpenInNewRounded />}
-          onClick={() => void api.openConfigFile(name, file).then(load, (e) => notify(cleanError(e), 'error'))}
+          onClick={() => (dirty ? setAskOpen(true) : openInEditor())}
         >
           {t('Open in editor')}
         </Button>
       </Stack>
+
+      {changed && (
+        <Alert
+          severity="warning"
+          action={
+            <Button color="inherit" size="small" onClick={() => take(changed)}>
+              {t('Use the file on disk')}
+            </Button>
+          }
+        >
+          {t('{file} changed on disk', { file })}
+        </Alert>
+      )}
 
       <Paper sx={{ border: 1, borderColor: problem ? 'error.main' : 'divider', overflow: 'hidden' }}>
         <Box
@@ -114,7 +196,7 @@ export function ConfigEditor({ name, file, running }: { name: string; file: Conf
           onKeyDown={(e: KeyboardEvent<HTMLTextAreaElement>) => {
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
               e.preventDefault()
-              void save()
+              if (dirty) void save()
             }
             if (e.key === 'Tab') {
               e.preventDefault()
@@ -175,6 +257,36 @@ export function ConfigEditor({ name, file, running }: { name: string; file: Conf
           {saving ? t('Saving…') : t('Save')}
         </Button>
       </Stack>
+
+      {conflict && (
+        <ChoiceDialog
+          title={t('{file} changed on disk', { file })}
+          onClose={() => setConflict(null)}
+          choices={[
+            { label: t('Use the file on disk'), onClick: () => take(conflict) },
+            { label: t('Save mine anyway'), main: true, danger: true, onClick: () => void save(conflict.version) }
+          ]}
+        >
+          <Typography variant="body2">
+            {t('It was changed after you opened it here, perhaps by {ai} or another editor. Saving your version overwrites that change.', {
+              ai: 'Claude Code'
+            })}
+          </Typography>
+        </ChoiceDialog>
+      )}
+
+      {askOpen && (
+        <ChoiceDialog
+          title={t('Unsaved changes')}
+          onClose={() => setAskOpen(false)}
+          choices={[
+            { label: t('Discard and open'), danger: true, onClick: openInEditor },
+            { label: t('Save and open'), main: true, onClick: () => void save().then((ok) => ok && openInEditor()) }
+          ]}
+        >
+          <Typography variant="body2">{t('Your editor opens the file as it is on disk, without your unsaved changes here.')}</Typography>
+        </ChoiceDialog>
+      )}
     </Stack>
   )
 }

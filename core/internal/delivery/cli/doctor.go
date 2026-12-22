@@ -82,16 +82,18 @@ func printChecks(s *streams, checks []usecase.Check) {
 }
 
 type checkJSON struct {
-	Status string `json:"status"`
-	Title  string `json:"title"`
-	Detail string `json:"detail,omitempty"`
-	Fix    string `json:"fix,omitempty"`
+	Status  string   `json:"status"`
+	ID      string   `json:"id"`
+	Title   string   `json:"title"`
+	Detail  string   `json:"detail,omitempty"`
+	Fix     string   `json:"fix,omitempty"`
+	FixArgs []string `json:"fixArgs,omitempty"`
 }
 
 func doctorJSON(checks []usecase.Check, failed bool) any {
 	out := make([]checkJSON, len(checks))
 	for i, c := range checks {
-		out[i] = checkJSON{Status: string(c.Status), Title: c.Title, Detail: c.Detail, Fix: c.Fix}
+		out[i] = checkJSON{Status: string(c.Status), ID: c.ID, Title: c.Title, Detail: c.Detail, Fix: c.Fix, FixArgs: c.FixArgs}
 	}
 	return struct {
 		OK     bool        `json:"ok"`

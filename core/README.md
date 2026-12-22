@@ -48,6 +48,7 @@ go run ./cmd/claude-instances self install
 | `rm <name>...`              | Remove commands; config kept unless `--purge` (`-y` to not ask); `--all` for every instance |
 | `prune`                     | Delete config folders of removed instances (`-y`)                       |
 | `share <name>...`           | Load `~/.claude/CLAUDE.md` in instances (`unshare`, `--all`)            |
+| `sync <from> <to> [item]`   | Compare two instances, and copy settings, skills or agents (`--all`, `--json`) |
 | `hi <name>...`              | Start the 5-hour session of a Claude plan, if none is running (`--all`, `--message`, `--force`) |
 | `env <name>`                | Print the line that points `claude` in this shell at an instance (`-u`, `--shell sh\|powershell\|cmd`) |
 | `version`                   | Print the version (`--json`)                                            |

@@ -190,6 +190,10 @@ A visual home for all your instances. It is built with Electron, React and Mater
 - **Start the 5-hour session** of a Claude plan with one click, or automatically if you turn that on. It sends a tiny message, only when no session is running.
 - **Manage:** create, clone, rename, delete and restore instances. Every dialog shows the equivalent CLI command.
 - **Open in terminal:** Windows Terminal, Terminal.app or your Linux terminal, with an optional project folder, `-c` (continue) and extra arguments.
+- **Projects:** give each instance a start folder, and link folders to instances: the app asks before it opens the wrong one there.
+- **Compare** two instances, and copy settings, skills or agents between them.
+- **Health:** what `claude-instances doctor` finds, with buttons to fix it.
+- **Tray and notifications:** keep it running with the window closed, and get told at 80% of a plan limit, when it resets, or when a login expires.
 - **Edit:** `settings.json` (with JSON validation), `CLAUDE.md` and keybindings for each instance.
 - **Built-in terminal panel** (<kbd>Ctrl</kbd>+<kbd>`</kbd>): shows every command the app runs, and lets you type your own.
 - **Light and dark** themes that follow your system.
@@ -233,6 +237,7 @@ Deep dive: **[How it works →](docs/how-it-works.md)**
 | `rm <name>…` | Remove the commands but keep the config folders. `--purge` deletes them too, `--all` takes every instance |
 | `prune` | Delete config folders kept by earlier `rm`s |
 | `share <name>…` | Load your `~/.claude/CLAUDE.md` in an instance too (new instances do by default). `unshare` stops it, `--all` takes every instance |
+| `sync <from> <to> [item…]` | Compare the setup of two instances, and copy settings, skills or agents between them (`--all` for everything that differs). Never logins or history |
 | `env <name>` | Print the line that points plain `claude` at an instance in the current shell |
 | `sessions [<name>]` | List, search, read (`show`), continue (`resume`) and delete (`rm`) the conversations of an instance, or of all of them. `resume` opens the session in the folder it ran in |
 | `hi <name>…` | Start the 5-hour session of the plan with a tiny message, only if none is running. `--all` takes every instance |

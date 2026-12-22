@@ -10,7 +10,6 @@ import {
   Chip,
   FormControlLabel,
   MenuItem,
-  Paper,
   Select,
   Stack,
   Switch,
@@ -27,33 +26,9 @@ import { api, isWindows, REPO_URL } from '../api'
 import { msg, rich, t, tm } from '../i18n'
 import { useStore } from '../store'
 import { Mono, PageHeader } from './common'
-
-function Card({ title, description, children }: { title: string; description?: ReactNode; children: ReactNode }): ReactNode {
-  return (
-    <Paper sx={{ border: 1, borderColor: 'divider', p: 2.5 }}>
-      <Typography variant="subtitle2">{title}</Typography>
-      {description && (
-        <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.25, mb: 1.5 }}>
-          {description}
-        </Typography>
-      )}
-      <Box sx={{ mt: description ? 0 : 1.5 }}>{children}</Box>
-    </Paper>
-  )
-}
-
-function Row({ label, value }: { label: string; value: ReactNode }): ReactNode {
-  return (
-    <Stack direction="row" sx={{ py: 0.75 }}>
-      <Typography variant="body2" sx={{ width: 170, color: 'text.secondary', flexShrink: 0 }}>
-        {label}
-      </Typography>
-      <Typography variant="body2" component="div" sx={{ wordBreak: 'break-all' }}>
-        {value}
-      </Typography>
-    </Stack>
-  )
-}
+import { Card, Row } from './settings/parts'
+import { ProjectsTab } from './settings/ProjectsTab'
+import { TrayTab } from './settings/TrayTab'
 
 function MessageField(): ReactNode {
   const { settings, updateSettings } = useStore()
@@ -217,6 +192,9 @@ export function SettingsPage(): ReactNode {
             </Stack>
           </Stack>
         </Card>
+
+        <ProjectsTab />
+        <TrayTab />
 
         <Card
           title={t('Command line tool')}

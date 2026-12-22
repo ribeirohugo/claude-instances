@@ -85,6 +85,19 @@ type Configs interface {
 	// deletes the file when nothing else is left. It returns the file, and
 	// false when the line was not there.
 	RemoveShare(name domain.Name) (string, bool, error)
+	// Entries lists, sorted, the items in dir that are files, and the
+	// entries inside those that are folders (skills/review), as
+	// slash-separated paths.
+	Entries(dir string, items []string) ([]string, error)
+	// SameItem reports whether item (a path from Entries) is the same in
+	// fromDir, the config folder of from, and in the config folder of to.
+	// The name badges of from and to, and the share line, do not count.
+	SameItem(from domain.Name, fromDir string, to domain.Name, item string) (bool, error)
+	// Replace replaces item in the config folder of name with a copy of it
+	// from srcDir. It refuses to write outside that folder, through a link.
+	Replace(srcDir string, name domain.Name, item string) error
+	// HasBadge reports whether the settings.json of name shows its badge.
+	HasBadge(name domain.Name) bool
 }
 
 // State reads Claude Code's state file (.claude.json).

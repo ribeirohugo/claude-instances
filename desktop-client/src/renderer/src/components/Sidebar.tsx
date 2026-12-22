@@ -1,15 +1,32 @@
 import ChatBubbleOutlineRounded from '@mui/icons-material/ChatBubbleOutlineRounded'
 import DeleteSweepOutlined from '@mui/icons-material/DeleteSweepOutlined'
+import HealthAndSafetyOutlined from '@mui/icons-material/HealthAndSafetyOutlined'
 import LayersOutlined from '@mui/icons-material/LayersOutlined'
 import MenuBookOutlined from '@mui/icons-material/MenuBookOutlined'
 import { Box, Chip, List, ListItemButton, ListItemIcon, ListItemText, Stack, Typography } from '@mui/material'
-import { alpha } from '@mui/material/styles'
+import { alpha, type Theme } from '@mui/material/styles'
 import type { ReactNode } from 'react'
 import { api, REPO_URL } from '../api'
 import { rich, t } from '../i18n'
 import { useStore, type View } from '../store'
+import { healthCount } from './HealthPage'
 
-function NavItem({ icon, label, count, selected, onClick }: { icon: ReactNode; label: string; count?: number; selected: boolean; onClick: () => void }): ReactNode {
+function NavItem({
+  icon,
+  label,
+  count,
+  color,
+  selected,
+  onClick
+}: {
+  icon: ReactNode
+  label: string
+  count?: number
+  /** A count that wants attention. */
+  color?: 'error' | 'warning'
+  selected: boolean
+  onClick: () => void
+}): ReactNode {
   return (
     <ListItemButton
       selected={selected}
@@ -29,14 +46,20 @@ function NavItem({ icon, label, count, selected, onClick }: { icon: ReactNode; l
       <ListItemIcon sx={{ minWidth: 34 }}>{icon}</ListItemIcon>
       <ListItemText primary={label} slotProps={{ primary: { sx: { fontSize: 13.5, fontWeight: 600 } } }} />
       {count !== undefined && (
-        <Chip size="small" label={count} sx={{ height: 20, fontSize: 11, bgcolor: (t) => alpha(t.palette.text.primary, 0.08) }} />
+        <Chip
+          size="small"
+          label={count}
+          color={color}
+          sx={{ height: 20, fontSize: 11, ...(color ? {} : { bgcolor: (t: Theme) => alpha(t.palette.text.primary, 0.08) }) }}
+        />
       )}
     </ListItemButton>
   )
 }
 
 export function Sidebar(): ReactNode {
-  const { view, navigate, active, removed, instances, system } = useStore()
+  const { view, navigate, active, removed, instances, system, health } = useStore()
+  const { problems, warnings } = healthCount(health?.checks)
   const is = (page: View['page']): boolean => view.page === page || (page === 'instances' && view.page === 'instance')
   const loaded = instances !== null
 
@@ -67,6 +90,14 @@ export function Sidebar(): ReactNode {
           label={t('Sessions')}
           selected={is('sessions')}
           onClick={() => navigate({ page: 'sessions' })}
+        />
+        <NavItem
+          icon={<HealthAndSafetyOutlined fontSize="small" />}
+          label={t('Health')}
+          count={problems + warnings > 0 ? problems + warnings : undefined}
+          color={problems > 0 ? 'error' : 'warning'}
+          selected={is('health')}
+          onClick={() => navigate({ page: 'health' })}
         />
         <NavItem
           icon={<DeleteSweepOutlined fontSize="small" />}

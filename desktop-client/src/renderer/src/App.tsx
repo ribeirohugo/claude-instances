@@ -9,6 +9,7 @@ import { api } from './api'
 import { AssistantPanel } from './components/AssistantPanel'
 import { ConsolePanel } from './components/ConsolePanel'
 import { Dialogs } from './components/Dialogs'
+import { HealthPage } from './components/HealthPage'
 import { InstancePage } from './components/InstancePage'
 import { InstancesPage } from './components/InstancesPage'
 import { RemovedPage } from './components/RemovedPage'
@@ -34,6 +35,8 @@ function Page(): ReactNode {
       return <RemovedPage />
     case 'sessions':
       return <SessionsPage />
+    case 'health':
+      return <HealthPage />
     case 'settings':
       return <SettingsPage />
     default:

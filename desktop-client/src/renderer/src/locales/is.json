@@ -534,5 +534,91 @@
   "Reset auto mode": "Endurstilla sjálfvirkan ham",
   "Removes the autoMode section from this instance's settings.json.": "Fjarlægir hlutann autoMode úr settings.json þessa tilviks.",
   "Removes the autoMode section from this instance's settings.json, so auto mode goes back to its defaults.": "Fjarlægir hlutann autoMode úr settings.json þessa tilviks, svo sjálfvirkur hamur fari aftur í sjálfgefnar stillingar.",
-  "Auto mode reset to its defaults": "Sjálfvirkur hamur endurstilltur á sjálfgefnar stillingar"
+  "Auto mode reset to its defaults": "Sjálfvirkur hamur endurstilltur á sjálfgefnar stillingar",
+  "Keep running in the tray when the window is closed": "Halda áfram í kerfisbakkanum þegar glugganum er lokað",
+  "Show notifications": "Sýna tilkynningar",
+  "Compare": "Bera saman",
+  "{name} used {percent} of its {limit} limit": "{name} hefur notað {percent} af hámarkinu „{limit}“",
+  "It resets {when}.": "Það endurstillist {when}.",
+  "The {limit} limit of {name} has reset": "Hámarkið „{limit}“ hjá {name} hefur endurstillst",
+  "{name} needs you to log in again": "Þú þarft að skrá þig aftur inn í {name}",
+  "Its login has expired.": "Innskráningin er útrunnin.",
+  "The server rejected its login.": "Þjónninn hafnaði innskráningunni.",
+  "Show Claude Instances": "Sýna Claude Instances",
+  "Quit": "Hætta",
+  "Done: {command}": "Lokið: {command}",
+  "Different": "Ólíkt",
+  "Only in {name}": "Aðeins í {name}",
+  "Same": "Eins",
+  "There is no other {ai} instance to compare with.": "Ekkert annað tilvik af {ai} er til að bera saman við.",
+  "Compares what copying a setup copies ({items}), each skill, agent or command on its own. Logins, history and sessions are never copied.": "Ber saman það sem afritast með uppsetningu ({items}), hverja færni, hvern fulltrúa eða hverja skipun fyrir sig. Innskráningar, ferill og lotur eru aldrei afrituð.",
+  "Compare with": "Bera saman við",
+  "Copy direction": "Afritunarátt",
+  "Neither has any of these yet.": "Hvorugt er með neitt af þessu enn.",
+  "Select all": "Velja allt",
+  "Nothing to copy: {name} has the same already.": "Ekkert að afrita: {name} er nú þegar með það sama.",
+  "Copy to {name}?": "Afrita í {name}?",
+  "These replace what {name} has. It keeps its own login, history, name badge and shared instructions.": "Þetta kemur í stað þess sem {name} er með. Það heldur eigin innskráningu, ferli, nafnmerki og samnýttum leiðbeiningum.",
+  "Use the file on disk": "Nota skrána á disknum",
+  "{file} changed on disk": "{file} breyttist á disknum",
+  "Save mine anyway": "Vista mína útgáfu samt",
+  "It was changed after you opened it here, perhaps by {ai} or another editor. Saving your version overwrites that change.": "Henni var breytt eftir að þú opnaðir hana hér, hugsanlega af {ai} eða öðrum ritli. Ef þú vistar þína útgáfu er skrifað yfir þá breytingu.",
+  "Discard and open": "Henda og opna",
+  "Save and open": "Vista og opna",
+  "Your editor opens the file as it is on disk, without your unsaved changes here.": "Ritillinn þinn opnar skrána eins og hún er á disknum, án óvistaðra breytinga þinna hér.",
+  "Open {name} instead?": "Opna {name} í staðinn?",
+  "Open {name} anyway": "Opna {name} samt",
+  "Your folder rules link {folder} to {linked}, not to {name}.": "Möppureglurnar þínar tengja {folder} við {linked}, ekki við {name}.",
+  "Open settings": "Opna stillingar",
+  "Review": "Skoða",
+  "Fix": "Laga",
+  "What claude-instances doctor finds in your setup: Claude Code, PATH, launchers and accounts. Checking changes nothing.": "Það sem claude-instances doctor finnur í uppsetningunni þinni: Claude Code, PATH, ræsar og reikningar. Athugunin breytir engu.",
+  "Everything looks good.": "Allt lítur vel út.",
+  "Fix this?": "Laga þetta?",
+  "Starts in {folder}": "Byrjar í {folder}",
+  "the default": "sjálfgefið",
+  "Change": "Breyta",
+  "Folder rules": "Möppureglur",
+  "Link project folders to instances. When you open an instance in a folder linked to another instance, the app asks first. A folder covers its subfolders; {star} is any one folder name, so {example} covers each project in ~/work.": "Tengdu verkefnamöppur við tilvik. Þegar þú opnar tilvik í möppu sem er tengd öðru tilviki spyr forritið fyrst. Mappa nær yfir undirmöppur sínar; {star} er hvaða möppuheiti sem er, svo {example} nær yfir hvert verkefni í ~/work.",
+  "Add rule": "Bæta við reglu",
+  "Start folder of each instance": "Upphafsmappa hvers tilviks",
+  "Where “Open in terminal” starts each instance. Without one of its own, an instance starts in the folder of Settings → Opening instances.": "Hvar „Opna í skjáhermi“ ræsir hvert tilvik. Án eigin möppu byrjar tilvik í möppunni úr Stillingar → Opnun tilvika.",
+  "Recent folders": "Nýlegar möppur",
+  "The folders you opened instances in from the app, offered again when you open one with options. They stay on this computer.": "Möppurnar sem þú hefur opnað tilvik í úr forritinu, boðnar aftur þegar þú opnar eitt með valkostum. Þær eru áfram á þessari tölvu.",
+  "Cleared the recent folders": "Nýlegar möppur hreinsaðar",
+  "Menu bar": "Valmyndastika",
+  "Tray": "Kerfisbakki",
+  "Keep running in the menu bar when the window is closed": "Halda áfram í valmyndastikunni þegar glugganum er lokað",
+  "Its icon shows the plan usage of each instance and opens them. Automatic 5-hour sessions and notifications go on while the window is closed. Quit from its menu.": "Táknið sýnir notkun áskriftar hvers tilviks og opnar þau. Sjálfvirkar 5 tíma lotur og tilkynningar halda áfram meðan glugginn er lokaður. Hættu úr valmynd táknsins.",
+  "Notifications": "Tilkynningar",
+  "When an instance has used 80% of a plan limit, when that limit resets, and when a login stops working. Only while the app runs.": "Þegar tilvik hefur notað 80% af hámarki áskriftar, þegar það hámark endurstillist og þegar innskráning hættir að virka. Aðeins meðan forritið er í gangi.",
+  "Checking plan usage is off (Settings → Privacy), so only logins are watched.": "Slökkt er á athugun á notkun áskriftar (Stillingar → Persónuvernd), svo aðeins er fylgst með innskráningum.",
+  "Copied {n} items to {name}": {
+    "one": "{n} atriði afritað í {name}",
+    "other": "{n} atriði afrituð í {name}"
+  },
+  "{n} items can be copied": {
+    "one": "Hægt er að afrita {n} atriði",
+    "other": "Hægt er að afrita {n} atriði"
+  },
+  "Copy {n} items to {name}": {
+    "one": "Afrita {n} atriði í {name}",
+    "other": "Afrita {n} atriði í {name}"
+  },
+  "{n} problems stop instances from working.": {
+    "one": "{n} vandamál kemur í veg fyrir að tilvik virki.",
+    "other": "{n} vandamál koma í veg fyrir að tilvik virki."
+  },
+  "No problems, {n} warnings.": {
+    "one": "Engin vandamál, {n} viðvörun.",
+    "other": "Engin vandamál, {n} viðvaranir."
+  },
+  "{n} checks passed": {
+    "one": "{n} athugun stóðst",
+    "other": "{n} athuganir stóðust"
+  },
+  "{n} folders": {
+    "one": "{n} mappa",
+    "other": "{n} möppur"
+  }
 }

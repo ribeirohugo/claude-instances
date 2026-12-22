@@ -27,7 +27,8 @@ export interface AppSnapshot {
  * because its path has the user's name.
  */
 export function describeApp(s: AppSnapshot, now = new Date()): Record<string, unknown> {
-  const { cliPath, ...settings } = s.settings
+  // Folders are paths, which may have the user's name.
+  const { cliPath, instanceFolders, folderRules, ...settings } = s.settings
   const { system } = s
   return {
     time: now.toISOString(),
@@ -48,7 +49,12 @@ export function describeApp(s: AppSnapshot, now = new Date()): Record<string, un
       customPathSet: cliPath !== ''
     },
     claudeCode: system && (system.claude.found ? system.claude.version : 'not installed'),
-    settings: { ...settings, defaultCwd: tildePath(settings.defaultCwd, system?.home) },
+    settings: {
+      ...settings,
+      defaultCwd: tildePath(settings.defaultCwd, system?.home),
+      instancesWithOwnStartFolder: Object.keys(instanceFolders),
+      folderRules: folderRules.length
+    },
     instances: s.active.map((i) => {
       const login = s.login[i.name]
       const usage = s.usage[i.name]
@@ -96,7 +102,9 @@ const SETTING_LABELS: Record<AssistantSetting, string> = {
   showBackground: msg('Show background commands'),
   checkUsage: msg('Check plan usage'),
   sessionMessage: msg('Session message'),
-  autoStartSession: msg('Start sessions automatically (uses a little of the plan)')
+  autoStartSession: msg('Start sessions automatically (uses a little of the plan)'),
+  closeToTray: msg('Keep running in the tray when the window is closed'),
+  notifications: msg('Show notifications')
 }
 
 const VALUE_LABELS: Partial<Record<AssistantSetting, Record<string, string>>> = {
@@ -117,6 +125,7 @@ const TAB_LABELS: Partial<Record<AssistantTab, string>> = {
   overview: msg('Overview'),
   actions: msg('Actions'),
   sessions: msg('Sessions'),
+  compare: msg('Compare'),
   keybindings: msg('Keybindings'),
   shell: msg('Shell'),
   inspect: msg('Inspect')
@@ -148,7 +157,7 @@ export function describeProposal(p: Proposal, settings: AppSettings): ProposalVi
         button: t('Apply')
       }
     case 'open': {
-      const pages = { instances: t('Instances'), removed: t('Removed'), sessions: t('Sessions'), settings: t('Settings') }
+      const pages = { instances: t('Instances'), removed: t('Removed'), sessions: t('Sessions'), health: t('Health'), settings: t('Settings') }
       const page = p.page === 'instance' ? p.name : pages[p.page]
       const tab = p.page === 'instance' && p.tab ? ` → ${tabLabel(p.tab)}` : ''
       return { title: t('Go to {page}', { page: page + tab }), details: [], button: t('Open') }

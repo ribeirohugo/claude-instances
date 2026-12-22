@@ -1,6 +1,22 @@
 import ArrowBackRounded from '@mui/icons-material/ArrowBackRounded'
 import ContentCopyRounded from '@mui/icons-material/ContentCopyRounded'
-import { Avatar, Box, IconButton, LinearProgress, Skeleton, Stack, Tooltip, Typography, type SxProps, type Theme } from '@mui/material'
+import {
+  Avatar,
+  Box,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  IconButton,
+  LinearProgress,
+  Skeleton,
+  Stack,
+  Tooltip,
+  Typography,
+  type SxProps,
+  type Theme
+} from '@mui/material'
 import { alpha, useTheme } from '@mui/material/styles'
 import type { ReactNode } from 'react'
 import type { LoginState, LoginStatus, PlanUsage, UsageLimit } from '../../../shared/types'
@@ -339,5 +355,33 @@ export function UsageMini({ login, usage }: { login: LoginStatus | undefined; us
         ))}
       </Stack>
     </Tooltip>
+  )
+}
+
+export interface Choice {
+  label: string
+  onClick: () => void
+  /** The main choice is filled; a dangerous one is red. */
+  main?: boolean
+  danger?: boolean
+}
+
+/** A question with a few answers. Closing it, or Cancel, is always one of them. */
+export function ChoiceDialog({ title, children, choices, onClose }: { title: string; children: ReactNode; choices: Choice[]; onClose: () => void }): ReactNode {
+  return (
+    <Dialog open onClose={onClose} fullWidth maxWidth="sm">
+      <DialogTitle sx={{ fontWeight: 600 }}>{title}</DialogTitle>
+      <DialogContent>
+        <Stack spacing={1.5}>{children}</Stack>
+      </DialogContent>
+      <DialogActions sx={{ px: 3, pb: 2.5 }}>
+        <Button onClick={onClose}>{t('Cancel')}</Button>
+        {choices.map((c) => (
+          <Button key={c.label} variant={c.main ? 'contained' : 'text'} color={c.danger ? 'error' : 'primary'} onClick={c.onClick}>
+            {c.label}
+          </Button>
+        ))}
+      </DialogActions>
+    </Dialog>
   )
 }

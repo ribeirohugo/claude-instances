@@ -124,7 +124,7 @@ func (a *App) root(s *streams) *cobra.Command {
 	)
 	for _, c := range []*cobra.Command{
 		a.createCmd(s), a.cloneCmd(s), a.listCmd(s), a.inspectCmd(s), a.runCmd(),
-		a.renameCmd(s), a.removeCmd(s), a.pruneCmd(s), a.shareCmd(s), a.unshareCmd(s), a.envCmd(s), a.sessionsCmd(s), a.hiCmd(s),
+		a.renameCmd(s), a.removeCmd(s), a.pruneCmd(s), a.shareCmd(s), a.unshareCmd(s), a.syncCmd(s), a.envCmd(s), a.sessionsCmd(s), a.hiCmd(s),
 	} {
 		c.GroupID = "instances"
 		root.AddCommand(c)

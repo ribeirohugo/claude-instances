@@ -67,6 +67,8 @@ Yes, in separate terminals, even in the same project folder. Each one uses its o
 
 No. `claude` and `~/.claude` are never modified. They show up as `main` in `ls` and in the app, but `rm main` and `rename main` are refused. The only exception: the desktop app writes to `~/.claude` when you save a file in its editor for `main`.
 
+To copy some of it later, or from one instance to another, use [`claude-instances sync`](cli-reference.md#sync) or the **Compare** tab of the app.
+
 </details>
 
 <details>

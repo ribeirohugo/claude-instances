@@ -47,13 +47,14 @@ export const MAX_QUESTION = 4000
 
 /**
  * Settings the assistant may propose to change. Not `cliPath`: it is a program
- * the app runs, so only the user sets it.
+ * the app runs, so only the user sets it. Not the folders of instances and the
+ * folder rules either: they hold paths, which are not sent to it.
  */
-export type AssistantSetting = Exclude<keyof AppSettings, 'cliPath'>
+export type AssistantSetting = Exclude<keyof AppSettings, 'cliPath' | 'instanceFolders' | 'folderRules'>
 
 export type Proposal =
   | { kind: 'settings'; set: Partial<Pick<AppSettings, AssistantSetting>> }
-  | { kind: 'open'; page: 'instances' | 'removed' | 'sessions' | 'settings' }
+  | { kind: 'open'; page: 'instances' | 'removed' | 'sessions' | 'health' | 'settings' }
   | { kind: 'open'; page: 'instance'; name: string; tab?: AssistantTab }
   /** `from`: copy the setup of main or of an instance; without it, start empty. */
   | { kind: 'create'; name: string; from?: string }
@@ -70,6 +71,7 @@ export const INSTANCE_TABS = {
   overview: 'Overview',
   actions: 'Actions',
   sessions: 'Sessions',
+  compare: 'Compare',
   settings: 'settings.json',
   memory: 'CLAUDE.md',
   keybindings: 'Keybindings',

@@ -527,5 +527,84 @@
   "Reset auto mode": "重置自动模式",
   "Removes the autoMode section from this instance's settings.json.": "从此实例的 settings.json 中移除 autoMode 部分。",
   "Removes the autoMode section from this instance's settings.json, so auto mode goes back to its defaults.": "从此实例的 settings.json 中移除 autoMode 部分，使自动模式恢复默认值。",
-  "Auto mode reset to its defaults": "自动模式已重置为默认值"
+  "Auto mode reset to its defaults": "自动模式已重置为默认值",
+  "Keep running in the tray when the window is closed": "关闭窗口后继续在托盘中运行",
+  "Show notifications": "显示通知",
+  "Compare": "比较",
+  "{name} used {percent} of its {limit} limit": "{name} 已使用“{limit}”限额的 {percent}",
+  "It resets {when}.": "将于{when}重置。",
+  "The {limit} limit of {name} has reset": "{name} 的“{limit}”限额已重置",
+  "{name} needs you to log in again": "{name} 需要你重新登录",
+  "Its login has expired.": "其登录已过期。",
+  "The server rejected its login.": "服务器拒绝了其登录。",
+  "Show Claude Instances": "显示 Claude Instances",
+  "Quit": "退出",
+  "Done: {command}": "已完成：{command}",
+  "Different": "不同",
+  "Only in {name}": "仅在 {name} 中",
+  "Same": "相同",
+  "There is no other {ai} instance to compare with.": "没有其他可比较的 {ai} 实例。",
+  "Compares what copying a setup copies ({items}), each skill, agent or command on its own. Logins, history and sessions are never copied.": "比较复制配置时会复制的内容（{items}），每个技能、代理或命令单独列出。登录信息、历史记录和会话绝不会被复制。",
+  "Compare with": "比较对象",
+  "Copy direction": "复制方向",
+  "Neither has any of these yet.": "两者都还没有这些内容。",
+  "Select all": "全选",
+  "Nothing to copy: {name} has the same already.": "没有可复制的内容：{name} 已有相同内容。",
+  "Copy to {name}?": "复制到 {name}？",
+  "These replace what {name} has. It keeps its own login, history, name badge and shared instructions.": "这些内容将替换 {name} 中已有的内容。它会保留自己的登录信息、历史记录、名称标识和共享指令。",
+  "Use the file on disk": "使用磁盘上的文件",
+  "{file} changed on disk": "{file} 在磁盘上已更改",
+  "Save mine anyway": "仍然保存我的版本",
+  "It was changed after you opened it here, perhaps by {ai} or another editor. Saving your version overwrites that change.": "你在此处打开该文件后，它已被更改，可能是由 {ai} 或其他编辑器更改的。保存你的版本会覆盖该更改。",
+  "Discard and open": "放弃并打开",
+  "Save and open": "保存并打开",
+  "Your editor opens the file as it is on disk, without your unsaved changes here.": "编辑器会打开磁盘上的文件，不包含你在此处未保存的更改。",
+  "Open {name} instead?": "改为打开 {name}？",
+  "Open {name} anyway": "仍然打开 {name}",
+  "Your folder rules link {folder} to {linked}, not to {name}.": "你的文件夹规则将 {folder} 关联到 {linked}，而不是 {name}。",
+  "Open settings": "打开设置",
+  "Review": "查看",
+  "Fix": "修复",
+  "What claude-instances doctor finds in your setup: Claude Code, PATH, launchers and accounts. Checking changes nothing.": "claude-instances doctor 在你的配置中发现的情况：Claude Code、PATH、启动器和账户。检查不会更改任何内容。",
+  "Everything looks good.": "一切正常。",
+  "Fix this?": "修复此问题？",
+  "Starts in {folder}": "在 {folder} 中启动",
+  "the default": "默认",
+  "Change": "更改",
+  "Folder rules": "文件夹规则",
+  "Link project folders to instances. When you open an instance in a folder linked to another instance, the app asks first. A folder covers its subfolders; {star} is any one folder name, so {example} covers each project in ~/work.": "将项目文件夹关联到实例。当你在关联到另一个实例的文件夹中打开实例时，应用会先询问。文件夹包含其子文件夹；{star} 表示任意一个文件夹名称，因此 {example} 包含 ~/work 中的每个项目。",
+  "Add rule": "添加规则",
+  "Start folder of each instance": "每个实例的起始文件夹",
+  "Where “Open in terminal” starts each instance. Without one of its own, an instance starts in the folder of Settings → Opening instances.": "“在终端中打开”启动每个实例的位置。如果实例没有自己的文件夹，则在“设置 → 打开实例”中的文件夹启动。",
+  "Recent folders": "最近的文件夹",
+  "The folders you opened instances in from the app, offered again when you open one with options. They stay on this computer.": "你从应用中打开实例时所用的文件夹，使用选项打开实例时会再次提供。它们只保留在此电脑上。",
+  "Cleared the recent folders": "已清除最近的文件夹",
+  "Menu bar": "菜单栏",
+  "Tray": "托盘",
+  "Keep running in the menu bar when the window is closed": "关闭窗口后继续在菜单栏中运行",
+  "Its icon shows the plan usage of each instance and opens them. Automatic 5-hour sessions and notifications go on while the window is closed. Quit from its menu.": "其图标会显示每个实例的套餐用量，并可打开实例。窗口关闭时，自动 5 小时会话和通知会继续运行。可从图标的菜单退出。",
+  "Notifications": "通知",
+  "When an instance has used 80% of a plan limit, when that limit resets, and when a login stops working. Only while the app runs.": "当实例已使用套餐限额的 80%、该限额重置，以及登录失效时通知。仅在应用运行时有效。",
+  "Checking plan usage is off (Settings → Privacy), so only logins are watched.": "套餐用量检查已关闭（设置 → 隐私），因此只监视登录状态。",
+  "Copied {n} items to {name}": {
+    "other": "已将 {n} 项复制到 {name}"
+  },
+  "{n} items can be copied": {
+    "other": "可复制 {n} 项"
+  },
+  "Copy {n} items to {name}": {
+    "other": "将 {n} 项复制到 {name}"
+  },
+  "{n} problems stop instances from working.": {
+    "other": "{n} 个问题导致实例无法运行。"
+  },
+  "No problems, {n} warnings.": {
+    "other": "没有问题，{n} 个警告。"
+  },
+  "{n} checks passed": {
+    "other": "{n} 项检查已通过"
+  },
+  "{n} folders": {
+    "other": "{n} 个文件夹"
+  }
 }

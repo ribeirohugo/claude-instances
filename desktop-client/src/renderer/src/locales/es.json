@@ -534,5 +534,91 @@
   "Reset auto mode": "Restablecer el modo automático",
   "Removes the autoMode section from this instance's settings.json.": "Quita la sección autoMode del settings.json de esta instancia.",
   "Removes the autoMode section from this instance's settings.json, so auto mode goes back to its defaults.": "Quita la sección autoMode del settings.json de esta instancia, para que el modo automático vuelva a sus valores predeterminados.",
-  "Auto mode reset to its defaults": "Modo automático restablecido a sus valores predeterminados"
+  "Auto mode reset to its defaults": "Modo automático restablecido a sus valores predeterminados",
+  "Keep running in the tray when the window is closed": "Seguir en ejecución en la bandeja al cerrar la ventana",
+  "Show notifications": "Mostrar notificaciones",
+  "Compare": "Comparar",
+  "{name} used {percent} of its {limit} limit": "{name} ha usado el {percent} del límite «{limit}»",
+  "It resets {when}.": "Se restablece {when}.",
+  "The {limit} limit of {name} has reset": "El límite «{limit}» de {name} se ha restablecido",
+  "{name} needs you to log in again": "{name} necesita que vuelvas a iniciar sesión",
+  "Its login has expired.": "Su login ha caducado.",
+  "The server rejected its login.": "El servidor rechazó su login.",
+  "Show Claude Instances": "Mostrar Claude Instances",
+  "Quit": "Salir",
+  "Done: {command}": "Hecho: {command}",
+  "Different": "Diferente",
+  "Only in {name}": "Solo en {name}",
+  "Same": "Igual",
+  "There is no other {ai} instance to compare with.": "No hay otra instancia de {ai} con la que comparar.",
+  "Compares what copying a setup copies ({items}), each skill, agent or command on its own. Logins, history and sessions are never copied.": "Compara lo que se copia al copiar una configuración ({items}), con cada skill, agente o comando por separado. Los logins, el historial y las sesiones nunca se copian.",
+  "Compare with": "Comparar con",
+  "Copy direction": "Sentido de la copia",
+  "Neither has any of these yet.": "Ninguna de las dos tiene aún nada de esto.",
+  "Select all": "Seleccionar todo",
+  "Nothing to copy: {name} has the same already.": "Nada que copiar: {name} ya tiene lo mismo.",
+  "Copy to {name}?": "¿Copiar a {name}?",
+  "These replace what {name} has. It keeps its own login, history, name badge and shared instructions.": "Estos elementos reemplazan lo que tiene {name}. Conserva su propio login, historial, etiqueta con el nombre e instrucciones compartidas.",
+  "Use the file on disk": "Usar el archivo del disco",
+  "{file} changed on disk": "{file} ha cambiado en el disco",
+  "Save mine anyway": "Guardar mi versión de todos modos",
+  "It was changed after you opened it here, perhaps by {ai} or another editor. Saving your version overwrites that change.": "Ha cambiado después de que lo abrieras aquí, quizá por {ai} u otro editor. Guardar tu versión sobrescribe ese cambio.",
+  "Discard and open": "Descartar y abrir",
+  "Save and open": "Guardar y abrir",
+  "Your editor opens the file as it is on disk, without your unsaved changes here.": "Tu editor abre el archivo tal como está en el disco, sin los cambios sin guardar de aquí.",
+  "Open {name} instead?": "¿Abrir {name} en su lugar?",
+  "Open {name} anyway": "Abrir {name} de todos modos",
+  "Your folder rules link {folder} to {linked}, not to {name}.": "Tus reglas de carpetas asocian {folder} con {linked}, no con {name}.",
+  "Open settings": "Abrir ajustes",
+  "Review": "Revisar",
+  "Fix": "Corregir",
+  "What claude-instances doctor finds in your setup: Claude Code, PATH, launchers and accounts. Checking changes nothing.": "Lo que claude-instances doctor encuentra en tu configuración: Claude Code, el PATH, los lanzadores y las cuentas. Comprobar no cambia nada.",
+  "Everything looks good.": "Todo está bien.",
+  "Fix this?": "¿Corregir esto?",
+  "Starts in {folder}": "Empieza en {folder}",
+  "the default": "la predeterminada",
+  "Change": "Cambiar",
+  "Folder rules": "Reglas de carpetas",
+  "Link project folders to instances. When you open an instance in a folder linked to another instance, the app asks first. A folder covers its subfolders; {star} is any one folder name, so {example} covers each project in ~/work.": "Asocia carpetas de proyectos con instancias. Cuando abres una instancia en una carpeta asociada con otra instancia, la aplicación pregunta antes. Una carpeta incluye sus subcarpetas; {star} es un nombre de carpeta cualquiera, así que {example} incluye cada proyecto de ~/work.",
+  "Add rule": "Añadir regla",
+  "Start folder of each instance": "Carpeta inicial de cada instancia",
+  "Where “Open in terminal” starts each instance. Without one of its own, an instance starts in the folder of Settings → Opening instances.": "Dónde inicia «Abrir en el terminal» cada instancia. Sin una carpeta propia, la instancia empieza en la carpeta de Ajustes → Abrir instancias.",
+  "Recent folders": "Carpetas recientes",
+  "The folders you opened instances in from the app, offered again when you open one with options. They stay on this computer.": "Las carpetas en las que abriste instancias desde la aplicación, que se ofrecen de nuevo al abrir una con opciones. Se quedan en este equipo.",
+  "Cleared the recent folders": "Carpetas recientes borradas",
+  "Menu bar": "Barra de menús",
+  "Tray": "Bandeja",
+  "Keep running in the menu bar when the window is closed": "Seguir en ejecución en la barra de menús al cerrar la ventana",
+  "Its icon shows the plan usage of each instance and opens them. Automatic 5-hour sessions and notifications go on while the window is closed. Quit from its menu.": "Su icono muestra el uso del plan de cada instancia y permite abrirlas. Las sesiones automáticas de 5 horas y las notificaciones continúan con la ventana cerrada. Para salir, usa su menú.",
+  "Notifications": "Notificaciones",
+  "When an instance has used 80% of a plan limit, when that limit resets, and when a login stops working. Only while the app runs.": "Cuando una instancia ha usado el 80 % de un límite del plan, cuando ese límite se restablece y cuando un login deja de funcionar. Solo con la aplicación en ejecución.",
+  "Checking plan usage is off (Settings → Privacy), so only logins are watched.": "La comprobación del uso del plan está desactivada (Ajustes → Privacidad), así que solo se vigilan los logins.",
+  "Copied {n} items to {name}": {
+    "one": "{n} elemento copiado a {name}",
+    "other": "{n} elementos copiados a {name}"
+  },
+  "{n} items can be copied": {
+    "one": "Se puede copiar {n} elemento",
+    "other": "Se pueden copiar {n} elementos"
+  },
+  "Copy {n} items to {name}": {
+    "one": "Copiar {n} elemento a {name}",
+    "other": "Copiar {n} elementos a {name}"
+  },
+  "{n} problems stop instances from working.": {
+    "one": "{n} problema impide que funcionen las instancias.",
+    "other": "{n} problemas impiden que funcionen las instancias."
+  },
+  "No problems, {n} warnings.": {
+    "one": "Sin problemas, {n} advertencia.",
+    "other": "Sin problemas, {n} advertencias."
+  },
+  "{n} checks passed": {
+    "one": "{n} comprobación correcta",
+    "other": "{n} comprobaciones correctas"
+  },
+  "{n} folders": {
+    "one": "{n} carpeta",
+    "other": "{n} carpetas"
+  }
 }

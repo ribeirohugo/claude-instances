@@ -1,9 +1,11 @@
 import FolderOpenOutlined from '@mui/icons-material/FolderOpenOutlined'
 import {
   Alert,
+  Autocomplete,
   Box,
   Button,
   Checkbox,
+  createFilterOptions,
   Dialog,
   DialogActions,
   DialogContent,
@@ -17,16 +19,16 @@ import {
   TextField,
   Typography
 } from '@mui/material'
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { actionCommand, getAction, type ActionId } from '../../../shared/actions'
 import { commandFor, nameProblem } from '../../../shared/names'
 import { startSessionCommand } from '../../../shared/planSession'
-import type { CreateSource } from '../../../shared/types'
+import type { CreateSource, StartOptions } from '../../../shared/types'
 import { api, SEP } from '../api'
 import { commandLine, formatSize, tildePath } from '../format'
 import { rich, t, tm, tn } from '../i18n'
 import { useStore } from '../store'
-import { EquivalentCommand, Mono } from './common'
+import { ChoiceDialog, EquivalentCommand, Mono } from './common'
 
 function useSubmit(): [boolean, (work: () => Promise<boolean>) => Promise<void>] {
   const { closeDialog } = useStore()
@@ -331,9 +333,25 @@ function DeleteDialog({ names }: { names: string[] }): ReactNode {
   )
 }
 
+const matching = createFilterOptions<string>()
+
 function StartDialog({ name }: { name: string }): ReactNode {
   const { settings, system, start } = useStore()
-  const [cwd, setCwd] = useState(settings.defaultCwd)
+  const [cwd, setCwd] = useState(settings.instanceFolders[name] || settings.defaultCwd)
+  const [recent, setRecent] = useState<string[]>([])
+  // Until something is typed, every recent folder is offered, not only those like the folder filled in.
+  const [typed, setTyped] = useState(false)
+  useEffect(() => {
+    let alive = true
+    void api.getRecentFolders().then((list) => {
+      // This instance's folders first, then the others'.
+      const paths = [...list.filter((r) => r.instance === name), ...list.filter((r) => r.instance !== name)].map((r) => r.path)
+      if (alive) setRecent([...new Set(paths)])
+    })
+    return () => {
+      alive = false
+    }
+  }, [name])
   const [cont, setCont] = useState(false)
   const [extra, setExtra] = useState('')
   const [busy, submit] = useSubmit()
@@ -344,22 +362,28 @@ function StartDialog({ name }: { name: string }): ReactNode {
       title={t('Open {name}', { name })}
       submitLabel={t('Open in terminal')}
       busy={busy}
-      onSubmit={() =>
-        void submit(async () => {
-          await start(name, { cwd, args })
-          return true
-        })
-      }
+      onSubmit={() => void submit(() => start(name, { cwd, args }))}
     >
       <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
-        <TextField
+        <Autocomplete
+          freeSolo
           fullWidth
-          label={t('Project folder')}
-          value={cwd}
-          onChange={(e) => setCwd(e.target.value)}
-          placeholder={system?.home}
-          helperText={t('Claude Code starts in this folder. Empty uses the default from Settings.')}
-          slotProps={{ inputLabel: { shrink: true } }}
+          options={recent}
+          inputValue={cwd}
+          onInputChange={(_e, v, reason) => {
+            setCwd(v)
+            setTyped(reason === 'input')
+          }}
+          filterOptions={(options, state) => (typed ? matching(options, state) : options)}
+          renderInput={(params) => (
+            <TextField
+              {...params}
+              label={t('Project folder')}
+              placeholder={system?.home}
+              helperText={t('Claude Code starts in this folder. Empty uses the default from Settings.')}
+              slotProps={{ ...params.slotProps, inputLabel: { ...params.slotProps.inputLabel, shrink: true } }}
+            />
+          )}
         />
         <Button
           startIcon={<FolderOpenOutlined />}
@@ -463,6 +487,33 @@ function StartSessionDialog({ name, reason }: { name: string; reason: string }):
   )
 }
 
+/** The folder rules link the folder to another instance. */
+function WrongInstanceDialog({ name, linked, folder, options }: { name: string; linked: string; folder: string; options: StartOptions }): ReactNode {
+  const { start, closeDialog, system } = useStore()
+  const open = (n: string): void => {
+    closeDialog()
+    void start(n, { ...options, cwd: folder }, true)
+  }
+  return (
+    <ChoiceDialog
+      title={t('Open {name} instead?', { name: linked })}
+      onClose={closeDialog}
+      choices={[
+        { label: t('Open {name} anyway', { name }), onClick: () => open(name) },
+        { label: t('Open {name}', { name: linked }), main: true, onClick: () => open(linked) }
+      ]}
+    >
+      <Typography variant="body2">
+        {rich('Your folder rules link {folder} to {linked}, not to {name}.', {
+          folder: <Mono>{tildePath(folder, system?.home)}</Mono>,
+          linked: <Mono>{linked}</Mono>,
+          name: <Mono>{name}</Mono>
+        })}
+      </Typography>
+    </ChoiceDialog>
+  )
+}
+
 export function Dialogs(): ReactNode {
   const { dialog } = useStore()
   if (!dialog) return null
@@ -483,5 +534,7 @@ export function Dialogs(): ReactNode {
       return <ActionDialog name={dialog.name} action={dialog.action} />
     case 'start-session':
       return <StartSessionDialog name={dialog.name} reason={dialog.reason} />
+    case 'wrong-instance':
+      return <WrongInstanceDialog name={dialog.name} linked={dialog.linked} folder={dialog.folder} options={dialog.options} />
   }
 }

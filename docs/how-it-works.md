@@ -156,6 +156,8 @@ The app reimplements nothing. Each feature maps to a CLI call or a Claude Code c
 | List | `claude-instances ls -a --size --json` (main, instances and removed ones, in one run) |
 | Create / clone | `create <name> [--copy-config \| --from <x>] [--no-badge] [--no-share]`, `clone` |
 | Shared instructions | `share <name>`, `unshare <name>` |
+| Compare and copy | `sync <from> <to> --json`, `sync <from> <to> <item>...` |
+| Health | `doctor --json`. Its fixes are checked against a fixed list: `create <name> --force`, `share`, `prune --yes`, `run` |
 | Rename / delete | `rename <old> <new>`, `rm <name>... [--purge --yes]` |
 | Restore / prune | `create <name>` (reuses the kept folder), `prune --yes` |
 | Shell lines | `env <name> --shell <powershell\|cmd\|sh>` |
@@ -163,5 +165,5 @@ The app reimplements nothing. Each feature maps to a CLI call or a Claude Code c
 | Login | `claude auth status --json` with the instance's `CLAUDE_CONFIG_DIR` |
 | Plan usage | The endpoint `/usage` reads, with the instance's OAuth token |
 | Actions | `claude <args>` from a fixed allowlist, with the instance's `CLAUDE_CONFIG_DIR` |
-| Config editors | Reads and writes the files in the config folder directly |
+| Config editors | Reads and writes the files in the config folder directly. A save is refused when the file changed since it was read, and replaces the file in one step |
 | Install the CLI | `self status --json` and `self install --json` with the bundled copy |

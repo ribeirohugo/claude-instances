@@ -195,6 +195,12 @@ src/
     processes.ts   running-status detection
     terminal.ts    opens an instance in a terminal window
     settings.ts    app preferences (stored in Electron's userData folder)
+    recentFolders.ts folders instances were opened in
+    configFiles.ts reads and saves config files, without losing a change made elsewhere
+    health.ts      reads `doctor --json` and `sync --json`
+    monitor.ts     watches logins and usage in the background
+    alerts.ts      decides when to notify
+    tray.ts        the tray icon and its menu
     index.ts       window and IPC handlers
   preload/       the window.api bridge (context-isolated)
   shared/        types and name rules used by both sides

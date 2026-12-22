@@ -13,6 +13,7 @@ claude-instances rm <name>... | --all [--purge] [--yes]
 claude-instances prune [--yes]
 claude-instances share <name>... | --all
 claude-instances unshare <name>... | --all
+claude-instances sync <from> <to> [<item>... | --all] [--json]
 claude-instances env <name> [--unset] [--shell sh|powershell|cmd]
 claude-instances sessions [ls] [<name>] [-a] [-s <text>] [-p <folder> | --here] [-n <count>] [--json]
 claude-instances sessions show <name> <id> [--tools] [--thinking] [--full] [--json]
@@ -25,7 +26,7 @@ claude-instances self status | install | uninstall
 claude-instances help | version
 ```
 
-**Commands:** [`create`](#create) · [`clone`](#clone) · [`ls`](#ls) · [`run`](#run) · [`inspect`](#inspect) · [`rename`](#rename) · [`rm`](#rm) · [`prune`](#prune) · [`share`](#share--unshare) · [`env`](#env) · [`sessions`](#sessions) · [`hi`](#hi) · [`doctor`](#doctor) · [`completion`](#completion) · [`self`](#self) · [`version`](#version)
+**Commands:** [`create`](#create) · [`clone`](#clone) · [`ls`](#ls) · [`run`](#run) · [`inspect`](#inspect) · [`rename`](#rename) · [`rm`](#rm) · [`prune`](#prune) · [`share`](#share--unshare) · [`sync`](#sync) · [`env`](#env) · [`sessions`](#sessions) · [`hi`](#hi) · [`doctor`](#doctor) · [`completion`](#completion) · [`self`](#self) · [`version`](#version)
 **Also:** [Aliases](#aliases) · [Names](#names) · [The `main` instance](#the-main-instance) · [Environment variables](#environment-variables) · [JSON output](#json-output)
 
 ---
@@ -177,6 +178,36 @@ With `CLAUDE_CONFIG_DIR` set, Claude Code no longer reads your `~/.claude/CLAUDE
 
 New instances share by default. `inspect` and `doctor` say which instances don't.
 
+### `sync`
+
+```sh
+claude-instances sync main work                              # compare, change nothing
+claude-instances sync main work settings.json skills/review  # copy these
+claude-instances sync work home --all                        # copy everything that differs
+```
+
+Compares the setup of two instances, and copies parts of it from `<from>` to `<to>`. It works with the same files as [`--copy-config`](#create), and with each skill, agent or command on its own:
+
+```
+main -> work (what sync can copy: CLAUDE.md, settings.json, keybindings.json, skills, agents, commands; never logins or history)
+
+  different  settings.json
+  missing    skills/review
+  extra      agents/triage.md
+
+Copy with: claude-instances sync main work settings.json skills/review
+       or: claude-instances sync main work --all
+```
+
+| State | Meaning |
+|---|---|
+| `different` | Both have it, and they differ |
+| `missing` | Only `<from>` has it. Copying adds it to `<to>` |
+| `extra` | Only `<to>` has it. `sync` leaves it alone |
+| `same` | Nothing to copy |
+
+Each item you copy **replaces** what `<to>` had; nothing is merged. `<to>` keeps its own name badge, and whether it loads your main `~/.claude/CLAUDE.md`. `<from>` can be `main`, `<to>` never can. Logins, history and sessions are never copied. If a folder of `<to>` is a link to a place outside its config folder, `sync` refuses to write there.
+
 ### `env`
 
 Prints the shell line that makes plain `claude` use an instance in the **current shell only**:
@@ -298,7 +329,7 @@ No problems, 1 warning(s).
 | This shell's `CLAUDE_CONFIG_DIR` | INFO: plain `claude` uses an instance here (after `env`) |
 | Config folders kept by `rm` | INFO: restore with `create`, or delete with `prune` |
 
-It exits with `1` only when something stops instances from working (a **FAIL**). `--json` prints `{"ok": true, "checks": [{"status", "title", "detail", "fix"}]}`. Paste its output when you [open an issue](https://github.com/ribeirohugo/claude-instances/issues).
+It exits with `1` only when something stops instances from working (a **FAIL**). `--json` prints `{"ok": true, "checks": [{"status", "id", "title", "detail", "fix", "fixArgs"}]}`: `id` names the kind of check and stays the same between versions, and `fixArgs`, when there is one, holds the arguments of the `claude-instances` command that fixes it. Paste its output when you [open an issue](https://github.com/ribeirohugo/claude-instances/issues).
 
 ### `completion`
 
@@ -364,7 +395,7 @@ Your original Claude Code, plain `claude` with its config in `~/.claude`, appear
 
 | Works | Refused |
 |---|---|
-| `ls`, `inspect main`, `run main`, `env main`, `clone main <new>`, `sessions main` | `rm main`, `rename main`, `create main` |
+| `ls`, `inspect main`, `run main`, `env main`, `clone main <new>`, `sessions main`, `sync main <name>` | `rm main`, `rename main`, `create main`, `sync <name> main` |
 
 claude-instances never writes to `~/.claude`, with one exception you have to ask for: `sessions rm main <id>` deletes those sessions.
 
@@ -386,7 +417,7 @@ Set **by launchers**, for Claude Code and your own scripts:
 
 ## JSON output
 
-`ls --json`, `inspect --json`, `sessions --json`, `sessions show --json`, `self status --json`, `self install --json` and `version --json` print stable JSON for scripts. The desktop app reads the same output.
+`ls --json`, `inspect --json`, `sessions --json`, `sessions show --json`, `sync --json`, `doctor --json`, `self status --json`, `self install --json` and `version --json` print stable JSON for scripts. The desktop app reads the same output.
 
 <details>
 <summary><b><code>inspect work --json</code></b></summary>

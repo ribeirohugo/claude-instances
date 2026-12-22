@@ -10,7 +10,7 @@ Built with **Electron · React · TypeScript · Material UI**. Runs on Windows, 
   <img alt="The instances list" src="assets/screenshots/instances-light.png">
 </picture>
 
-**Contents:** [Get the app](#get-the-app) · [Instances list](#instances-list) · [Instance page](#instance-page) · [Claude Code actions](#claude-code-actions) · [Terminal panel](#terminal-panel) · [Assistant](#assistant) · [Login and plan usage](#login-and-plan-usage) · [Starting the 5-hour session](#starting-the-5-hour-session) · [Running status](#running-status) · [Privacy](#privacy) · [Language](#language) · [Platform notes](#platform-notes)
+**Contents:** [Get the app](#get-the-app) · [Instances list](#instances-list) · [Instance page](#instance-page) · [Compare and copy](#compare-and-copy) · [Projects](#projects) · [Health](#health) · [Claude Code actions](#claude-code-actions) · [Terminal panel](#terminal-panel) · [Assistant](#assistant) · [Login and plan usage](#login-and-plan-usage) · [Starting the 5-hour session](#starting-the-5-hour-session) · [Running status](#running-status) · [Tray and notifications](#tray-and-notifications) · [Privacy](#privacy) · [Language](#language) · [Platform notes](#platform-notes)
 
 ---
 
@@ -106,15 +106,18 @@ The **Create** dialog has the same options as the CLI: an empty config, a copy o
 | **Overview** | Command, config folder, launchers, account, login, plan, organization, last use, size, plan usage, and ready-to-copy commands to run it |
 | **Actions** | [Claude Code actions](#claude-code-actions) run with this instance's config |
 | **Sessions** | This instance's conversations, as on the [Sessions page](#sessions) |
+| **Compare** | What differs from another instance, and [copying it](#compare-and-copy) |
 | **settings.json** | Editor with JSON validation |
 | **CLAUDE.md** | The instance's global memory |
 | **Keybindings** | `keybindings.json` editor |
 | **Shell** | The `env` lines for PowerShell, cmd and bash |
 | **Inspect** | The raw `inspect --json` output |
 
-**Open in terminal** starts the instance in Windows Terminal (or a Command Prompt window), Terminal.app on macOS, or your terminal on Linux. **Open with options…** lets you pick the project folder, `-c` (continue) and extra `claude` arguments.
+**Open in terminal** starts the instance in Windows Terminal (or a Command Prompt window), Terminal.app on macOS, or your terminal on Linux. **Open with options…** lets you pick the project folder, with the ones you used recently, `-c` (continue) and extra `claude` arguments. Each instance can have a start folder of its own: see [Projects](#projects).
 
 Your main Claude Code can be opened, cloned and have its files edited, but it is never renamed or deleted. The app writes to `~/.claude` only when you save a file in its editor for `main`.
+
+**The editors don't overwrite a change made elsewhere.** If the file changed on disk after you opened it, for example because Claude Code saved a setting, **Save** asks whether to use the file on disk or keep yours. When you come back to the window, a changed file is loaded again, or a message says it changed if you have unsaved edits. **Open in editor** asks what to do with unsaved edits first. Unsaved edits are still there when you come back from another tab or page, but quitting the app drops them.
 
 ## Sessions
 
@@ -127,6 +130,28 @@ The **Sessions** page lists the conversations Claude Code kept for every instanc
 - **Delete** removes a session for good, after asking. Open sessions cannot be deleted.
 
 It runs `claude-instances sessions`, so the same works in a terminal: see the [CLI reference](cli-reference.md#sessions).
+
+## Compare and copy
+
+The **Compare** tab lists the setup files of two instances, or of an instance and `main`, and each skill, agent and command on its own: **different**, **only in** one of them, or the **same**. Pick the direction, tick what you want, and **Copy**. It shows the list and the equivalent command first.
+
+Each item replaces what the target had. The target keeps its login, history, name badge and whether it loads your `~/.claude/CLAUDE.md`. Items only the target has stay, and nothing is ever copied into `main`. It runs [`claude-instances sync`](cli-reference.md#sync).
+
+## Projects
+
+**Settings** has three cards that remember which instance goes with which folder:
+
+- **Folder rules** link a folder, or a pattern such as `~/work/*`, to an instance. A folder covers its subfolders, `*` is any one folder name and `**` any number of them. When several rules match, the most precise one counts. If you open an instance in a folder linked to *another* instance, the app asks which one you meant.
+- **Start folder of each instance:** where **Open in terminal** starts it. Without one, it uses the folder of **Settings → Opening instances**. You can also set it on the instance's page.
+- **Recent folders** are offered in **Open with options…**. They stay on this computer, and you can clear them.
+
+Renaming an instance keeps its folder and rules. The rules apply to what you open from the app, not to commands you type in a terminal.
+
+## Health
+
+The **Health** page shows what [`claude-instances doctor`](cli-reference.md#doctor) finds: a missing `claude`, `PATH` problems, old launchers, two instances on one account, and instances that don't load your `CLAUDE.md`. The sidebar shows how many need attention. It checks when the list loads, and on **Check again**.
+
+Where the app can fix something, there is a button: rewriting a launcher, loading your `CLAUDE.md`, or opening an instance to log in with another account. It shows the command and asks before changing anything.
 
 ## Claude Code actions
 
@@ -163,9 +188,9 @@ It needs an instance, or your main `claude`, that is logged in. Pick which one a
 - It runs Claude Code with **no tools**: it cannot read files, run commands or go online. If Claude Code starts with any tool or MCP server on, the app stops it.
 - It loads none of the instance's instructions, hooks, plugins, skills or MCP servers.
 - It is told to help with Claude Instances and the setup of Claude Code only, and to turn down anything else. Like any AI it can get things wrong, so this is guidance, not a guarantee. The limits on what it can *do* don't depend on it.
-- The app checks every suggestion against a fixed list, and drops the rest. It can't suggest a custom path of `claude-instances`, because that is a program the app runs, nor edit config files.
+- The app checks every suggestion against a fixed list, and drops the rest. It can't suggest a custom path of `claude-instances`, because that is a program the app runs, nor set start folders and folder rules, nor edit config files.
 
-**What is sent to Anthropic:** your messages, the app's settings and versions, and the name, login state, plan, last use, size and plan usage of each instance. Not your emails, organizations, logins, config files or sessions. The app doesn't save the conversation: **New conversation**, or closing the app, forgets it. Closing the sidebar keeps it.
+**What is sent to Anthropic:** your messages, the app's settings and versions, and the name, login state, plan, last use, size and plan usage of each instance. Not your emails, organizations, logins, folder rules, config files or sessions. The app doesn't save the conversation: **New conversation**, or closing the app, forgets it. Closing the sidebar keeps it.
 
 ## Login and plan usage
 
@@ -177,7 +202,7 @@ It needs an instance, or your main `claude`, that is logged in. Pick which one a
 Neither check sends a prompt, so **neither uses tokens**. Only [starting a session](#starting-the-5-hour-session) and the [assistant](#assistant) do. To keep the app offline unless you use those, turn off **Settings → Privacy → Check plan usage**. The app then never reads a token, and shows a dash instead of usage.
 
 - **When the login is checked:** when the list loads or refreshes (including when the window regains focus), every minute for running instances, and right after a session ends, since that is where `/login` and `/logout` happen.
-- **When usage is fetched:** for logged-in instances when it is missing or older than 5 minutes, after a session ends, and on **Recheck**. At most once every 15 seconds per instance.
+- **When usage is fetched:** for logged-in instances when it is missing or older than 5 minutes ([notifications or the tray](#tray-and-notifications) keep it fresh), after a session ends, and on **Recheck**. At most once every 15 seconds per instance.
 - **When a weekly limit will run out early:** the page of the instance, and the hint of its usage in the list, say so as the Claude app does: *"Heads up. At this pace you’ll run out Monday night, before Thursday’s reset."* It assumes you go on as you have since the week of the limit began, and shows once 12 hours of it have passed and 10% is used.
 - **"Rejected by the server":** a `401` from the usage endpoint means the login was revoked (for example after signing out of all devices on claude.ai), which the local check can't see.
 - **"Access token expired":** the app never renews tokens itself. Claude Code rotates them, and renewing from outside could log out a running session. An instance unused for about 8 hours shows this until it runs again.
@@ -193,7 +218,7 @@ The 5 hours of a Claude plan start with your first message. **Start 5-hour sessi
 - **What it sends:** `hi`, or your own text from **Settings → Claude session**, with the Haiku model at low effort. No tools, instructions, plugins or MCP servers are loaded, and no conversation is added to your history. It uses a little of the plan, the weekly limit included. The command is shown in the terminal panel.
 - **Only when needed:** the app reads the usage again first, and sends nothing when a session is running. If the access token expired, it runs `claude -p /usage` so that Claude Code can renew it; that sends no prompt. If it still can't tell, it asks you.
 - **Only with the subscription login:** with an API key or a token variable set, it sends nothing.
-- **Automatic:** off by default. **Settings → Claude session → Start sessions automatically** sends the message for every instance with a subscription login, and your main `claude`, about a minute after its session is over, or when you open the app. Offline, or after the computer wakes up, it waits for the network. It works while the app is open, and sends nothing when it can't tell whether a session is running. It needs **Check plan usage**, so it isn't available on macOS.
+- **Automatic:** off by default. **Settings → Claude session → Start sessions automatically** sends the message for every instance with a subscription login, and your main `claude`, about a minute after its session is over, or when you open the app. Offline, or after the computer wakes up, it waits for the network. It works while the app runs, [in the tray](#tray-and-notifications) too, and sends nothing when it can't tell whether a session is running. It needs **Check plan usage**, so it isn't available on macOS.
 
 The same from a terminal, or from a scheduler with the app closed: [`claude-instances hi`](cli-reference.md#hi).
 
@@ -206,6 +231,15 @@ The same from a terminal, or from a scheduler with the app closed: [`claude-inst
 
 A Claude Code process that belongs to no instance counts as `main`. An instance started some other way (for example plain `claude` after `claude-instances env`) shows as idle. On Windows the app keeps one PowerShell process open for this, and lists processes every 8 seconds while the window is visible.
 
+## Tray and notifications
+
+**Settings** has a switch for each:
+
+- **Keep running in the tray** (the menu bar on macOS), off by default. Closing the window then only hides it, so [automatic sessions](#starting-the-5-hour-session) and notifications go on. The icon's menu shows the plan usage of each instance, opens one in a terminal, shows the window, and quits the app. On a Linux desktop without a tray, start the app again to get the window back.
+- **Show notifications**, on by default: when an instance has used 80% of a plan limit, when that limit resets, and when a login that worked expires or is rejected. Each comes once. Click one to open the instance's page.
+
+While either is on, the app checks logins every 10 minutes and plan usage every 5, also with the window hidden. Usage alerts need **Check plan usage**, so they aren't available on macOS. There, notifications also stop when you close the window, unless the app keeps running in the menu bar.
+
 ## Privacy
 
 - **No telemetry**, no analytics, no update checks.
@@ -213,7 +247,7 @@ A Claude Code process that belongs to no instance counts as `main`. An instance 
 - The [assistant](#assistant) has Claude Code send your questions to Anthropic, with the login of the instance you pick. Only when you ask something.
 - **Start sessions automatically**, off by default, has Claude Code send your message to Anthropic with the instance's own login. It needs **Check plan usage**.
 - **Settings → Privacy → Check plan usage** turns it off. The setting is enforced in the app's main process, so with it off no token is read and nothing is sent.
-- App preferences are stored in Electron's user data folder.
+- App preferences and recent folders are stored in Electron's user data folder.
 
 ## Language
 

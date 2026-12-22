@@ -3,15 +3,34 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { LANGUAGE_IDS } from '../shared/languages'
+import { isInstanceOrMain } from '../shared/names'
 import { isSessionMessage } from '../shared/planSession'
 import { DEFAULT_SETTINGS, type AppSettings } from '../shared/types'
 
 const isString = (v: unknown): boolean => typeof v === 'string'
 const isBoolean = (v: unknown): boolean => typeof v === 'boolean'
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const isOneOf =
   (...values: string[]) =>
   (v: unknown): boolean =>
     typeof v === 'string' && values.includes(v)
+
+const MAX_RULES = 200
+const MAX_PATH = 1000
+const isPath = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= MAX_PATH
+
+/** Instance name -> folder. Names of instances that no longer exist are fine: they are just not used. */
+function isInstanceFolders(v: unknown): boolean {
+  return isObject(v) && Object.keys(v).length <= MAX_RULES && Object.entries(v).every(([k, f]) => isInstanceOrMain(k) && isPath(f))
+}
+
+function isFolderRules(v: unknown): boolean {
+  return (
+    Array.isArray(v) &&
+    v.length <= MAX_RULES &&
+    v.every((r) => isObject(r) && Object.keys(r).length === 2 && typeof r.pattern === 'string' && r.pattern.length <= MAX_PATH && typeof r.instance === 'string' && isInstanceOrMain(r.instance))
+  )
+}
 
 /** Every setting, and which values it takes. */
 const VALID: Record<keyof AppSettings, (v: unknown) => boolean> = {
@@ -23,7 +42,11 @@ const VALID: Record<keyof AppSettings, (v: unknown) => boolean> = {
   showBackground: isBoolean,
   checkUsage: isBoolean,
   sessionMessage: isSessionMessage,
-  autoStartSession: isBoolean
+  autoStartSession: isBoolean,
+  instanceFolders: isInstanceFolders,
+  folderRules: isFolderRules,
+  closeToTray: isBoolean,
+  notifications: isBoolean
 }
 const KEYS = Object.keys(VALID) as (keyof AppSettings)[]
 

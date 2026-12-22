@@ -527,5 +527,84 @@
   "Reset auto mode": "自動モードをリセット",
   "Removes the autoMode section from this instance's settings.json.": "このインスタンスの settings.json から autoMode セクションを削除します。",
   "Removes the autoMode section from this instance's settings.json, so auto mode goes back to its defaults.": "このインスタンスの settings.json から autoMode セクションを削除し、自動モードを既定値に戻します。",
-  "Auto mode reset to its defaults": "自動モードを既定値に戻しました"
+  "Auto mode reset to its defaults": "自動モードを既定値に戻しました",
+  "Keep running in the tray when the window is closed": "ウィンドウを閉じてもトレイで実行を続ける",
+  "Show notifications": "通知を表示する",
+  "Compare": "比較",
+  "{name} used {percent} of its {limit} limit": "{name} が「{limit}」の上限の {percent} を使用しました",
+  "It resets {when}.": "{when}にリセットされます。",
+  "The {limit} limit of {name} has reset": "{name} の「{limit}」の上限がリセットされました",
+  "{name} needs you to log in again": "{name} に再度ログインする必要があります",
+  "Its login has expired.": "ログインの有効期限が切れました。",
+  "The server rejected its login.": "サーバーがログインを拒否しました。",
+  "Show Claude Instances": "Claude Instances を表示",
+  "Quit": "終了",
+  "Done: {command}": "完了: {command}",
+  "Different": "相違あり",
+  "Only in {name}": "{name} のみ",
+  "Same": "同じ",
+  "There is no other {ai} instance to compare with.": "比較できる {ai} のインスタンスがほかにありません。",
+  "Compares what copying a setup copies ({items}), each skill, agent or command on its own. Logins, history and sessions are never copied.": "構成のコピーで対象になるもの（{items}）を比較します。スキル、エージェント、コマンドは 1 つずつ比較します。ログイン、履歴、セッションがコピーされることはありません。",
+  "Compare with": "比較対象",
+  "Copy direction": "コピーの方向",
+  "Neither has any of these yet.": "どちらにもまだありません。",
+  "Select all": "すべて選択",
+  "Nothing to copy: {name} has the same already.": "コピーするものはありません。{name} はすでに同じ内容です。",
+  "Copy to {name}?": "{name} にコピーしますか？",
+  "These replace what {name} has. It keeps its own login, history, name badge and shared instructions.": "{name} の内容を置き換えます。ログイン、履歴、名前の表示、共有の指示はそのまま残ります。",
+  "Use the file on disk": "ディスク上のファイルを使用",
+  "{file} changed on disk": "{file} がディスク上で変更されました",
+  "Save mine anyway": "自分の内容で保存する",
+  "It was changed after you opened it here, perhaps by {ai} or another editor. Saving your version overwrites that change.": "ここで開いた後に、{ai} または別のエディターによって変更された可能性があります。自分の内容を保存すると、その変更は上書きされます。",
+  "Discard and open": "破棄して開く",
+  "Save and open": "保存して開く",
+  "Your editor opens the file as it is on disk, without your unsaved changes here.": "エディターはディスク上のファイルをそのまま開きます。ここでの未保存の変更は含まれません。",
+  "Open {name} instead?": "代わりに {name} を開きますか？",
+  "Open {name} anyway": "このまま {name} を開く",
+  "Your folder rules link {folder} to {linked}, not to {name}.": "フォルダールールでは、{folder} は {name} ではなく {linked} にリンクされています。",
+  "Open settings": "設定を開く",
+  "Review": "確認",
+  "Fix": "修正",
+  "What claude-instances doctor finds in your setup: Claude Code, PATH, launchers and accounts. Checking changes nothing.": "claude-instances doctor が検出した構成の状態です。Claude Code、PATH、ランチャー、アカウントを確認します。確認しても何も変更されません。",
+  "Everything looks good.": "問題はありません。",
+  "Fix this?": "これを修正しますか？",
+  "Starts in {folder}": "{folder} で起動",
+  "the default": "既定",
+  "Change": "変更",
+  "Folder rules": "フォルダールール",
+  "Link project folders to instances. When you open an instance in a folder linked to another instance, the app asks first. A folder covers its subfolders; {star} is any one folder name, so {example} covers each project in ~/work.": "プロジェクトのフォルダーをインスタンスにリンクします。別のインスタンスにリンクされたフォルダーでインスタンスを開こうとすると、アプリが先に確認します。フォルダーにはサブフォルダーも含まれます。{star} は任意のフォルダー名 1 つを表すため、{example} は ~/work 内の各プロジェクトに一致します。",
+  "Add rule": "ルールを追加",
+  "Start folder of each instance": "各インスタンスの開始フォルダー",
+  "Where “Open in terminal” starts each instance. Without one of its own, an instance starts in the folder of Settings → Opening instances.": "「ターミナルで開く」で各インスタンスを起動する場所です。個別に指定しない場合は、設定 → インスタンスを開く のフォルダーで起動します。",
+  "Recent folders": "最近使用したフォルダー",
+  "The folders you opened instances in from the app, offered again when you open one with options. They stay on this computer.": "アプリからインスタンスを開いたフォルダーです。オプションを指定して開くときに候補として表示されます。このコンピューターにのみ保存されます。",
+  "Cleared the recent folders": "最近使用したフォルダーを消去しました",
+  "Menu bar": "メニューバー",
+  "Tray": "トレイ",
+  "Keep running in the menu bar when the window is closed": "ウィンドウを閉じてもメニューバーで実行を続ける",
+  "Its icon shows the plan usage of each instance and opens them. Automatic 5-hour sessions and notifications go on while the window is closed. Quit from its menu.": "アイコンから各インスタンスのプランの使用量を確認し、インスタンスを開けます。ウィンドウを閉じている間も、5 時間セッションの自動開始と通知は続きます。終了するにはアイコンのメニューを使います。",
+  "Notifications": "通知",
+  "When an instance has used 80% of a plan limit, when that limit resets, and when a login stops working. Only while the app runs.": "インスタンスがプランの上限の 80% を使用したとき、その上限がリセットされたとき、ログインが使えなくなったときに通知します。アプリの実行中のみです。",
+  "Checking plan usage is off (Settings → Privacy), so only logins are watched.": "プランの使用量の確認がオフのため（設定 → プライバシー）、ログインのみを監視します。",
+  "Copied {n} items to {name}": {
+    "other": "{n} 個の項目を {name} にコピーしました"
+  },
+  "{n} items can be copied": {
+    "other": "{n} 個の項目をコピーできます"
+  },
+  "Copy {n} items to {name}": {
+    "other": "{n} 個の項目を {name} にコピー"
+  },
+  "{n} problems stop instances from working.": {
+    "other": "{n} 件の問題により、インスタンスが動作しません。"
+  },
+  "No problems, {n} warnings.": {
+    "other": "問題はありません。警告が {n} 件あります。"
+  },
+  "{n} checks passed": {
+    "other": "{n} 件の確認に合格"
+  },
+  "{n} folders": {
+    "other": "{n} 個のフォルダー"
+  }
 }

@@ -148,6 +148,13 @@ export interface CliRun {
 export type ThemeSetting = 'system' | 'light' | 'dark'
 export type TerminalSetting = 'auto' | 'wt' | 'console'
 
+/** Links folders to an instance: opening another instance there asks first. */
+export interface FolderRule {
+  /** A folder (it covers its subfolders too), or a pattern: * is one folder name, ** any number. ~ is the home folder. */
+  pattern: string
+  instance: string
+}
+
 export interface AppSettings {
   language: LanguageSetting
   theme: ThemeSetting
@@ -168,6 +175,13 @@ export interface AppSettings {
   sessionMessage: string
   /** Send it without being asked when no session is running, for every instance. Uses tokens and needs checkUsage. */
   autoStartSession: boolean
+  /** Folder each instance starts in, by name; one without uses defaultCwd. */
+  instanceFolders: Record<string, string>
+  folderRules: FolderRule[]
+  /** Closing the window keeps the app running in the tray (the menu bar on macOS). */
+  closeToTray: boolean
+  /** System notifications: usage at 80%, a limit that reset, a login that expired. */
+  notifications: boolean
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -179,7 +193,11 @@ export const DEFAULT_SETTINGS: AppSettings = {
   showBackground: false,
   checkUsage: true,
   sessionMessage: 'hi',
-  autoStartSession: false
+  autoStartSession: false,
+  instanceFolders: {},
+  folderRules: [],
+  closeToTray: false,
+  notifications: true
 }
 
 export interface PickFileLabels {
@@ -211,9 +229,78 @@ export interface ConfigFileContent {
   path: string
   exists: boolean
   text: string
+  /** Identifies this content of the file (null: it does not exist), to notice a change on disk. */
+  version: string | null
+}
+
+/** What saving a config file did. `current` is the file on disk now: the saved text, or a change made elsewhere. */
+export interface ConfigSaveResult {
+  /** False when the file changed on disk after it was read: nothing was written. */
+  saved: boolean
+  current: ConfigFileContent
 }
 
 export type EnvShell = 'powershell' | 'cmd' | 'sh'
+
+/** A folder an instance was opened in from the app. */
+export interface RecentFolder {
+  path: string
+  instance: string
+  /** When, in ms. */
+  at: number
+}
+
+export type CheckStatus = 'ok' | 'info' | 'warn' | 'fail'
+
+/** One finding of `claude-instances doctor --json`. */
+export interface DoctorCheck {
+  status: CheckStatus
+  /** The kind of check, e.g. `share` or `launcher`. */
+  id: string
+  title: string
+  detail: string | null
+  fix: string | null
+  /** Arguments of the claude-instances command that fixes it, when there is one. */
+  fixArgs: string[] | null
+}
+
+export interface DoctorReport {
+  ok: boolean
+  checks: DoctorCheck[]
+  checkedAt: number
+}
+
+/**
+ * How an item compares, from `claude-instances sync <from> <to> --json`:
+ * different, missing (only in from), extra (only in to, never touched) or same.
+ */
+export type SyncState = 'different' | 'missing' | 'extra' | 'same'
+
+export interface SyncPlan {
+  from: string
+  to: string
+  /** Files and folder entries (skills/review), as slash-separated paths. */
+  items: { path: string; state: SyncState }[]
+}
+
+/**
+ * Something the app noticed in the background, for a system notification.
+ * The UI words it, in its language.
+ */
+export type AppAlert =
+  | { kind: 'usage'; name: string; limit: string; percent: number; resetsAt: string | null }
+  | { kind: 'reset'; name: string; limit: string }
+  | { kind: 'login'; name: string; state: 'expired' | 'rejected' }
+
+/** Texts of the tray menu, in the language of the app. */
+export interface TrayLabels {
+  show: string
+  open: string
+  quit: string
+  tooltip: string
+  /** Names of the plan limits, by the English one the main process uses. */
+  limits: Record<string, string>
+}
 
 /** One Claude Code conversation, as reported by `claude-instances sessions --json`. */
 export interface SessionInfo {
@@ -306,7 +393,8 @@ export interface Api {
   /** Runs a Claude Code action for an instance: in a terminal window or in the background. */
   runAction(name: string, action: ActionId): Promise<CliRun>
   readConfigFile(name: string, file: ConfigFile): Promise<ConfigFileContent>
-  writeConfigFile(name: string, file: ConfigFile, text: string): Promise<void>
+  /** Saves when the file on disk is still `base` (its version when read); otherwise writes nothing. */
+  writeConfigFile(name: string, file: ConfigFile, text: string, base: string | null): Promise<ConfigSaveResult>
   openPath(path: string): Promise<void>
   openConfigFile(name: string, file: ConfigFile): Promise<void>
   openExternal(url: string): Promise<void>
@@ -331,4 +419,24 @@ export interface Api {
   stopAssistant(): Promise<void>
   /** The answer so far, while it is written. */
   onAssistantText(listener: (text: string) => void): () => void
+  /** Folders instances were opened in from the app, newest first. */
+  getRecentFolders(): Promise<RecentFolder[]>
+  clearRecentFolders(): Promise<void>
+  /** Runs `claude-instances doctor`. */
+  runDoctor(): Promise<DoctorReport>
+  /** Runs the fix of a doctor check: its `fixArgs`, which the app checks first. `run` opens a terminal. */
+  fixDoctor(args: string[]): Promise<CliRun>
+  /** Compares what sync can copy from one instance (or main) into another. */
+  syncPlan(from: string, to: string): Promise<SyncPlan>
+  /** Copies items of a sync plan into `to`. */
+  syncCopy(from: string, to: string, items: string[]): Promise<CliRun>
+  /** Something to notify the user about. */
+  onAlert(listener: (alert: AppAlert) => void): () => void
+  /** The tray, or a notification, asked to show this page. */
+  onShowInstance(listener: (name: string) => void): () => void
+  /** The tray could not just open this instance: it needs a question (the folder rules) or an error shown. */
+  onOpenInstance(listener: (name: string) => void): () => void
+  setTrayLabels(labels: TrayLabels): void
+  /** Shows the window and, with a name, that instance's page. */
+  showWindow(name?: string): void
 }
