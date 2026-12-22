@@ -6,6 +6,7 @@ import type { ReactNode } from 'react'
 import type { LoginState, LoginStatus, PlanUsage, UsageLimit } from '../../../shared/types'
 import { nameHue, untilTime } from '../format'
 import { dateLocale, msg, t, tm } from '../i18n'
+import { paceWarning } from '../pace'
 import { useStore } from '../store'
 import { MONO } from '../theme'
 
@@ -259,7 +260,8 @@ function pct(n: number): string {
 }
 
 /** A usage limit with its bar, percentage and reset time (instance page). */
-export function UsageMeter({ limit }: { limit: UsageLimit }): ReactNode {
+export function UsageMeter({ limit, usage }: { limit: UsageLimit; usage: PlanUsage }): ReactNode {
+  const pace = paceWarning(limit, usage)
   return (
     <Box>
       <Stack direction="row" sx={{ alignItems: 'baseline', mb: 0.5 }}>
@@ -280,6 +282,11 @@ export function UsageMeter({ limit }: { limit: UsageLimit }): ReactNode {
       {limit.resetsAt && (
         <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.5 }}>
           {resetText(limit)}
+        </Typography>
+      )}
+      {pace && (
+        <Typography variant="body2" sx={{ mt: 0.5 }}>
+          {pace}
         </Typography>
       )}
     </Box>
@@ -307,6 +314,7 @@ export function UsageMini({ login, usage }: { login: LoginStatus | undefined; us
           {usage.limits.map((l) => (
             <div key={l.kind}>
               {tm(l.label)}: {t('{percent} used', { percent: pct(l.percent) })}{l.resetsAt ? ` · ${t('resets {when}', { when: untilTime(l.resetsAt) })}` : ''}
+              <div>{paceWarning(l, usage)}</div>
             </div>
           ))}
         </Box>

@@ -178,6 +178,7 @@ Neither check sends a prompt, so **neither uses tokens**. Only [starting a sessi
 
 - **When the login is checked:** when the list loads or refreshes (including when the window regains focus), every minute for running instances, and right after a session ends, since that is where `/login` and `/logout` happen.
 - **When usage is fetched:** for logged-in instances when it is missing or older than 5 minutes, after a session ends, and on **Recheck**. At most once every 15 seconds per instance.
+- **When a weekly limit will run out early:** the page of the instance, and the hint of its usage in the list, say so as the Claude app does: *"Heads up. At this pace you’ll run out Monday night, before Thursday’s reset."* It assumes you go on as you have since the week of the limit began, and shows once 12 hours of it have passed and 10% is used.
 - **"Rejected by the server":** a `401` from the usage endpoint means the login was revoked (for example after signing out of all devices on claude.ai), which the local check can't see.
 - **"Access token expired":** the app never renews tokens itself. Claude Code rotates them, and renewing from outside could log out a running session. An instance unused for about 8 hours shows this until it runs again.
 - An instance that was never started is reported as not logged in **without running anything**, because running `claude` would create its state file and make it look used. The checks also preserve the instance's "last used" time.

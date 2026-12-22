@@ -108,7 +108,7 @@ function UsageSection({ name }: { name: string }): ReactNode {
     body = (
       <Stack spacing={2}>
         {u.limits.map((l) => (
-          <UsageMeter key={l.kind} limit={l} />
+          <UsageMeter key={l.kind} limit={l} usage={u} />
         ))}
         {u.extraUsage && (
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
