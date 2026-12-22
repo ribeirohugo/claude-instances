@@ -50,6 +50,7 @@
     "app-builder-lib": {
       "minimatch": "^11.0.13"
     },
+    "plist": "^5.2.2",
     "rimraf": {
       "glob": "^14.0.9"
     },
