@@ -70,6 +70,13 @@ const api: Api = {
   getProjects: () => ipcRenderer.invoke('projects:list'),
   changeProjects: (change) => ipcRenderer.invoke('projects:change', change),
   scanProjects: (folder) => ipcRenderer.invoke('projects:scan', folder),
+  schedulePrompt: (id, request) => ipcRenderer.invoke('projects:schedule', id, request),
+  runSchedule: (id, schedule) => ipcRenderer.invoke('projects:runSchedule', id, schedule),
+  onProjects: (listener) => {
+    const handler = (): void => listener()
+    ipcRenderer.on('projects:changed', handler)
+    return () => ipcRenderer.removeListener('projects:changed', handler)
+  },
   onAlert: (listener) => {
     const handler = (_e: IpcRendererEvent, alert: AppAlert): void => listener(alert)
     ipcRenderer.on('app:alert', handler)

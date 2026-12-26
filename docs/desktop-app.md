@@ -185,7 +185,26 @@ The **Projects** page lists your project folders, with their Git branch, where `
 
 On Windows, a task reaches Claude Code on one line and with single quotes instead of double ones, because the command line there cannot pass them. The command in the dialog shows the exact text.
 
-Removing a project from the list deletes its tasks, never its folder. The list stays on this computer, and the [assistant](#assistant) doesn't see it.
+### Scheduled prompts
+
+A project can start an instance on its own, once, with a prompt you write. Click the project and then **Schedule a prompt…**, or the clock button of a task. Pick the instance and its options as when you open a project, and when it starts:
+
+| When | It starts |
+|---|---|
+| **At a set time** | At the date and time you pick, up to a year ahead |
+| **When the next 5-hour session starts** | A minute after the current session resets, or right away when none is running |
+| **When the next week of the plan starts** | A minute after the weekly limit for all models resets, or right away when no week is running |
+
+The last two need **Check plan usage**, so they aren't available on macOS. The app reads the reset time once, when you schedule the prompt, and shows it in the list. It doesn't notice if the plan's limits reset earlier than that.
+
+At its time, the app opens a terminal with the prompt as the first message, and [notifies you](#tray-and-notifications). Good to know:
+
+- **The app must be running**, [in the tray](#tray-and-notifications) is enough, and the computer awake and online. The app doesn't wake it up.
+- **If it couldn't start in time**, a prompt for a set time still starts up to an hour late. After that it is marked as missed, and you can start it yourself. One for the next session or week starts as soon as it can, however late.
+- **Claude may wait for you.** It asks for permissions as always, and whether you trust the folder if it never ran there. Pick a permission mode that fits what it has to do alone.
+- To change a prompt, delete it and schedule it again. Editing the task it came from doesn't change it.
+
+Removing a project from the list deletes its tasks and scheduled prompts, never its folder. The list stays on this computer, and the [assistant](#assistant) doesn't see it.
 
 ### Folder rules and start folders
 
@@ -250,7 +269,7 @@ It needs an instance, or your main `claude`, that is logged in. Pick which one a
 | Open sessions | `claude agents --json` with the instance's `CLAUDE_CONFIG_DIR` | None |
 | Plan usage | The endpoint Claude Code's `/usage` reads, with the instance's OAuth token | `api.anthropic.com` only. Can be turned off |
 
-No check sends a prompt, so **none uses tokens**. Only [starting a session](#starting-the-5-hour-session) and the [assistant](#assistant) do. To keep the app offline unless you use those, turn off **Settings → Privacy → Check plan usage**. The app then never reads a token, and shows a dash instead of usage.
+No check sends a prompt, so **none uses tokens**. Only [starting a session](#starting-the-5-hour-session), [scheduled prompts](#scheduled-prompts) and the [assistant](#assistant) do. To keep the app offline unless you use those, turn off **Settings → Privacy → Check plan usage**. The app then never reads a token, and shows a dash instead of usage.
 
 - **When the login is checked:** when the list loads or refreshes (including when the window regains focus), every minute for running instances, and right after a session ends, since that is where `/login` and `/logout` happen.
 - **When usage is fetched:** for logged-in instances when it is missing or older than 5 minutes ([notifications or the tray](#tray-and-notifications) keep it fresh), after a session ends, and on **Recheck**. At most once every 15 seconds per instance.
@@ -296,8 +315,8 @@ The **Open sessions** of an instance are on its page, with their folder. The app
 
 **Settings** has a switch for each:
 
-- **Keep running in the tray** (the menu bar on macOS), off by default. Closing the window then only hides it, so [automatic sessions](#starting-the-5-hour-session) and notifications go on. The icon's menu shows the plan usage of each instance, opens one in a terminal, shows the window, and quits the app. On a Linux desktop without a tray, start the app again to get the window back.
-- **Show notifications**, on by default: when a session needs you, when an instance has used 80% of a plan limit, when that limit resets, and when a login that worked expires or is rejected. Each comes once. Click one to open the instance's page. A session that needs you is told about after it has waited for 10 to 40 seconds, so questions you answer at once don't notify.
+- **Keep running in the tray** (the menu bar on macOS), off by default. Closing the window then only hides it, so [automatic sessions](#starting-the-5-hour-session), [scheduled prompts](#scheduled-prompts) and notifications go on. The icon's menu shows the plan usage of each instance, opens one in a terminal, shows the window, and quits the app. On a Linux desktop without a tray, start the app again to get the window back.
+- **Show notifications**, on by default: when a session needs you, when an instance has used 80% of a plan limit, when that limit resets, when a login that worked expires or is rejected, and when a scheduled prompt starts or could not. Each comes once. Click one to open the instance's page. A session that needs you is told about after it has waited for 10 to 40 seconds, so questions you answer at once don't notify.
 
 While either is on, the app checks logins every 10 minutes and plan usage every 5, also with the window hidden. Usage alerts need **Check plan usage**, so they aren't available on macOS. There, notifications also stop when you close the window, unless the app keeps running in the menu bar.
 

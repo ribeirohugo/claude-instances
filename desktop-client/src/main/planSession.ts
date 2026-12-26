@@ -37,6 +37,24 @@ export function startPlanSession(cli: Cli, name: string, options: StartSessionOp
   return result
 }
 
+async function runClaude(cli: Cli, name: string, display: string, args: readonly string[], input?: string): Promise<CliRun | null> {
+  const how = claudeInvocation(claudePath(), args)
+  if (!how) return null
+  return keepLastUsed(name, () => cli.external(display, how.program, how.args, instanceEnv(name), CLAUDE_TIMEOUT_MS, input))
+}
+
+/** The plan usage as the server has it now, not the cached answer: a session may have started seconds ago. */
+export async function freshUsage(cli: Cli, name: string, readUsage: (name: string) => Promise<PlanUsage>): Promise<PlanUsage> {
+  forgetUsage(name)
+  const usage = await readUsage(name)
+  if (!usage.expired) return usage
+  // Claude Code renews its own access token when it needs it. Showing the
+  // usage does, and sends no prompt.
+  await runClaude(cli, name, [commandFor(name), ...CHECK_USAGE_ARGS].join(' '), CHECK_USAGE_ARGS)
+  forgetUsage(name)
+  return readUsage(name)
+}
+
 async function startNow(cli: Cli, name: string, { force, message, readUsage }: StartSessionOptions): Promise<StartSessionResult> {
   // An API key or another token would pay for the message, or start the
   // session of another account.
@@ -51,24 +69,7 @@ async function startNow(cli: Cli, name: string, { force, message, readUsage }: S
     }
   }
 
-  const run = async (display: string, args: readonly string[], input?: string): Promise<CliRun | null> => {
-    const how = claudeInvocation(claudePath(), args)
-    if (!how) return null
-    return keepLastUsed(name, () => cli.external(display, how.program, how.args, instanceEnv(name), CLAUDE_TIMEOUT_MS, input))
-  }
-
-  // Not the cached answer: a session may have started seconds ago.
-  const readNow = (): Promise<PlanUsage> => {
-    forgetUsage(name)
-    return readUsage(name)
-  }
-  let usage = await readNow()
-  if (usage.expired) {
-    // Claude Code renews its own access token when it needs it. Showing the
-    // usage does, and sends no prompt.
-    await run([commandFor(name), ...CHECK_USAGE_ARGS].join(' '), CHECK_USAGE_ARGS)
-    usage = await readNow()
-  }
+  const usage = await freshUsage(cli, name, readUsage)
   const state = planSessionState(usage)
   if (state === 'running') return { outcome: 'running', resetsAt: sessionLimit(usage)?.resetsAt ?? null }
   if (usage.rejected) return { outcome: 'failed', reason: usage.error ?? 'The server rejected this login.' }
@@ -78,7 +79,7 @@ async function startNow(cli: Cli, name: string, { force, message, readUsage }: S
 
   // The message goes in through stdin: on Windows the arguments may pass
   // through cmd.exe, which would interpret it.
-  const sent = await run(startSessionCommand(name, message), START_SESSION_ARGS, sessionMessage(message))
+  const sent = await runClaude(cli, name, startSessionCommand(name, message), START_SESSION_ARGS, sessionMessage(message))
   if (!sent) return { outcome: 'failed', reason: 'Claude Code (claude) was not found on PATH' }
   // The numbers read before the message are wrong now.
   forgetUsage(name)

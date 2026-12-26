@@ -35,6 +35,18 @@ export function absoluteTime(iso: string | null): string {
   return iso ? new Date(iso).toLocaleString(dateLocale()) : t('Never used')
 }
 
+/** Day and time of something planned, e.g. "Mon, 5 Jan, 14:30". */
+export function dayTime(ms: number): string {
+  return new Date(ms).toLocaleString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+}
+
+/** The value of a date and time field, which is in local time. */
+export function dateTimeInput(ms: number): string {
+  const d = new Date(ms)
+  const two = (n: number): string => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}T${two(d.getHours())}:${two(d.getMinutes())}`
+}
+
 export function clockTime(ms: number): string {
   return new Date(ms).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit', second: '2-digit' })
 }

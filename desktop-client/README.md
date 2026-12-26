@@ -199,6 +199,7 @@ src/
     terminal.ts    opens an instance in a terminal window
     settings.ts    app preferences (stored in Electron's userData folder)
     projects.ts    the Projects page: the list, its tasks, and finding Git repositories
+    schedules.ts   starts the scheduled prompts of the projects
     recentFolders.ts folders instances were opened in
     configFiles.ts reads and saves config files, without losing a change made elsewhere
     trust.ts       the folders Claude Code trusts: reads them, and takes them off the list

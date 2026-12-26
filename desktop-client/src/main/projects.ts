@@ -12,12 +12,26 @@ import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
 import { EFFORTS, MAX_TASK, MODELS } from '../shared/launch'
 import { isInstanceOrMain } from '../shared/names'
 import { normalizeFolder } from '../shared/projects'
-import type { FoundProject, GitInfo, Project, ProjectChange, ProjectInfo, ProjectLaunch, ProjectScan, ProjectTask } from '../shared/types'
+import { SCHEDULE_WHEN } from '../shared/schedule'
+import type {
+  FoundProject,
+  GitInfo,
+  Project,
+  ProjectChange,
+  ProjectInfo,
+  ProjectLaunch,
+  ProjectScan,
+  ProjectSchedule,
+  ProjectTask,
+  ScheduleRequest,
+  ScheduleRun
+} from '../shared/types'
 import { home } from './paths'
 import { pathRisk, within } from './trust'
 
 const MAX_PROJECTS = 500
 const MAX_TASKS = 500
+const MAX_SCHEDULES = 100
 const MAX_NAME = 100
 const MAX_PATH = 1000
 
@@ -43,6 +57,34 @@ function readTask(v: unknown): ProjectTask | null {
   return { id: v.id, text: v.text, done: v.done === true, createdAt: typeof v.createdAt === 'number' ? v.createdAt : 0, started }
 }
 
+/** The options the dialog makes. Nothing in them means something to a shell. */
+const isArgs = (v: unknown): v is string => typeof v === 'string' && /^[\w .=-]{0,300}$/.test(v)
+
+function readRun(v: unknown): ScheduleRun | null {
+  if (!isObject(v) || typeof v.at !== 'number') return null
+  const outcome = (['started', 'failed', 'missed'] as const).find((o) => o === v.outcome) ?? 'started'
+  return { at: v.at, outcome, error: typeof v.error === 'string' ? v.error : null }
+}
+
+function readSchedule(v: unknown): ProjectSchedule | null {
+  if (!isObject(v) || !isText(v.id, 100) || !isText(v.text, MAX_TASK) || typeof v.at !== 'number' || !isArgs(v.args)) return null
+  const launch = readLaunch(v.launch)
+  const when = SCHEDULE_WHEN.find((w) => w === v.when)
+  if (!launch || !when) return null
+  return {
+    id: v.id,
+    text: v.text,
+    task: typeof v.task === 'string' ? v.task : null,
+    launch,
+    args: v.args,
+    when,
+    at: v.at,
+    createdAt: typeof v.createdAt === 'number' ? v.createdAt : 0,
+    // Only null waits: with anything else it may have been started already.
+    run: v.run === null ? null : (readRun(v.run) ?? { at: v.at, outcome: 'missed', error: null })
+  }
+}
+
 function readProject(v: unknown): Project | null {
   if (!isObject(v) || !isText(v.id, 100) || !isText(v.path, MAX_PATH)) return null
   return {
@@ -51,7 +93,8 @@ function readProject(v: unknown): Project | null {
     name: isText(v.name, MAX_NAME) ? v.name : nameOf(v.path),
     addedAt: typeof v.addedAt === 'number' ? v.addedAt : 0,
     launch: readLaunch(v.launch),
-    tasks: (Array.isArray(v.tasks) ? v.tasks : []).map(readTask).filter((t) => t !== null)
+    tasks: (Array.isArray(v.tasks) ? v.tasks : []).map(readTask).filter((t) => t !== null),
+    schedules: (Array.isArray(v.schedules) ? v.schedules : []).map(readSchedule).filter((s) => s !== null)
   }
 }
 
@@ -126,6 +169,8 @@ export class ProjectsStore {
         return this.editTask(id, c.task, (t) => ({ ...t, done: c.done === true }))
       case 'remove-task':
         return this.edit(id, (p) => ({ ...p, tasks: p.tasks.filter((t) => t.id !== c.task) }))
+      case 'remove-schedule':
+        return this.edit(id, (p) => ({ ...p, schedules: p.schedules.filter((s) => s.id !== c.schedule) }))
       default:
         throw new Error(`Unknown change: ${String(c.kind)}`)
     }
@@ -140,9 +185,37 @@ export class ProjectsStore {
     }))
   }
 
+  /** Adds a prompt that starts at this time, checked here: it comes from the UI. */
+  schedule(id: string, request: ScheduleRequest, at: number): void {
+    this.find(id)
+    const r: Json = isObject(request) ? request : {}
+    const text = taskText(r.text)
+    const launch = readLaunch(r)
+    const when = SCHEDULE_WHEN.find((w) => w === r.when)
+    const { args } = r
+    if (!launch || !when || !isArgs(args)) throw new Error('Not a valid schedule')
+    const schedule: ProjectSchedule = { id: randomUUID(), text, task: typeof r.task === 'string' ? r.task : null, launch, args, when, at, createdAt: Date.now(), run: null }
+    this.edit(id, (p) => {
+      if (p.schedules.length >= MAX_SCHEDULES) throw new Error('This project has too many scheduled prompts')
+      return { ...p, schedules: [...p.schedules, schedule] }
+    })
+  }
+
+  /** A scheduled prompt was started, or could not be. */
+  scheduleRan(id: string, schedule: string, run: ScheduleRun): void {
+    this.edit(id, (p) => ({ ...p, schedules: p.schedules.map((s) => (s.id === schedule ? { ...s, run } : s)) }))
+  }
+
   renameInstance(from: string, to: string): void {
     const swap = <T extends { instance: string }>(v: T | null): T | null => (v?.instance === from ? { ...v, instance: to } : v)
-    this.save(this.list.map((p) => ({ ...p, launch: swap(p.launch), tasks: p.tasks.map((t) => ({ ...t, started: swap(t.started) })) })))
+    this.save(
+      this.list.map((p) => ({
+        ...p,
+        launch: swap(p.launch),
+        tasks: p.tasks.map((t) => ({ ...t, started: swap(t.started) })),
+        schedules: p.schedules.map((s) => ({ ...s, launch: swap(s.launch) ?? s.launch }))
+      }))
+    )
   }
 
   private add(paths: unknown[]): void {
@@ -153,7 +226,7 @@ export class ProjectsStore {
       const full = resolve(path)
       if (known.has(keyOf(full))) continue
       known.add(keyOf(full))
-      added.push({ id: randomUUID(), path: full, name: nameOf(full).slice(0, MAX_NAME), addedAt: Date.now(), launch: null, tasks: [] })
+      added.push({ id: randomUUID(), path: full, name: nameOf(full).slice(0, MAX_NAME), addedAt: Date.now(), launch: null, tasks: [], schedules: [] })
     }
     if (this.list.length + added.length > MAX_PROJECTS) throw new Error('There are too many projects on the list')
     if (added.length > 0) this.save([...this.list, ...added])

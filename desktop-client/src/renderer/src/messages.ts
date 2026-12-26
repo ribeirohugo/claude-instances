@@ -48,6 +48,14 @@ export const MESSAGES: readonly string[] = [
   'There are too many projects on the list',
   'Write what to do',
   'This task is too long',
+  'This project has too many scheduled prompts',
+  // schedules.ts
+  'Pick a time in the future, within a year',
+  'It is not known when that starts: {error}',
+  'The server did not say when the limit resets.',
+  'This scheduled prompt is no longer on the list',
+  'This prompt was started already',
+  'Instance not found: {name}',
   // terminal.ts
   'Windows Terminal (wt.exe) could not be started',
   'No terminal emulator found (tried x-terminal-emulator, gnome-terminal, konsole, xterm, ...)',

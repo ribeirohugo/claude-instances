@@ -6,6 +6,7 @@ import ExpandMoreRounded from '@mui/icons-material/ExpandMoreRounded'
 import FolderCopyOutlined from '@mui/icons-material/FolderCopyOutlined'
 import FolderOpenOutlined from '@mui/icons-material/FolderOpenOutlined'
 import PlayArrowRounded from '@mui/icons-material/PlayArrowRounded'
+import ScheduleRounded from '@mui/icons-material/ScheduleRounded'
 import TerminalRounded from '@mui/icons-material/TerminalRounded'
 import TravelExploreRounded from '@mui/icons-material/TravelExploreRounded'
 import {
@@ -39,6 +40,7 @@ import { cleanError, relativeTime, tildePath } from '../format'
 import { t, tn } from '../i18n'
 import { useStore } from '../store'
 import { ChoiceDialog, EmptyState, Mono, PageHeader, SessionChip } from './common'
+import { ProjectSchedules } from './ProjectSchedules'
 
 function GitLabel({ git }: { git: GitInfo }): ReactNode {
   return (
@@ -127,6 +129,13 @@ function TaskRow({ project, task }: { project: ProjectInfo; task: ProjectTask })
               </span>
             </Tooltip>
           )}
+          {!task.done && (
+            <Tooltip title={t('Schedule this task…')}>
+              <IconButton size="small" aria-label={t('Schedule this task…')} onClick={() => openDialog({ kind: 'schedule', id: project.id, task: task.id })}>
+                <ScheduleRounded fontSize="small" />
+              </IconButton>
+            </Tooltip>
+          )}
           <Tooltip title={t('Edit')}>
             <IconButton size="small" aria-label={t('Edit')} onClick={() => setDraft(task.text)}>
               <EditOutlined fontSize="small" />
@@ -185,6 +194,7 @@ function ProjectCard({ project, sessions, open, onToggle }: { project: ProjectIn
   const [name, setName] = useState<string | null>(null)
   const [removing, setRemoving] = useState(false)
   const todo = project.tasks.filter((x) => !x.done).length
+  const waits = project.schedules.filter((s) => s.run === null).length
   const doing = summary(sessions)
   const waiting = sessions.find((s) => s.state === 'waiting')
   const rename = async (): Promise<void> => {
@@ -213,6 +223,7 @@ function ProjectCard({ project, sessions, open, onToggle }: { project: ProjectIn
             <Mono>{tildePath(project.path, system?.home)}</Mono>
           </Typography>
         </Box>
+        {waits > 0 && <Chip size="small" icon={<ScheduleRounded />} label={tn(waits, '{n} scheduled prompt', '{n} scheduled prompts')} onClick={onToggle} />}
         {todo > 0 && <Chip size="small" label={tn(todo, '{n} open task', '{n} open tasks')} onClick={onToggle} />}
         <Button
           size="small"
@@ -249,6 +260,7 @@ function ProjectCard({ project, sessions, open, onToggle }: { project: ProjectIn
       </Stack>
       <Collapse in={open} unmountOnExit>
         <Tasks project={project} />
+        <ProjectSchedules project={project} />
       </Collapse>
 
       {name !== null && (
@@ -275,7 +287,7 @@ function ProjectCard({ project, sessions, open, onToggle }: { project: ProjectIn
           onClose={() => setRemoving(false)}
           choices={[{ label: t('Remove from the list'), main: true, danger: true, onClick: () => void changeProjects({ kind: 'remove', id: project.id }) }]}
         >
-          <Typography variant="body2">{t('Its folder and files stay where they are. Its tasks are deleted.')}</Typography>
+          <Typography variant="body2">{t('Its folder and files stay where they are. Its tasks and scheduled prompts are deleted.')}</Typography>
         </ChoiceDialog>
       )}
     </Paper>

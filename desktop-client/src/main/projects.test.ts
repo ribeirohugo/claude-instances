@@ -69,6 +69,27 @@ describe('ProjectsStore', () => {
     for (const bad of [join(root, 'gone'), 'relative', '']) expect(() => store.change({ kind: 'add', paths: [bad] })).toThrow('Folder not found')
   })
 
+  it('keeps scheduled prompts, and starts none twice after a damaged file', () => {
+    const store = new ProjectsStore(file)
+    store.change({ kind: 'add', paths: [folder('app')] })
+    const { id } = store.get()[0]
+    const request = { text: ' go ', instance: 'claude-work', model: 'opus', effort: 'high', args: '--permission-mode plan --worktree a.b', when: 'time' as const }
+    store.schedule(id, request, 50)
+    store.schedule(id, { ...request, text: 'other' }, 60)
+    const [first, other] = store.get()[0].schedules
+    expect(first).toMatchObject({ text: 'go', at: 50, launch: { instance: 'claude-work', model: 'opus', effort: 'high' }, run: null })
+    store.change({ kind: 'remove-schedule', id, schedule: other.id })
+    store.renameInstance('claude-work', 'claude-job')
+    expect(new ProjectsStore(file).get()).toEqual(store.get())
+    expect(store.get()[0].schedules).toMatchObject([{ launch: { instance: 'claude-job' } }])
+
+    for (const args of ['--x "a"', '& calc', '$(id)', 'a;b', '%PATH%', 'a\nb']) expect(() => store.schedule(id, { ...request, args }, 1)).toThrow('Not a valid schedule')
+    expect(() => store.schedule(id, { ...request, text: ' ' }, 1)).toThrow('Write what to do')
+
+    writeFileSync(file, readFileSync(file, 'utf8').replace('"run": null', '"run": "?"'))
+    expect(new ProjectsStore(file).get()[0].schedules[0].run).toMatchObject({ outcome: 'missed' })
+  })
+
   it('takes a project off the list and leaves its folder', () => {
     const path = folder('app')
     const store = new ProjectsStore(file)

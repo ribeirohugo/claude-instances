@@ -4,6 +4,7 @@ import type { ActionId } from './actions'
 import type { AssistantReply, AssistantRequest } from './assistant'
 import type { LanguageSetting } from './languages'
 import type { LaunchOptions } from './launch'
+import type { ScheduleWhen } from './schedule'
 
 /** One Claude Code instance, as reported by `claude-instances inspect --json`. */
 export interface Instance {
@@ -268,6 +269,43 @@ export interface ProjectLaunch {
   effort: LaunchOptions['effort']
 }
 
+/** What became of a scheduled prompt. `missed`: the app was not running, or was offline, at its time. */
+export interface ScheduleRun {
+  at: number
+  outcome: 'started' | 'failed' | 'missed'
+  /** Why it failed. */
+  error: string | null
+}
+
+/** A prompt that starts an instance in a project on its own, once. */
+export interface ProjectSchedule {
+  id: string
+  text: string
+  /** The task it was made from, which is marked as started. */
+  task: string | null
+  launch: ProjectLaunch
+  /** The other arguments, e.g. the permission mode. */
+  args: string
+  when: ScheduleWhen
+  /** When it starts, in ms. For the next session or week, as known when it was scheduled. */
+  at: number
+  createdAt: number
+  /** Null while it waits. */
+  run: ScheduleRun | null
+}
+
+export interface ScheduleRequest {
+  text: string
+  task?: string
+  instance: string
+  model: string
+  effort: string
+  args: string
+  when: ScheduleWhen
+  /** For `time`, in ms. */
+  at?: number
+}
+
 /** A folder on the Projects page. */
 export interface Project {
   id: string
@@ -276,6 +314,7 @@ export interface Project {
   addedAt: number
   launch: ProjectLaunch | null
   tasks: ProjectTask[]
+  schedules: ProjectSchedule[]
 }
 
 export interface GitInfo {
@@ -301,6 +340,7 @@ export type ProjectChange =
   | { kind: 'edit-task'; id: string; task: string; text: string }
   | { kind: 'done-task'; id: string; task: string; done: boolean }
   | { kind: 'remove-task'; id: string; task: string }
+  | { kind: 'remove-schedule'; id: string; schedule: string }
 
 /** A Git repository a scan found. */
 export interface FoundProject {
@@ -404,6 +444,7 @@ export type AppAlert =
   | { kind: 'reset'; name: string; limit: string }
   | { kind: 'login'; name: string; state: 'expired' | 'rejected' }
   | { kind: 'session'; name: string; title: string | null; waitingFor: string | null }
+  | { kind: 'schedule'; name: string; project: string; outcome: ScheduleRun['outcome']; error: string | null }
 
 /** Texts of the tray menu, in the language of the app. */
 export interface TrayLabels {
@@ -555,6 +596,15 @@ export interface Api {
   changeProjects(change: ProjectChange): Promise<ProjectInfo[]>
   /** Looks for Git repositories in a folder, or in the folders the instances trust. Changes nothing. */
   scanProjects(folder?: string): Promise<ProjectScan>
+  /**
+   * Schedules a prompt in a project. For the next session or week it reads the
+   * plan usage first, and fails when that does not tell. Returns the list after it.
+   */
+  schedulePrompt(id: string, request: ScheduleRequest): Promise<ProjectInfo[]>
+  /** Starts a scheduled prompt now. Returns the list after it. */
+  runSchedule(id: string, schedule: string): Promise<ProjectInfo[]>
+  /** The app changed the projects on its own: load them again. */
+  onProjects(listener: () => void): () => void
   /** Something to notify the user about. */
   onAlert(listener: (alert: AppAlert) => void): () => void
   /** The tray, or a notification, asked to show this page. */
