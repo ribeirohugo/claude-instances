@@ -63,6 +63,7 @@ The app does not reimplement anything: every change goes through the
 | Shell lines         | `env <name> --shell <powershell\|cmd\|sh>`                                |
 | Open in terminal    | Runs the instance's launcher (`claude-<name>`, or `claude` for main) in a new terminal window |
 | Running status      | Finds Claude Code processes started by an instance's launcher; any other counts as main |
+| Open sessions       | `claude agents --json` with `CLAUDE_CONFIG_DIR` set to the instance (unset for main) |
 | Login               | `claude auth status --json` with `CLAUDE_CONFIG_DIR` set to the instance (unset for main) |
 | Plan usage          | `GET https://api.anthropic.com/api/oauth/usage` with the instance's login |
 | Claude Code actions | `claude <args>` with `CLAUDE_CONFIG_DIR` set to the instance (unset for main); log in and long-lived token open in a terminal through the launcher |
@@ -193,6 +194,8 @@ src/
     assistantPrompt.ts     what it is told, with the guides in docs/
     assistantProposals.ts  checks what it suggests
     processes.ts   running-status detection
+    activity.ts    which sessions are working or need the user
+    runClaude.ts   runs claude for a check, and collects its output
     terminal.ts    opens an instance in a terminal window
     settings.ts    app preferences (stored in Electron's userData folder)
     recentFolders.ts folders instances were opened in

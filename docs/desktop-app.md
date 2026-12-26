@@ -79,7 +79,7 @@ claude-instances self uninstall      # optional: the command
 
 The home page shows every instance, with your main `claude` first:
 
-- **Status:** running or idle, with the number of Claude Code processes.
+- **Status:** running or idle, with the number of Claude Code processes, or **Working** and **Needs you**: see [Running status](#running-status).
 - **Account:** email, plan and organization.
 - **Login state:** logged in, not logged in, expired, or rejected by the server.
 - **Plan usage:** the session and weekly limits `/usage` shows, with reset times.
@@ -103,7 +103,7 @@ The **Create** dialog has the same options as the CLI: an empty config, a copy o
 
 | Tab | What's in it |
 |---|---|
-| **Overview** | Command, config folder, launchers, account, login, plan, organization, last use, size, plan usage, and ready-to-copy commands to run it |
+| **Overview** | Command, config folder, launchers, account, login, plan, organization, last use, size, [open sessions](#running-status), plan usage, and ready-to-copy commands to run it |
 | **Actions** | [Claude Code actions](#claude-code-actions) run with this instance's config |
 | **Sessions** | This instance's conversations, as on the [Sessions page](#sessions) |
 | **Compare** | What differs from another instance, and [copying it](#compare-and-copy) |
@@ -116,13 +116,26 @@ The **Create** dialog has the same options as the CLI: an empty config, a copy o
 
 **Open in terminal** starts the instance in Windows Terminal (or a Command Prompt window), Terminal.app on macOS, or your terminal on Linux. **Open with options…** lets you pick the project folder, with the ones you used recently, `-c` (continue) and extra `claude` arguments. Each instance can have a start folder of its own: see [Projects](#projects).
 
+**Open with options…** also has these, for that session only. What you leave **As configured** comes from the instance's settings:
+
+| Option | Argument |
+|---|---|
+| **Model** | `--model` |
+| **Effort** | `--effort`. The levels depend on the model |
+| **Permissions** | `--permission-mode`. **Bypass permissions** never asks before running a command: keep it for isolated environments |
+| **Work in a new Git worktree** | `--worktree`, with a name if you give one. The folder must be in a Git repository. Not together with continuing a conversation |
+| **Let it use Chrome** | `--chrome` |
+| **Allow Remote Control** | `--remote-control`, to go on from claude.ai or the Claude app. Needs a Claude subscription login |
+
+They need a recent Claude Code: an older one says it doesn't know the option.
+
 Your main Claude Code can be opened, cloned and have its files edited, but it is never renamed or deleted. The app writes to its files only when you save one in the editor for `main`, or stop trusting a folder.
 
 **The editors don't overwrite a change made elsewhere.** If the file changed on disk after you opened it, for example because Claude Code saved a setting, **Save** asks whether to use the file on disk or keep yours. When you come back to the window, a changed file is loaded again, or a message says it changed if you have unsaved edits. **Open in editor** asks what to do with unsaved edits first. Unsaved edits are still there when you come back from another tab or page, but quitting the app drops them.
 
 ## Sessions
 
-The **Sessions** page lists the conversations Claude Code kept for every instance, newest first: title, last prompt, the folder it ran in, last activity and size. Sessions open in a running Claude Code are marked **Open**.
+The **Sessions** page lists the conversations Claude Code kept for every instance, newest first: title, last prompt, the folder it ran in, last activity and size. Sessions open in a running Claude Code are marked **Open**, **Working** or **Needs you**.
 
 - **Filter** by instance, or with <kbd>Ctrl</kbd>+<kbd>K</kbd> by title, prompt or folder.
 - **Search inside conversations:** type in the search field and press <kbd>Enter</kbd>. It reads every transcript, so it takes a few seconds on a large history, and shows how often each session matched with the text around the first match.
@@ -216,9 +229,10 @@ It needs an instance, or your main `claude`, that is logged in. Pick which one a
 | Check | How | Network |
 |---|---|---|
 | Login | `claude auth status --json` with the instance's `CLAUDE_CONFIG_DIR` | None, it reads local files |
+| Open sessions | `claude agents --json` with the instance's `CLAUDE_CONFIG_DIR` | None |
 | Plan usage | The endpoint Claude Code's `/usage` reads, with the instance's OAuth token | `api.anthropic.com` only. Can be turned off |
 
-Neither check sends a prompt, so **neither uses tokens**. Only [starting a session](#starting-the-5-hour-session) and the [assistant](#assistant) do. To keep the app offline unless you use those, turn off **Settings → Privacy → Check plan usage**. The app then never reads a token, and shows a dash instead of usage.
+No check sends a prompt, so **none uses tokens**. Only [starting a session](#starting-the-5-hour-session) and the [assistant](#assistant) do. To keep the app offline unless you use those, turn off **Settings → Privacy → Check plan usage**. The app then never reads a token, and shows a dash instead of usage.
 
 - **When the login is checked:** when the list loads or refreshes (including when the window regains focus), every minute for running instances, and right after a session ends, since that is where `/login` and `/logout` happen.
 - **When usage is fetched:** for logged-in instances when it is missing or older than 5 minutes ([notifications or the tray](#tray-and-notifications) keep it fresh), after a session ends, and on **Recheck**. At most once every 15 seconds per instance.
@@ -250,12 +264,22 @@ The same from a terminal, or from a scheduler with the app closed: [`claude-inst
 
 A Claude Code process that belongs to no instance counts as `main`. An instance started some other way (for example plain `claude` after `claude-instances env`) shows as idle. On Windows the app keeps one PowerShell process open for this, and lists processes every 8 seconds while the window is visible.
 
+**What the sessions are doing.** Claude Code tells it, so the status says more than running or idle:
+
+| Status | Meaning |
+|---|---|
+| **Needs you** | A session asks for your permission or an answer. This includes background sessions (`claude --bg`) that stopped to ask |
+| **Working** | A session is working on an answer |
+| **Running** | Sessions are open, waiting for your next message |
+
+The **Open sessions** of an instance are on its page, with their folder. The app asks Claude Code every 10 seconds for instances with open sessions, and every minute for the others. With the window hidden it asks every 20 seconds, only for the [notifications](#tray-and-notifications). An older Claude Code that can't tell shows as running or idle.
+
 ## Tray and notifications
 
 **Settings** has a switch for each:
 
 - **Keep running in the tray** (the menu bar on macOS), off by default. Closing the window then only hides it, so [automatic sessions](#starting-the-5-hour-session) and notifications go on. The icon's menu shows the plan usage of each instance, opens one in a terminal, shows the window, and quits the app. On a Linux desktop without a tray, start the app again to get the window back.
-- **Show notifications**, on by default: when an instance has used 80% of a plan limit, when that limit resets, and when a login that worked expires or is rejected. Each comes once. Click one to open the instance's page.
+- **Show notifications**, on by default: when a session needs you, when an instance has used 80% of a plan limit, when that limit resets, and when a login that worked expires or is rejected. Each comes once. Click one to open the instance's page. A session that needs you is told about after it has waited for 10 to 40 seconds, so questions you answer at once don't notify.
 
 While either is on, the app checks logins every 10 minutes and plan usage every 5, also with the window hidden. Usage alerts need **Check plan usage**, so they aren't available on macOS. There, notifications also stop when you close the window, unless the app keeps running in the menu bar.
 

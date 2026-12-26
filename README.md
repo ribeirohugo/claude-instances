@@ -185,16 +185,16 @@ A visual home for all your instances. It is built with Electron, React and Mater
 </tr>
 </table>
 
-- **At a glance:** running/idle status, account, plan and organization, login state, plan usage (session and weekly limits), last use and disk size.
+- **At a glance:** running/idle status, which sessions are working or need you, account, plan and organization, login state, plan usage (session and weekly limits), last use and disk size.
 - **Ask the assistant** in the sidebar about the app, its settings and your instances. It has no tools: it suggests changes, and you click to make them.
 - **Start the 5-hour session** of a Claude plan with one click, or automatically if you turn that on. It sends a tiny message, only when no session is running.
 - **Manage:** create, clone, rename, delete and restore instances. Every dialog shows the equivalent CLI command.
-- **Open in terminal:** Windows Terminal, Terminal.app or your Linux terminal, with an optional project folder, `-c` (continue) and extra arguments.
+- **Open in terminal:** Windows Terminal, Terminal.app or your Linux terminal, with an optional project folder, `-c` (continue) and extra arguments, or the model, effort, permission mode, a Git worktree, Chrome and Remote Control.
 - **Projects:** give each instance a start folder, and link folders to instances: the app asks before it opens the wrong one there.
 - **Compare** two instances, and copy settings, skills or agents between them.
 - **Trusted folders:** see where each instance starts without asking, and make it ask again.
 - **Health:** what `claude-instances doctor` finds, with buttons to fix it.
-- **Tray and notifications:** keep it running with the window closed, and get told at 80% of a plan limit, when it resets, or when a login expires.
+- **Tray and notifications:** keep it running with the window closed, and get told when a session needs you, at 80% of a plan limit, when it resets, or when a login expires.
 - **Edit:** `settings.json` (with JSON validation), `CLAUDE.md` and keybindings for each instance.
 - **Built-in terminal panel** (<kbd>Ctrl</kbd>+<kbd>`</kbd>): shows every command the app runs, and lets you type your own.
 - **Light and dark** themes that follow your system.

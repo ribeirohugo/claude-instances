@@ -22,7 +22,7 @@ const SETTINGS: Record<AssistantSetting, string> = {
   sessionMessage: `text that starts the 5-hour session of a Claude plan, up to ${MAX_SESSION_MESSAGE} characters, not starting with /`,
   autoStartSession: 'true or false: start those sessions automatically. Uses a little of the plan; needs checkUsage; not on macOS',
   closeToTray: 'true or false: closing the window keeps the app running in the tray (menu bar on macOS), so automatic sessions and notifications go on',
-  notifications: 'true or false: system notifications when plan usage reaches 80%, when a limit resets after that, and when a login expires'
+  notifications: 'true or false: system notifications when a Claude Code session waits for the user, when plan usage reaches 80%, when a limit resets after that, and when a login expires'
 }
 
 /** The guides are written for GitHub: leaves out pictures and layout. */

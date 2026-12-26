@@ -206,7 +206,7 @@ function whatIsAnInstance(yours: 'original' | 'main'): ReactNode {
 }
 
 export function InstancesPage(): ReactNode {
-  const { instances, active, managed, running, login, usage, query, setQuery, refresh, refreshing, loadError, openDialog, navigate, start, notify, system } =
+  const { instances, active, managed, running, activity, login, usage, query, setQuery, refresh, refreshing, loadError, openDialog, navigate, start, notify, system } =
     useStore()
   const [selected, setSelected] = useState<string[]>([])
   const [onlyRunning, setOnlyRunning] = useState(false)
@@ -437,7 +437,7 @@ export function InstancesPage(): ReactNode {
                             </Stack>
                           </TableCell>
                           <TableCell>
-                            <StatusLabel pids={pids} />
+                            <StatusLabel pids={pids} sessions={activity[i.name]} />
                           </TableCell>
                           <TableCell sx={{ maxWidth: 280 }}>
                             <AccountCell instance={i} login={login[i.name]} />

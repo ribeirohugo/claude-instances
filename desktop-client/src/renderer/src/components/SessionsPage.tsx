@@ -42,13 +42,13 @@ import {
 } from '@mui/material'
 import { alpha } from '@mui/material/styles'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import type { SessionEntry, SessionInfo, SessionTranscript } from '../../../shared/types'
+import type { LiveSession, SessionEntry, SessionInfo, SessionTranscript } from '../../../shared/types'
 import { api } from '../api'
 import { absoluteTime, formatSize, relativeTime, tildePath } from '../format'
 import { dateLocale, rich, t, tn } from '../i18n'
 import { useStore } from '../store'
 import { MONO } from '../theme'
-import { cleanError, CopyButton, EmptyState, InstanceAvatar, Mono, PageHeader } from './common'
+import { cleanError, CopyButton, EmptyState, InstanceAvatar, Mono, PageHeader, SessionChip } from './common'
 import { CliMissing } from './InstancesPage'
 
 /** How many entries the viewer shows before "Show earlier". */
@@ -82,7 +82,8 @@ function useCanResume(): (instance: string) => boolean {
 // ---- list -------------------------------------------------------------------------
 
 export function SessionsView({ instance }: { instance?: string }): ReactNode {
-  const { query, system, notify, instances } = useStore()
+  const { query, system, notify, instances, activity } = useStore()
+  const openNow = (s: SessionInfo): LiveSession | undefined => activity[s.instance]?.find((a) => a.id === s.id)
   const [filter, setFilter] = useState(instance ?? '')
   const [searchText, setSearchText] = useState('')
   const [search, setSearch] = useState('')
@@ -253,7 +254,7 @@ export function SessionsView({ instance }: { instance?: string }): ReactNode {
                             <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap>
                               {s.title ? <bdi>{s.title}</bdi> : <em>{t('Untitled')}</em>}
                             </Typography>
-                            {s.live && <Chip size="small" color="success" variant="outlined" label={t('Open')} sx={{ height: 20 }} />}
+                            {(s.live || openNow(s)) && <SessionChip state={openNow(s)?.state ?? 'idle'} waitingFor={openNow(s)?.waitingFor ?? null} idle={t('Open')} />}
                           </Stack>
                           <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }} noWrap>
                             {s.snippet !== undefined ? (

@@ -88,6 +88,31 @@ export type StartSessionResult =
 /** Instance name -> process ids of the Claude Code processes running for it. */
 export type RunningMap = Record<string, number[]>
 
+/**
+ * What an open session is doing: working on an answer, waiting for the user to
+ * allow or answer something, or idle at its prompt.
+ */
+export type SessionState = 'working' | 'waiting' | 'idle'
+
+/** A session that is open now, or runs in the background. */
+export interface LiveSession {
+  /** Tells it from the other sessions of its instance. */
+  key: string
+  /** The session id, as in SessionInfo; null while it has none. */
+  id: string | null
+  title: string | null
+  cwd: string
+  background: boolean
+  /** It has a process. A background session can wait for the user without one. */
+  alive: boolean
+  state: SessionState
+  /** What it waits for, as Claude Code says it, e.g. `permission prompt`. */
+  waitingFor: string | null
+}
+
+/** Instance name -> its open sessions. Without the instances that have none. */
+export type ActivityMap = Record<string, LiveSession[]>
+
 export type CliSource = 'custom' | 'installed' | 'bundled' | 'none'
 
 /**
@@ -180,7 +205,7 @@ export interface AppSettings {
   folderRules: FolderRule[]
   /** Closing the window keeps the app running in the tray (the menu bar on macOS). */
   closeToTray: boolean
-  /** System notifications: usage at 80%, a limit that reset, a login that expired. */
+  /** System notifications: a session that needs the user, usage at 80%, a limit that reset, a login that expired. */
   notifications: boolean
 }
 
@@ -304,6 +329,7 @@ export type AppAlert =
   | { kind: 'usage'; name: string; limit: string; percent: number; resetsAt: string | null }
   | { kind: 'reset'; name: string; limit: string }
   | { kind: 'login'; name: string; state: 'expired' | 'rejected' }
+  | { kind: 'session'; name: string; title: string | null; waitingFor: string | null }
 
 /** Texts of the tray menu, in the language of the app. */
 export interface TrayLabels {
@@ -380,6 +406,9 @@ export interface Api {
   getSystemInfo(refresh?: boolean): Promise<SystemInfo>
   listInstances(): Promise<Instance[]>
   getRunning(): Promise<RunningMap>
+  /** What the open sessions are doing, as last checked. */
+  getActivity(): Promise<ActivityMap>
+  onActivity(listener: (activity: ActivityMap) => void): () => void
   /** Local login check (`claude auth status`) of each instance. No network, no tokens. */
   checkLogin(names: string[]): Promise<Record<string, LoginStatus>>
   /** Plan usage from Anthropic's server. Also confirms the login is still accepted. No tokens. */

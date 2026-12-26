@@ -1,11 +1,17 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
-import type { Api, AppAlert, CliRun } from '../shared/types'
+import type { ActivityMap, Api, AppAlert, CliRun } from '../shared/types'
 
 const api: Api = {
   platform: process.platform,
   getSystemInfo: (refresh = false) => ipcRenderer.invoke('system:info', refresh),
   listInstances: () => ipcRenderer.invoke('instances:list'),
   getRunning: () => ipcRenderer.invoke('instances:running'),
+  getActivity: () => ipcRenderer.invoke('sessions:activity'),
+  onActivity: (listener) => {
+    const handler = (_e: IpcRendererEvent, activity: ActivityMap): void => listener(activity)
+    ipcRenderer.on('sessions:activity', handler)
+    return () => ipcRenderer.removeListener('sessions:activity', handler)
+  },
   checkLogin: (names) => ipcRenderer.invoke('account:login', names),
   checkUsage: (name) => ipcRenderer.invoke('account:usage', name),
   startPlanSession: (name, force) => ipcRenderer.invoke('account:startSession', name, force),

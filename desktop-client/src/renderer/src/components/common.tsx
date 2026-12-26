@@ -4,6 +4,7 @@ import {
   Avatar,
   Box,
   Button,
+  Chip,
   Dialog,
   DialogActions,
   DialogContent,
@@ -19,7 +20,8 @@ import {
 } from '@mui/material'
 import { alpha, useTheme } from '@mui/material/styles'
 import type { ReactNode } from 'react'
-import type { LoginState, LoginStatus, PlanUsage, UsageLimit } from '../../../shared/types'
+import type { LiveSession, LoginState, LoginStatus, SessionState, PlanUsage, UsageLimit } from '../../../shared/types'
+import { stateLabel, summary, waitingText } from '../activity'
 import { nameHue, untilTime } from '../format'
 import { dateLocale, msg, t, tm } from '../i18n'
 import { paceWarning } from '../pace'
@@ -52,7 +54,8 @@ export function InstanceAvatar({ name, removed, size = 32 }: { name: string; rem
   )
 }
 
-export function StatusDot({ running, size = 8 }: { running: boolean; size?: number }): ReactNode {
+export function StatusDot({ running, waiting = false, size = 8 }: { running: boolean; waiting?: boolean; size?: number }): ReactNode {
+  const color = waiting ? 'warning' : 'success'
   return (
     <Box
       component="span"
@@ -62,24 +65,62 @@ export function StatusDot({ running, size = 8 }: { running: boolean; size?: numb
         height: size,
         borderRadius: '50%',
         flexShrink: 0,
-        bgcolor: running ? 'success.main' : 'text.disabled',
-        boxShadow: running ? (t) => `0 0 0 3px ${alpha(t.palette.success.main, 0.2)}` : 'none'
+        bgcolor: running || waiting ? `${color}.main` : 'text.disabled',
+        boxShadow: running || waiting ? (t) => `0 0 0 3px ${alpha(t.palette[color].main, 0.2)}` : 'none'
       }}
     />
   )
 }
 
-export function StatusLabel({ pids, removed }: { pids: number[] | undefined; removed?: boolean }): ReactNode {
-  const running = !!pids && pids.length > 0
-  const label = removed ? t('Removed') : running ? t('Running') + (pids.length > 1 ? ` (${pids.length})` : '') : t('Idle')
+/** Status of an instance: from its open sessions when Claude Code tells what they do, else from its processes. */
+export function StatusLabel({ pids, sessions = [], removed }: { pids: number[] | undefined; sessions?: LiveSession[]; removed?: boolean }): ReactNode {
+  const doing = summary(sessions)
+  const waiting = doing.state === 'waiting'
+  const running = (!!pids && pids.length > 0) || doing.state === 'working'
+  const count = (n: number): string => (n > 1 ? ` (${n})` : '')
+  const label = removed
+    ? t('Removed')
+    : doing.state !== 'idle'
+      ? stateLabel(doing.state) + count(doing.count)
+      : running
+        ? t('Running') + count(pids?.length ?? 0)
+        : t('Idle')
+  const hint = (
+    <Box>
+      {sessions.map((s) => (
+        <div key={s.key}>
+          <bdi>{s.title ?? t('Untitled')}</bdi>: {stateLabel(s.state)}
+        </div>
+      ))}
+      {!!pids?.length && <div>{t('Processes: {ids}', { ids: pids.join(', ') })}</div>}
+    </Box>
+  )
   return (
-    <Tooltip title={running ? t('Processes: {ids}', { ids: pids.join(', ') }) : ''}>
+    <Tooltip title={sessions.length > 0 || pids?.length ? hint : ''}>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', whiteSpace: 'nowrap' }}>
-        <StatusDot running={running} />
-        <Typography variant="body2" sx={{ color: running ? 'success.main' : 'text.secondary', fontWeight: running ? 600 : 400 }}>
+        <StatusDot running={running} waiting={waiting} />
+        <Typography
+          variant="body2"
+          sx={{ color: waiting ? 'warning.main' : running ? 'success.main' : 'text.secondary', fontWeight: running || waiting ? 600 : 400 }}
+        >
           {label}
         </Typography>
       </Stack>
+    </Tooltip>
+  )
+}
+
+/** What one session is doing; its hint says what it waits for. */
+export function SessionChip({ state, waitingFor, idle }: { state: SessionState; waitingFor: string | null; idle?: string }): ReactNode {
+  return (
+    <Tooltip title={state === 'waiting' ? waitingText(waitingFor) : ''}>
+      <Chip
+        size="small"
+        variant="outlined"
+        color={state === 'waiting' ? 'warning' : state === 'working' || idle ? 'success' : 'default'}
+        label={state === 'idle' && idle ? idle : stateLabel(state)}
+        sx={{ height: 20 }}
+      />
     </Tooltip>
   )
 }

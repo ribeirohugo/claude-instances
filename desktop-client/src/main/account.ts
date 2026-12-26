@@ -11,58 +11,17 @@
 // never refreshes tokens itself: Claude Code rotates them, and refreshing from
 // here could log a running session out.
 
-import { spawn } from 'node:child_process'
 import { readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { net } from 'electron'
 import type { LoginState, LoginStatus, PlanUsage, UsageLimit } from '../shared/types'
 import { keepLastUsed } from './lastUsed'
-import { configDir, instanceEnv, isMac, isWindows, stateFile } from './paths'
+import { configDir, instanceEnv, isMac, stateFile } from './paths'
+import { runClaude } from './runClaude'
 
 const USAGE_URL = 'https://api.anthropic.com/api/oauth/usage'
 /** Server checks closer together than this return the last answer. */
 const USAGE_MIN_INTERVAL_MS = 15_000
-
-// ---- running claude ------------------------------------------------------------
-
-interface ClaudeResult {
-  /** null when claude could not be started at all. */
-  code: number | null
-  stdout: string
-}
-
-/** On Windows, `claude` may only be reachable through cmd (e.g. an npm .cmd shim). */
-let useCmd = false
-
-function spawnClaude(viaCmd: boolean, args: string[], env: NodeJS.ProcessEnv): Promise<ClaudeResult> {
-  const [program, argv] = viaCmd ? ['cmd.exe', ['/d', '/c', 'claude', ...args]] : ['claude', args]
-  return new Promise((resolve) => {
-    let out = ''
-    let done = false
-    const finish = (code: number | null): void => {
-      if (done) return
-      done = true
-      clearTimeout(timer)
-      resolve({ code, stdout: out })
-    }
-    const child = spawn(program, argv, { env, stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true })
-    const timer = setTimeout(() => child.kill(), 20_000)
-    child.stdout.setEncoding('utf8')
-    child.stdout.on('data', (c: string) => (out += c))
-    child.on('error', () => finish(null))
-    child.on('close', (code) => finish(code ?? -1))
-  })
-}
-
-async function runClaude(args: string[], env: NodeJS.ProcessEnv): Promise<ClaudeResult> {
-  if (!useCmd) {
-    const r = await spawnClaude(false, args, env)
-    if (r.code !== null || !isWindows) return r
-  }
-  const r = await spawnClaude(true, args, env)
-  if (r.code !== null && /^\s*\{/.test(r.stdout)) useCmd = true
-  return r
-}
 
 // ---- login -----------------------------------------------------------------------
 
@@ -90,7 +49,7 @@ export async function checkLogin(name: string): Promise<LoginStatus> {
   // create the file and make the instance look used.
   if (!(await stat(stateFile(name)).catch(() => null))) return loginStatus('logged-out')
 
-  const r = await keepLastUsed(name, () => runClaude(['auth', 'status', '--json'], instanceEnv(name)))
+  const r = await keepLastUsed(name, () => runClaude(['auth', 'status', '--json'], instanceEnv(name), (out) => /^\s*\{/.test(out)))
 
   if (r.code === null) return loginStatus('unknown', { error: 'Claude Code (claude) was not found on PATH' })
   let j: Record<string, unknown>

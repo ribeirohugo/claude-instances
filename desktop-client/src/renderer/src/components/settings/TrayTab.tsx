@@ -21,11 +21,11 @@ export function TrayTab(): ReactNode {
         <SettingSwitch
           name="notifications"
           label={t('Show notifications')}
-          hint={t('When an instance has used 80% of a plan limit, when that limit resets, and when a login stops working. Only while the app runs.')}
+          hint={t('When a Claude Code session needs you, when an instance has used 80% of a plan limit, when that limit resets, and when a login stops working. Only while the app runs.')}
         />
         {settings.notifications && !settings.checkUsage && (
           <Alert severity="info" sx={{ mt: 1 }}>
-            {t('Checking plan usage is off (Settings → Privacy), so only logins are watched.')}
+            {t('Checking plan usage is off (Settings → Privacy), so plan limits are not watched.')}
           </Alert>
         )}
       </Card>

@@ -29,13 +29,13 @@ import { ACTION_GROUPS, ACTIONS, actionAvailable, actionCommand, getAction } fro
 import { commandFor } from '../../../shared/names'
 import { planSessionState, sessionLimit } from '../../../shared/planSession'
 import { startFolder } from '../../../shared/projects'
-import type { EnvShell, Instance } from '../../../shared/types'
+import type { EnvShell, Instance, LiveSession, SessionState } from '../../../shared/types'
 import { api, isWindows } from '../api'
 import { absoluteTime, cleanError, formatSize, planLabel, relativeTime, tildePath, untilTime } from '../format'
 import { dateLocale, msg, rich, t, tm } from '../i18n'
 import { START_SESSION, useStore, type InstanceTab } from '../store'
 import { MONO } from '../theme'
-import { BackIcon, CommandBox, CopyButton, EmptyState, InstanceAvatar, LoginLabel, Mono, StatusLabel, UsageMeter } from './common'
+import { BackIcon, CommandBox, CopyButton, EmptyState, InstanceAvatar, LoginLabel, Mono, SessionChip, StatusLabel, UsageMeter } from './common'
 import { CompareTab } from './CompareTab'
 import { ConfigEditor } from './ConfigEditor'
 import { FoldersTab } from './FoldersTab'
@@ -211,8 +211,35 @@ function StartFolderField({ name }: { name: string }): ReactNode {
   )
 }
 
+/** The sessions open now, those that need the user first. */
+function OpenSessions({ sessions }: { sessions: LiveSession[] }): ReactNode {
+  const { system } = useStore()
+  const order: SessionState[] = ['waiting', 'working', 'idle']
+  const sorted = [...sessions].sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state))
+  return (
+    <Section title={t('Open sessions')}>
+      <Stack spacing={1.25}>
+        {sorted.map((s) => (
+          <Stack key={s.key} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <Typography variant="body2" noWrap>
+                {s.title ? <bdi>{s.title}</bdi> : <em>{t('Untitled')}</em>}
+              </Typography>
+              <Typography variant="caption" component="div" noWrap sx={{ color: 'text.secondary' }}>
+                {s.background && `${t('Background')} · `}
+                <Mono>{tildePath(s.cwd, system?.home)}</Mono>
+              </Typography>
+            </Box>
+            <SessionChip state={s.state} waitingFor={s.waitingFor} />
+          </Stack>
+        ))}
+      </Stack>
+    </Section>
+  )
+}
+
 function Overview({ instance, pids }: { instance: Instance; pids: number[] }): ReactNode {
-  const { openDialog, notify, login, runAction, setShare } = useStore()
+  const { openDialog, notify, login, runAction, setShare, activity } = useStore()
   const [sharing, setSharing] = useState(false)
   const n = instance.name
   const cmd = commandFor(n)
@@ -300,11 +327,12 @@ function Overview({ instance, pids }: { instance: Instance; pids: number[] }): R
           </Field>
         )}
         <Field label={t('Status')}>
-          <StatusLabel pids={pids} removed={instance.removed} />
+          <StatusLabel pids={pids} sessions={activity[n]} removed={instance.removed} />
         </Field>
       </Section>
 
       <Stack spacing={2}>
+        {!instance.removed && !!activity[n]?.length && <OpenSessions sessions={activity[n]} />}
         {!instance.removed && <UsageSection name={n} />}
         {!instance.removed && (
           <Section
@@ -485,7 +513,7 @@ function InspectTab({ instance, pids }: { instance: Instance; pids: number[] }):
 }
 
 export function InstancePage({ name }: { name: string }): ReactNode {
-  const { instances, running, login, view, navigate, start, openDialog, restore, notify } = useStore()
+  const { instances, running, activity, login, view, navigate, start, openDialog, restore, notify } = useStore()
   const instance = instances?.find((i) => i.name === name)
   const pids = running[name] ?? []
   const tab: InstanceTab = view.page === 'instance' && view.tab ? view.tab : 'overview'
@@ -553,7 +581,7 @@ export function InstancePage({ name }: { name: string }): ReactNode {
               {name}
             </Typography>
             {instance.main && <MainChip />}
-            {instance.removed ? <Chip size="small" label={t('Removed')} /> : <StatusLabel pids={pids} />}
+            {instance.removed ? <Chip size="small" label={t('Removed')} /> : <StatusLabel pids={pids} sessions={activity[name]} />}
           </Stack>
           <Typography variant="body2" sx={{ color: 'text.secondary' }} noWrap>
             {instance.command ? <Mono>{instance.command}</Mono> : t('Config folder kept by rm')}
