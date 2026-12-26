@@ -656,5 +656,51 @@
   "Empty picks one. The folder must be in a Git repository.": "留空则自动选择。文件夹必须位于 Git 仓库中。",
   "Use letters, digits, dots, dashes and underscores": "请使用字母、数字、点、连字符和下划线",
   "Let it use Chrome": "允许它使用 Chrome",
-  "Allow Remote Control, from claude.ai and the Claude app": "允许从 claude.ai 和 Claude 应用进行 Remote Control"
+  "Allow Remote Control, from claude.ai and the Claude app": "允许从 claude.ai 和 Claude 应用进行 Remote Control",
+  "Projects": "项目",
+  "Task": "任务",
+  "Line breaks and double quotes of the task change, because the Windows command line cannot pass them.": "任务中的换行和双引号会被替换，因为 Windows 命令行无法传递它们。",
+  "No task": "无任务",
+  "Started {when} with {name}": "{when}使用 {name} 开始",
+  "Start with this task…": "从此任务开始…",
+  "Edit": "编辑",
+  "New task": "新任务",
+  "Add": "添加",
+  "Tasks": "任务",
+  "Remove from the list": "从列表中移除",
+  "Only the name shown here. The folder keeps its own.": "仅限此处显示的名称。文件夹保留自己的名称。",
+  "Remove {name} from the list?": "从列表中移除 {name}？",
+  "Its folder and files stay where they are. Its tasks are deleted.": "其文件夹和文件保持原位。其任务将被删除。",
+  "Scan for projects": "扫描项目",
+  "The Git repositories in {folder}, up to three folders deep.": "{folder} 中的 Git 仓库，最多向下三层文件夹。",
+  "The Git repositories in the folders your instances trust, up to three folders deep.": "你的实例所信任的文件夹中的 Git 仓库，最多向下三层文件夹。",
+  "There was too much to look at, so some projects may be missing. Scan a folder closer to them.": "要查看的内容太多，可能遗漏了一些项目。请扫描离它们更近的文件夹。",
+  "The trusted folders of {names} could not be read.": "无法读取 {names} 的受信任文件夹。",
+  "No Git repositories found.": "未找到 Git 仓库。",
+  "Trusted by {names}": "受 {names} 信任",
+  "On the list already": "已在列表中",
+  "Scan another folder…": "扫描其他文件夹…",
+  "This folder is on the list already": "此文件夹已在列表中",
+  "Scan…": "扫描…",
+  "Add folder…": "添加文件夹…",
+  "No projects yet": "还没有项目",
+  "Scan the folders your instances trust for Git repositories, or add any folder yourself.": "在你的实例所信任的文件夹中扫描 Git 仓库，或自行添加任意文件夹。",
+  "{n} open tasks": {
+    "other": "{n} 个未完成的任务"
+  },
+  "Add {n} projects": {
+    "other": "添加 {n} 个项目"
+  },
+  "Added {n} projects": {
+    "other": "已添加 {n} 个项目"
+  },
+  "This project is no longer on the list": "此项目已不在列表中",
+  "This task is no longer on the list": "此任务已不在列表中",
+  "This project has too many tasks": "此项目的任务过多",
+  "There are too many projects on the list": "列表中的项目过多",
+  "Write what to do": "写下要做的事",
+  "This task is too long": "此任务过长",
+  "Never ask for permission": "从不请求权限",
+  "No tasks yet. Write what to do, and start an instance on it.": "还没有任务。写下要做的事，然后交给实例处理。",
+  "Your project folders and what there is to do in them. Open any instance there, with the model, effort and task you pick.": "你的项目文件夹以及其中要做的事。可用你选择的模型、投入程度和任务在那里打开任意实例。"
 }

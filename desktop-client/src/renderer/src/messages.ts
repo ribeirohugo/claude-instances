@@ -41,6 +41,13 @@ export const MESSAGES: readonly string[] = [
   'The list of trusted folders could not be read',
   'The list of trusted folders keeps changing. Try again in a moment',
   'Close {name} first. While it runs it writes the same file, which could undo the change.',
+  // projects.ts, index.ts
+  'This project is no longer on the list',
+  'This task is no longer on the list',
+  'This project has too many tasks',
+  'There are too many projects on the list',
+  'Write what to do',
+  'This task is too long',
   // terminal.ts
   'Windows Terminal (wt.exe) could not be started',
   'No terminal emulator found (tried x-terminal-emulator, gnome-terminal, konsole, xterm, ...)',

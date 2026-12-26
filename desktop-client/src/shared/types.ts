@@ -3,6 +3,7 @@
 import type { ActionId } from './actions'
 import type { AssistantReply, AssistantRequest } from './assistant'
 import type { LanguageSetting } from './languages'
+import type { LaunchOptions } from './launch'
 
 /** One Claude Code instance, as reported by `claude-instances inspect --json`. */
 export interface Instance {
@@ -245,6 +246,79 @@ export interface StartOptions {
   cwd?: string
   /** Extra arguments for claude, as typed (e.g. `-c`). */
   args?: string
+  /** Open it in this project of the Projects page (instead of `cwd`), with one of its tasks as the first message. */
+  project?: { id: string; task?: string; model?: string; effort?: string }
+}
+
+/** Something to do in a project, which an instance can be started with. */
+export interface ProjectTask {
+  id: string
+  text: string
+  done: boolean
+  createdAt: number
+  /** The last time an instance was opened with it, and which one. */
+  started: { at: number; instance: string } | null
+}
+
+/** What a project was last opened with, offered again. */
+export interface ProjectLaunch {
+  instance: string
+  /** '' as configured. */
+  model: LaunchOptions['model']
+  effort: LaunchOptions['effort']
+}
+
+/** A folder on the Projects page. */
+export interface Project {
+  id: string
+  path: string
+  name: string
+  addedAt: number
+  launch: ProjectLaunch | null
+  tasks: ProjectTask[]
+}
+
+export interface GitInfo {
+  /** The branch, or the start of the commit when none is checked out. */
+  branch: string | null
+  /** Where origin is, without any login in it, e.g. `github.com/me/app`. */
+  remote: string | null
+}
+
+/** A project, and what its folder says now. */
+export interface ProjectInfo extends Project {
+  exists: boolean
+  /** Null when it is not a Git repository. */
+  git: GitInfo | null
+}
+
+export type ProjectChange =
+  | { kind: 'add'; paths: string[] }
+  | { kind: 'rename'; id: string; name: string }
+  /** Takes it off the list. Its folder is never touched. */
+  | { kind: 'remove'; id: string }
+  | { kind: 'add-task'; id: string; text: string }
+  | { kind: 'edit-task'; id: string; task: string; text: string }
+  | { kind: 'done-task'; id: string; task: string; done: boolean }
+  | { kind: 'remove-task'; id: string; task: string }
+
+/** A Git repository a scan found. */
+export interface FoundProject {
+  path: string
+  name: string
+  git: GitInfo
+  /** The instances that trust it, or a folder it was found in. */
+  instances: string[]
+  /** It is on the list already. */
+  added: boolean
+}
+
+export interface ProjectScan {
+  projects: FoundProject[]
+  /** There was too much to look at, so some may be missing. */
+  partial: boolean
+  /** Instances whose list of trusted folders could not be read. */
+  unreadable: string[]
 }
 
 export const CONFIG_FILES = ['settings.json', 'CLAUDE.md', 'keybindings.json'] as const
@@ -476,6 +550,11 @@ export interface Api {
   getTrustedFolders(name: string): Promise<TrustedFolder[]>
   /** Makes the instance ask again in these folders. Returns the list after it. Refused while the instance runs. */
   untrustFolders(name: string, folders: string[]): Promise<TrustedFolder[]>
+  getProjects(): Promise<ProjectInfo[]>
+  /** Changes the list of projects or their tasks. Returns the list after it. */
+  changeProjects(change: ProjectChange): Promise<ProjectInfo[]>
+  /** Looks for Git repositories in a folder, or in the folders the instances trust. Changes nothing. */
+  scanProjects(folder?: string): Promise<ProjectScan>
   /** Something to notify the user about. */
   onAlert(listener: (alert: AppAlert) => void): () => void
   /** The tray, or a notification, asked to show this page. */

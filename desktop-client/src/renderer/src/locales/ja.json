@@ -656,5 +656,51 @@
   "Empty picks one. The folder must be in a Git repository.": "空欄の場合は自動で決まります。フォルダーは Git リポジトリ内にある必要があります。",
   "Use letters, digits, dots, dashes and underscores": "英字、数字、ドット、ハイフン、アンダースコアを使用してください",
   "Let it use Chrome": "Chrome の使用を許可する",
-  "Allow Remote Control, from claude.ai and the Claude app": "claude.ai と Claude アプリからの Remote Control を許可する"
+  "Allow Remote Control, from claude.ai and the Claude app": "claude.ai と Claude アプリからの Remote Control を許可する",
+  "Projects": "プロジェクト",
+  "Task": "タスク",
+  "Line breaks and double quotes of the task change, because the Windows command line cannot pass them.": "Windows のコマンドラインでは渡せないため、タスクの改行と二重引用符は置き換えられます。",
+  "No task": "タスクなし",
+  "Started {when} with {name}": "{when}に {name} で開始",
+  "Start with this task…": "このタスクで開始…",
+  "Edit": "編集",
+  "New task": "新しいタスク",
+  "Add": "追加",
+  "Tasks": "タスク",
+  "Remove from the list": "リストから削除",
+  "Only the name shown here. The folder keeps its own.": "ここに表示される名前だけです。フォルダーの名前は変わりません。",
+  "Remove {name} from the list?": "{name} をリストから削除しますか？",
+  "Its folder and files stay where they are. Its tasks are deleted.": "フォルダーとファイルはそのまま残ります。タスクは削除されます。",
+  "Scan for projects": "プロジェクトを検索",
+  "The Git repositories in {folder}, up to three folders deep.": "{folder} 内の Git リポジトリ（3 階層下まで）。",
+  "The Git repositories in the folders your instances trust, up to three folders deep.": "インスタンスが信頼するフォルダー内の Git リポジトリ（3 階層下まで）。",
+  "There was too much to look at, so some projects may be missing. Scan a folder closer to them.": "対象が多すぎるため、一部のプロジェクトが見つかっていない可能性があります。より近いフォルダーを検索してください。",
+  "The trusted folders of {names} could not be read.": "{names} の信頼済みフォルダーを読み取れませんでした。",
+  "No Git repositories found.": "Git リポジトリは見つかりませんでした。",
+  "Trusted by {names}": "{names} が信頼",
+  "On the list already": "リストに追加済み",
+  "Scan another folder…": "別のフォルダーを検索…",
+  "This folder is on the list already": "このフォルダーはすでにリストにあります",
+  "Scan…": "検索…",
+  "Add folder…": "フォルダーを追加…",
+  "No projects yet": "プロジェクトはまだありません",
+  "Scan the folders your instances trust for Git repositories, or add any folder yourself.": "インスタンスが信頼するフォルダーから Git リポジトリを検索するか、自分でフォルダーを追加してください。",
+  "{n} open tasks": {
+    "other": "未完了のタスク {n} 件"
+  },
+  "Add {n} projects": {
+    "other": "{n} 件のプロジェクトを追加"
+  },
+  "Added {n} projects": {
+    "other": "{n} 件のプロジェクトを追加しました"
+  },
+  "This project is no longer on the list": "このプロジェクトはもうリストにありません",
+  "This task is no longer on the list": "このタスクはもうリストにありません",
+  "This project has too many tasks": "このプロジェクトのタスクが多すぎます",
+  "There are too many projects on the list": "リストのプロジェクトが多すぎます",
+  "Write what to do": "やることを書いてください",
+  "This task is too long": "このタスクは長すぎます",
+  "Never ask for permission": "許可を一切求めない",
+  "No tasks yet. Write what to do, and start an instance on it.": "タスクはまだありません。やることを書いて、インスタンスに任せましょう。",
+  "Your project folders and what there is to do in them. Open any instance there, with the model, effort and task you pick.": "プロジェクトのフォルダーと、そこでやること。選んだモデル、エフォート、タスクで、好きなインスタンスをそこで開けます。"
 }

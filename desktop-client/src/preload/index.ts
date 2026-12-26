@@ -67,6 +67,9 @@ const api: Api = {
   syncCopy: (from, to, items) => ipcRenderer.invoke('sync:copy', from, to, items),
   getTrustedFolders: (name) => ipcRenderer.invoke('trust:list', name),
   untrustFolders: (name, folders) => ipcRenderer.invoke('trust:remove', name, folders),
+  getProjects: () => ipcRenderer.invoke('projects:list'),
+  changeProjects: (change) => ipcRenderer.invoke('projects:change', change),
+  scanProjects: (folder) => ipcRenderer.invoke('projects:scan', folder),
   onAlert: (listener) => {
     const handler = (_e: IpcRendererEvent, alert: AppAlert): void => listener(alert)
     ipcRenderer.on('app:alert', handler)

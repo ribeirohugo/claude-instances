@@ -12,6 +12,7 @@ import { Dialogs } from './components/Dialogs'
 import { HealthPage } from './components/HealthPage'
 import { InstancePage } from './components/InstancePage'
 import { InstancesPage } from './components/InstancesPage'
+import { ProjectsPage } from './components/ProjectsPage'
 import { RemovedPage } from './components/RemovedPage'
 import { SessionsPage } from './components/SessionsPage'
 import { SettingsPage } from './components/SettingsPage'
@@ -31,6 +32,8 @@ function Page(): ReactNode {
   switch (view.page) {
     case 'instance':
       return <InstancePage key={view.name} name={view.name} />
+    case 'projects':
+      return <ProjectsPage />
     case 'removed':
       return <RemovedPage />
     case 'sessions':

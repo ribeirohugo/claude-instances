@@ -1,5 +1,6 @@
 import ChatBubbleOutlineRounded from '@mui/icons-material/ChatBubbleOutlineRounded'
 import DeleteSweepOutlined from '@mui/icons-material/DeleteSweepOutlined'
+import FolderCopyOutlined from '@mui/icons-material/FolderCopyOutlined'
 import HealthAndSafetyOutlined from '@mui/icons-material/HealthAndSafetyOutlined'
 import LayersOutlined from '@mui/icons-material/LayersOutlined'
 import MenuBookOutlined from '@mui/icons-material/MenuBookOutlined'
@@ -58,7 +59,7 @@ function NavItem({
 }
 
 export function Sidebar(): ReactNode {
-  const { view, navigate, active, removed, instances, system, health } = useStore()
+  const { view, navigate, active, removed, instances, system, health, projects } = useStore()
   const { problems, warnings } = healthCount(health?.checks)
   const is = (page: View['page']): boolean => view.page === page || (page === 'instances' && view.page === 'instance')
   const loaded = instances !== null
@@ -84,6 +85,13 @@ export function Sidebar(): ReactNode {
           count={loaded ? active.length : undefined}
           selected={is('instances')}
           onClick={() => navigate({ page: 'instances' })}
+        />
+        <NavItem
+          icon={<FolderCopyOutlined fontSize="small" />}
+          label={t('Projects')}
+          count={projects?.length}
+          selected={is('projects')}
+          onClick={() => navigate({ page: 'projects' })}
         />
         <NavItem
           icon={<ChatBubbleOutlineRounded fontSize="small" />}

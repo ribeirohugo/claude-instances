@@ -28,14 +28,18 @@ import {
   MODELS,
   NO_LAUNCH_OPTIONS,
   PERMISSION_MODES,
+  promptArgs,
+  SKIP_PERMISSIONS,
+  taskPrompt,
   type LaunchOptions,
   type PermissionMode
 } from '../../../shared/launch'
 import { commandFor, nameProblem } from '../../../shared/names'
 import { startSessionCommand } from '../../../shared/planSession'
-import type { CreateSource, StartOptions } from '../../../shared/types'
+import { ruleFor } from '../../../shared/projects'
+import type { CreateSource, ProjectInfo, StartOptions } from '../../../shared/types'
 import { api, SEP } from '../api'
-import { commandLine, formatSize, tildePath } from '../format'
+import { commandLine, formatSize, shellArg, tildePath } from '../format'
 import { msg, rich, t, tm, tn } from '../i18n'
 import { useStore } from '../store'
 import { ChoiceDialog, EquivalentCommand, Mono } from './common'
@@ -411,6 +415,22 @@ function LaunchFields({ value, onChange, cont }: { value: LaunchOptions; onChang
           onChange={(permissionMode) => set({ permissionMode })}
         />
       </Stack>
+      <FormControlLabel
+        sx={{ ml: 0 }}
+        control={
+          <Checkbox
+            size="small"
+            color="warning"
+            checked={value.permissionMode === 'bypassPermissions'}
+            onChange={(e) => set({ permissionMode: e.target.checked ? 'bypassPermissions' : '' })}
+          />
+        }
+        label={
+          <Typography variant="body2">
+            {t('Never ask for permission')} (<Mono>{SKIP_PERMISSIONS}</Mono>)
+          </Typography>
+        }
+      />
       {value.permissionMode === 'bypassPermissions' && (
         <Alert severity="warning">
           {t('Claude Code will run commands and change files without asking. Use it only in an isolated environment, such as a container.')}
@@ -524,6 +544,82 @@ function StartDialog({ name }: { name: string }): ReactNode {
   )
 }
 
+/** Opens an instance in a project, with one of its tasks as the first message. */
+function StartProjectDialog({ project, task: firstTask }: { project: ProjectInfo; task?: string }): ReactNode {
+  const { active, settings, system, start } = useStore()
+  const names = active.map((i) => i.name)
+  const last = project.launch && names.includes(project.launch.instance) ? project.launch : null
+  // The last one used here, else the one the folder rules link it to.
+  const [chosen, setChosen] = useState(() => last?.instance ?? ruleFor(project.path, settings.folderRules, system?.home ?? '', api.platform)?.instance ?? '')
+  // The list may still be loading when the dialog opens.
+  const name = names.includes(chosen) ? chosen : ((active.find((i) => !i.main) ?? active[0])?.name ?? '')
+  const [launch, setLaunch] = useState<LaunchOptions>({ ...NO_LAUNCH_OPTIONS, model: last?.model ?? '', effort: last?.effort ?? '' })
+  const [taskId, setTaskId] = useState(firstTask ?? '')
+  const [cont, setCont] = useState(false)
+  const [busy, submit] = useSubmit()
+
+  const open = project.tasks.filter((x) => !x.done || x.id === firstTask)
+  const task = open.find((x) => x.id === taskId)
+  const goOn = cont && !task
+  const worktree = launch.worktree && !goOn
+  const { model, effort } = launch
+  const args = [goOn ? '-c' : '', launchArgs({ ...launch, model: '', effort: '', worktree })].filter(Boolean).join(' ')
+  const prompt = task && taskPrompt(task.text, api.platform)
+  const command = [name && commandFor(name), launchArgs({ ...NO_LAUNCH_OPTIONS, model, effort }, args), ...(prompt ? promptArgs(prompt).map(shellArg) : [])]
+
+  return (
+    <Frame
+      title={t('Open {name}', { name: project.name })}
+      submitLabel={t('Open in terminal')}
+      busy={busy}
+      disabled={!name || (worktree && launch.worktreeName !== '' && !isWorktreeName(launch.worktreeName))}
+      onSubmit={() => void submit(() => start(name, { cwd: project.path, args, project: { id: project.id, task: task?.id, model, effort } }))}
+    >
+      <TextField select fullWidth size="small" label={t('Instance')} value={name} onChange={(e) => setChosen(e.target.value)}>
+        {active.map((i) => (
+          <MenuItem key={i.name} value={i.name}>
+            {commandFor(i.name)}
+            {i.account ? ` · ${i.account}` : ''}
+          </MenuItem>
+        ))}
+      </TextField>
+      <LaunchFields value={launch} onChange={setLaunch} cont={goOn} />
+      <TextField
+        select
+        fullWidth
+        size="small"
+        label={t('Task')}
+        value={task?.id ?? ''}
+        onChange={(e) => setTaskId(e.target.value)}
+        helperText={task && prompt !== task.text ? t('Line breaks and double quotes of the task change, because the Windows command line cannot pass them.') : undefined}
+        slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
+      >
+        <MenuItem value="">
+          <em>{t('No task')}</em>
+        </MenuItem>
+        {open.map((x) => (
+          <MenuItem key={x.id} value={x.id}>
+            <Typography component="span" variant="body2" noWrap sx={{ maxWidth: 480 }}>
+              {x.text}
+            </Typography>
+          </MenuItem>
+        ))}
+      </TextField>
+      {!task && (
+        <FormControlLabel
+          control={<Checkbox size="small" checked={cont} onChange={(e) => setCont(e.target.checked)} />}
+          label={
+            <Typography variant="body2">
+              {t('Continue the most recent conversation in this folder')} (<Mono>-c</Mono>)
+            </Typography>
+          }
+        />
+      )}
+      <EquivalentCommand command={`cd "${project.path}" && ${command.filter(Boolean).join(' ')}`} />
+    </Frame>
+  )
+}
+
 function PruneDialog(): ReactNode {
   const { removed, prune, system } = useStore()
   const [busy, submit] = useSubmit()
@@ -622,7 +718,7 @@ function WrongInstanceDialog({ name, linked, folder, options }: { name: string; 
 }
 
 export function Dialogs(): ReactNode {
-  const { dialog } = useStore()
+  const { dialog, projects } = useStore()
   if (!dialog) return null
   switch (dialog.kind) {
     case 'create':
@@ -635,6 +731,10 @@ export function Dialogs(): ReactNode {
       return <DeleteDialog names={dialog.names} />
     case 'start':
       return <StartDialog name={dialog.name} />
+    case 'start-project': {
+      const project = projects?.find((p) => p.id === dialog.id)
+      return project ? <StartProjectDialog project={project} task={dialog.task} /> : null
+    }
     case 'prune':
       return <PruneDialog />
     case 'action':

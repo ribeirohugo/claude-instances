@@ -332,8 +332,8 @@ function Overview({ instance, pids }: { instance: Instance; pids: number[] }): R
       </Section>
 
       <Stack spacing={2}>
-        {!instance.removed && !!activity[n]?.length && <OpenSessions sessions={activity[n]} />}
         {!instance.removed && <UsageSection name={n} />}
+        {!instance.removed && !!activity[n]?.length && <OpenSessions sessions={activity[n]} />}
         {!instance.removed && (
           <Section
             title={t('Run it')}

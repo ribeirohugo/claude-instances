@@ -190,7 +190,8 @@ A visual home for all your instances. It is built with Electron, React and Mater
 - **Start the 5-hour session** of a Claude plan with one click, or automatically if you turn that on. It sends a tiny message, only when no session is running.
 - **Manage:** create, clone, rename, delete and restore instances. Every dialog shows the equivalent CLI command.
 - **Open in terminal:** Windows Terminal, Terminal.app or your Linux terminal, with an optional project folder, `-c` (continue) and extra arguments, or the model, effort, permission mode, a Git worktree, Chrome and Remote Control.
-- **Projects:** give each instance a start folder, and link folders to instances: the app asks before it opens the wrong one there.
+- **Projects:** find the Git repositories in the folders your instances trust, or add folders yourself. Keep a task list for each, and open any instance there with the model, effort and task you pick.
+- **Folder rules:** give each instance a start folder, and link folders to instances: the app asks before it opens the wrong one there.
 - **Compare** two instances, and copy settings, skills or agents between them.
 - **Trusted folders:** see where each instance starts without asking, and make it ask again.
 - **Health:** what `claude-instances doctor` finds, with buttons to fix it.

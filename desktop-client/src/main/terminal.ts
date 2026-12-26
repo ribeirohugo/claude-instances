@@ -17,6 +17,8 @@ export interface TerminalRequest {
   cwd: string
   /** Extra arguments for claude, exactly as the user typed them. */
   args: string
+  /** Arguments after those, passed on exactly as they are: the user's text is in them. */
+  prompt?: string[]
   preference: TerminalSetting
 }
 
@@ -62,6 +64,23 @@ function isDir(p: string): boolean {
   }
 }
 
+/** Quotes an argument for Windows programs. It must have no double quotes or line breaks: cmd.exe cannot pass them. */
+function winQuote(s: string): string {
+  if (/["\r\n]/.test(s)) throw new Error('Not a valid argument')
+  return /^[\w=-]+$/.test(s) ? s : `"${s.replace(/(\\+)$/, '$1$1')}"`
+}
+
+/** The lines of the batch file that opens an instance. */
+export function wrapperLines(r: TerminalRequest): string[] {
+  const esc = (s: string): string => s.replace(/%/g, '%%')
+  const line = `"${esc(r.launcher)}"${r.args ? ' ' + esc(r.args) : ''}`
+  const start = ['@echo off', 'chcp 65001 >nul', `cd /d "${esc(r.cwd)}"`, `title ${r.title}`]
+  if (!r.prompt?.length) return [...start, `call ${line}`, '(goto) 2>nul & del "%~f0"']
+  // Not with `call`, which reads the line twice and changes any ^ and % in the
+  // text. The rest of the line still runs once the launcher ends.
+  return [...start, `${line} ${r.prompt.map((p) => esc(winQuote(p))).join(' ')} & (goto) 2>nul & del "%~f0"`]
+}
+
 /**
  * Writes a small batch file that opens the instance, for Windows Terminal.
  * wt.exe splits its command line and joins the parts again with its own
@@ -80,17 +99,8 @@ function writeWrapper(r: TerminalRequest): string {
       // In use or already gone.
     }
   }
-  const esc = (s: string): string => s.replace(/%/g, '%%')
   const file = join(dir, `open-claude-${r.name}-${Date.now()}.cmd`)
-  const lines = [
-    '@echo off',
-    'chcp 65001 >nul',
-    `cd /d "${esc(r.cwd)}"`,
-    `title ${r.title}`,
-    `call "${esc(r.launcher)}"${r.args ? ' ' + esc(r.args) : ''}`,
-    '(goto) 2>nul & del "%~f0"'
-  ]
-  writeFileSync(file, lines.join('\r\n') + '\r\n', 'utf8')
+  writeFileSync(file, wrapperLines(r).join('\r\n') + '\r\n', 'utf8')
   return file
 }
 
@@ -111,7 +121,7 @@ async function openWindows(r: TerminalRequest): Promise<void> {
   }
   // `start` opens a new console window; cmd /s /k "<line>" strips the outer
   // quotes and runs the rest as typed.
-  const inner = `"${r.launcher}"${r.args ? ' ' + r.args : ''}`
+  const inner = r.prompt?.length ? `"${writeWrapper(r)}"` : `"${r.launcher}"${r.args ? ' ' + r.args : ''}`
   await launch('cmd.exe', [`/d /s /c start "${title}" /d "${r.cwd}" cmd.exe /s /k "${inner}"`], {
     windowsVerbatimArguments: true,
     windowsHide: true,
@@ -124,14 +134,15 @@ function shQuote(s: string): string {
 }
 
 async function openMac(r: TerminalRequest): Promise<void> {
-  const line = `cd ${shQuote(r.cwd)} && ${shQuote(r.launcher)}${r.args ? ' ' + r.args : ''}`
+  const line = `cd ${shQuote(r.cwd)} && ${[shQuote(r.launcher), r.args, ...(r.prompt ?? []).map(shQuote)].filter(Boolean).join(' ')}`
   const asString = line.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
   await launch('osascript', ['-e', `tell application "Terminal" to do script "${asString}"`, '-e', 'tell application "Terminal" to activate'], {})
 }
 
 async function openLinux(r: TerminalRequest): Promise<void> {
-  const script = `cd "$1" && "$2" ${r.args}; exec "\${SHELL:-sh}"`
-  const command = ['sh', '-c', script, 'sh', r.cwd, r.launcher]
+  // The prompt goes in as arguments of the script, so the shell never reads it.
+  const script = `cd "$1" && launcher=$2 && shift 2 && "$launcher" ${r.args} "$@"; exec "\${SHELL:-sh}"`
+  const command = ['sh', '-c', script, 'sh', r.cwd, r.launcher, ...(r.prompt ?? [])]
   const terminals: [string, string[]][] = [
     ['x-terminal-emulator', ['-e']],
     ['gnome-terminal', ['--']],

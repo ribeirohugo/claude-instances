@@ -1,6 +1,7 @@
 import { app, BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, net, shell } from 'electron'
 import { existsSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { launchArgs, NO_LAUNCH_OPTIONS, promptArgs, taskPrompt } from '../shared/launch'
 import { commandFor, isInstanceOrMain, isSessionId, isValidName, MAIN_NAME } from '../shared/names'
 import { otherInstanceFor, renameInSettings, startFolder } from '../shared/projects'
 import {
@@ -12,6 +13,8 @@ import {
   type LoginStatus,
   type PickFileLabels,
   type PlanUsage,
+  type ProjectChange,
+  type ProjectInfo,
   type SessionQuery,
   type StartOptions,
   type StartSessionResult,
@@ -29,11 +32,12 @@ import { Monitor } from './monitor'
 import { binDir, configDir, home, isMac, isWindows, launcherPath } from './paths'
 import { AutoSessions, startPlanSession } from './planSession'
 import { getRunning, stopProcessWorker } from './processes'
+import { describeProjects, ProjectsStore, readLaunch, scanProjects } from './projects'
 import { RecentFolders } from './recentFolders'
 import { SettingsStore } from './settings'
 import { hasWindowsTerminal, openTerminal } from './terminal'
 import { AppTray } from './tray'
-import { trustedFolders, untrustFolders } from './trust'
+import { trustedFolders, trustedPaths, untrustFolders } from './trust'
 import trayIcon from '../../build/icon.png?asset'
 
 const HEADER_HEIGHT = 48
@@ -43,6 +47,7 @@ let win: BrowserWindow | null = null
 let quitting = false
 const settings = new SettingsStore(join(app.getPath('userData'), 'settings.json'))
 const recentFolders = new RecentFolders(join(app.getPath('userData'), 'recent-folders.json'))
+const projects = new ProjectsStore(join(app.getPath('userData'), 'projects.json'))
 
 // The claude-instances program ships with the app (see electron-builder.yml).
 // In development it is the one 'npm run build:core' puts in core-bin/.
@@ -236,7 +241,34 @@ function applySettings(patch: Partial<AppSettings>): AppSettings {
   return next
 }
 
+/** Opens an instance in a project of the Projects page, with one of its tasks when the options have it. */
+async function startInProject(name: string, args: string, options: NonNullable<StartOptions['project']>): Promise<void> {
+  const project = projects.find(options.id)
+  // Never in another folder instead: the task is for this one.
+  if (!isDir(project.path)) throw new Error(`Folder not found: ${project.path}`)
+  const task = options.task === undefined ? null : project.tasks.find((t) => t.id === options.task)
+  if (task === undefined) throw new Error('This task is no longer on the list')
+  // Checked: they become arguments.
+  const launch = readLaunch({ instance: name, model: options.model, effort: options.effort })!
+  await openTerminal({
+    name,
+    title: commandFor(name),
+    launcher: launcherPath(name),
+    cwd: project.path,
+    args: launchArgs({ ...NO_LAUNCH_OPTIONS, model: launch.model, effort: launch.effort }, args),
+    prompt: task ? promptArgs(taskPrompt(task.text, process.platform)) : [],
+    preference: settings.get().terminal
+  })
+  recentFolders.add(project.path, name)
+  try {
+    projects.opened(project.id, launch, task?.id)
+  } catch {
+    // It is open. Not remembering with what is no reason to say it failed.
+  }
+}
+
 async function startInstance(name: string, options: StartOptions = {}): Promise<void> {
+  if (options.project) return startInProject(name, (options.args ?? '').trim(), options.project)
   const s = settings.get()
   const cwd = [options.cwd, s.instanceFolders[name], s.defaultCwd, home].find((d): d is string => !!d && isDir(d)) ?? home
   if (cwd !== home) recentFolders.add(cwd, name)
@@ -314,6 +346,7 @@ function registerIpc(): void {
       // Its start folder, folder rules and recent folders follow it.
       applySettings(renameInSettings(settings.get(), from, to))
       recentFolders.rename(from, to)
+      projects.renameInstance(from, to)
     }
     return run
   })
@@ -492,6 +525,17 @@ function registerIpc(): void {
     }
     return untrustFolders(target, folders)
   })
+
+  ipcMain.handle('projects:list', () => describeProjects(projects.get()))
+
+  ipcMain.handle('projects:change', (_e, change: ProjectChange): Promise<ProjectInfo[]> => {
+    projects.change(change)
+    return describeProjects(projects.get())
+  })
+
+  ipcMain.handle('projects:scan', (_e, folder?: unknown) =>
+    scanProjects(typeof folder === 'string' && folder ? folder : null, activeNames, trustedPaths, projects.get())
+  )
 
   ipcMain.on('tray:labels', (_e, labels: TrayLabels) => {
     if (labels && typeof labels === 'object') {

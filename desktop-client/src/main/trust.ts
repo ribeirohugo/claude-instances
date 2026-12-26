@@ -67,7 +67,7 @@ async function holdsProjects(path: string): Promise<boolean> {
 }
 
 /** A network folder that does not answer must not hold the page. */
-function within<T>(ms: number, work: Promise<T>, fallback: T): Promise<T> {
+export function within<T>(ms: number, work: Promise<T>, fallback: T): Promise<T> {
   return new Promise((resolve) => {
     const timer = setTimeout(() => resolve(fallback), ms)
     const done = (v: T): void => {
@@ -111,6 +111,11 @@ async function load(name: string): Promise<{ text: string | null; paths: string[
     // The reason could quote the file, which holds more than folders.
     throw new Error('The list of trusted folders could not be read')
   }
+}
+
+/** The folders an instance trusts, without looking at them. */
+export async function trustedPaths(name: string): Promise<string[]> {
+  return (await load(name)).paths.map(shown)
 }
 
 /** The folders an instance trusts, each one once. */

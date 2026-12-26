@@ -86,6 +86,7 @@ function readSettings(set: unknown, { settings, isDir }: ProposalContext): Propo
 function readPage(j: Record<string, unknown>, isActive: (v: unknown) => v is string): Proposal | null {
   switch (j.page) {
     case 'instances':
+    case 'projects':
     case 'removed':
     case 'sessions':
     case 'health':

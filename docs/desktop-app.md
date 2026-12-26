@@ -114,7 +114,7 @@ The **Create** dialog has the same options as the CLI: an empty config, a copy o
 | **Shell** | The `env` lines for PowerShell, cmd and bash |
 | **Inspect** | The raw `inspect --json` output |
 
-**Open in terminal** starts the instance in Windows Terminal (or a Command Prompt window), Terminal.app on macOS, or your terminal on Linux. **Open with options…** lets you pick the project folder, with the ones you used recently, `-c` (continue) and extra `claude` arguments. Each instance can have a start folder of its own: see [Projects](#projects).
+**Open in terminal** starts the instance in Windows Terminal (or a Command Prompt window), Terminal.app on macOS, or your terminal on Linux. **Open with options…** lets you pick the project folder, with the ones you used recently, `-c` (continue) and extra `claude` arguments. Each instance can have a start folder of its own: see [Folder rules and start folders](#folder-rules-and-start-folders). To pick the project first and then the instance, use the [Projects](#projects) page.
 
 **Open with options…** also has these, for that session only. What you leave **As configured** comes from the instance's settings:
 
@@ -122,7 +122,8 @@ The **Create** dialog has the same options as the CLI: an empty config, a copy o
 |---|---|
 | **Model** | `--model` |
 | **Effort** | `--effort`. The levels depend on the model |
-| **Permissions** | `--permission-mode`. **Bypass permissions** never asks before running a command: keep it for isolated environments |
+| **Permissions** | `--permission-mode` |
+| **Never ask for permission** | `--dangerously-skip-permissions`, the same as **Bypass permissions** in the list above. It runs commands and changes files without asking: keep it for isolated environments |
 | **Work in a new Git worktree** | `--worktree`, with a name if you give one. The folder must be in a Git repository. Not together with continuing a conversation |
 | **Let it use Chrome** | `--chrome` |
 | **Allow Remote Control** | `--remote-control`, to go on from claude.ai or the Claude app. Needs a Claude subscription login |
@@ -170,6 +171,23 @@ Tick folders and choose **Stop trusting…**. Claude Code asks again the next ti
 The list is under `projects` in the instance's `.claude.json` (`~/.claude.json` for `main`). Only the trust of those folders changes in it. The list is not sent anywhere, and the [assistant](#assistant) doesn't see it.
 
 ## Projects
+
+The **Projects** page lists your project folders, with their Git branch, where `origin` is, what the open sessions in them are doing, and your tasks for each.
+
+**Adding them:**
+
+- **Scan…** looks for Git repositories in the folders your instances [trust](#trusted-folders): the folder itself, the repository it is in, or those up to three folders inside it. Tick the ones you want. **Scan another folder…** looks in a folder you pick. It only reads, and skips `node_modules`, hidden folders, links and folders that can hold logins. A Git worktree counts as its repository.
+- **Add folder…** adds any folder, a Git repository or not.
+
+**Opening one:** **Open in terminal** asks for the instance, the model, the effort, the other options of **Open with options…** and the task, then opens a new terminal in that folder. The app remembers the instance, model and effort for the next time, but not the permissions. The [folder rules](#folder-rules-and-start-folders) apply here as well.
+
+**Tasks:** click a project to see its tasks and write new ones. <kbd>Enter</kbd> adds a task, <kbd>Shift</kbd>+<kbd>Enter</kbd> starts a new line. The ▶ button opens an instance with the task as its first message, so Claude starts working on it and uses its plan. The task then says when it was started and with which instance. Tick it when it is done: the app doesn't know when Claude finishes one.
+
+On Windows, a task reaches Claude Code on one line and with single quotes instead of double ones, because the command line there cannot pass them. The command in the dialog shows the exact text.
+
+Removing a project from the list deletes its tasks, never its folder. The list stays on this computer, and the [assistant](#assistant) doesn't see it.
+
+### Folder rules and start folders
 
 **Settings** has three cards that remember which instance goes with which folder:
 
@@ -222,7 +240,7 @@ It needs an instance, or your main `claude`, that is logged in. Pick which one a
 - It is told to help with Claude Instances and the setup of Claude Code only, and to turn down anything else. Like any AI it can get things wrong, so this is guidance, not a guarantee. The limits on what it can *do* don't depend on it.
 - The app checks every suggestion against a fixed list, and drops the rest. It can't suggest a custom path of `claude-instances`, because that is a program the app runs, nor set start folders and folder rules, nor edit config files.
 
-**What is sent to Anthropic:** your messages, the app's settings and versions, and the name, login state, plan, last use, size and plan usage of each instance. Not your emails, organizations, logins, folder rules, config files or sessions. The app doesn't save the conversation: **New conversation**, or closing the app, forgets it. Closing the sidebar keeps it.
+**What is sent to Anthropic:** your messages, the app's settings and versions, and the name, login state, plan, last use, size and plan usage of each instance. Not your emails, organizations, logins, folder rules, projects, tasks, config files or sessions. The app doesn't save the conversation: **New conversation**, or closing the app, forgets it. Closing the sidebar keeps it.
 
 ## Login and plan usage
 
@@ -290,7 +308,7 @@ While either is on, the app checks logins every 10 minutes and plan usage every 
 - The [assistant](#assistant) has Claude Code send your questions to Anthropic, with the login of the instance you pick. Only when you ask something.
 - **Start sessions automatically**, off by default, has Claude Code send your message to Anthropic with the instance's own login. It needs **Check plan usage**.
 - **Settings → Privacy → Check plan usage** turns it off. The setting is enforced in the app's main process, so with it off no token is read and nothing is sent.
-- App preferences and recent folders are stored in Electron's user data folder.
+- App preferences, recent folders, projects and tasks are stored in Electron's user data folder.
 
 ## Language
 
