@@ -95,7 +95,7 @@ Project-level config is shared on purpose: when two instances open the same repo
 
 ## The main instance
 
-Your original Claude Code (plain `claude`, `~/.claude`, and its state file `~/.claude.json`) appears in every list as **`main`**. You can `inspect`, `run`, `env` and `clone` it, but claude-instances **does not manage it**: it never writes to it, and `rm main` and `rename main` are refused. `main` is also a reserved name.
+Your original Claude Code (plain `claude`, `~/.claude`, and its state file `~/.claude.json`) appears in every list as **`main`**. You can `inspect`, `run`, `env` and `clone` it, but claude-instances **does not manage it**: it never writes to it (the desktop app does only when you save a file of it, or stop trusting a folder), and `rm main` and `rename main` are refused. `main` is also a reserved name.
 
 ## Safety rules
 

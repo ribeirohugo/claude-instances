@@ -72,6 +72,7 @@ export const INSTANCE_TABS = {
   actions: 'Actions',
   sessions: 'Sessions',
   compare: 'Compare',
+  folders: 'Trusted folders',
   settings: 'settings.json',
   memory: 'CLAUDE.md',
   keybindings: 'Keybindings',

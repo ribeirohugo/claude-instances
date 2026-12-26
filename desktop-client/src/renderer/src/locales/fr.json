@@ -294,7 +294,7 @@
   "Start a session": "Démarrer une session",
   "Continue the last conversation": "Continuer la dernière conversation",
   "Through the CLI": "Via la CLI",
-  "The plain {command} command with its config in {folder}, as it was before claude-instances. It is listed here so you can see its login, usage and settings next to your instances. claude-instances never renames or removes it, and only changes its files when you save them in the editor tabs.": "La commande {command} simple avec sa configuration dans {folder}, telle qu'elle était avant claude-instances. Elle apparaît ici pour que vous voyiez sa connexion, son utilisation et ses paramètres à côté de vos instances. claude-instances ne la renomme ni ne la supprime jamais, et ne modifie ses fichiers que lorsque vous les enregistrez dans les onglets d'édition.",
+  "The plain {command} command with its config in {folder}, as it was before claude-instances. It is listed here so you can see its login, usage and settings next to your instances. claude-instances never renames or removes it, and only changes its files when you save them in the editor tabs or stop trusting a folder.": "La commande {command} simple avec sa configuration dans {folder}, telle qu'elle était avant claude-instances. Elle apparaît ici pour que vous voyiez sa connexion, son utilisation et ses paramètres à côté de vos instances. claude-instances ne la renomme ni ne la supprime jamais, et ne modifie ses fichiers que lorsque vous les enregistrez dans les onglets d'édition ou que vous cessez d'approuver un dossier.",
   "What is separate": "Ce qui est séparé",
   "This instance has its own login, {settings}, global {memory}, skills, agents, commands, MCP servers, plugins, history and memory. The Claude Code program and your project files (including {project}) are shared with every instance.": "Cette instance a sa propre connexion, son {settings}, son {memory} global, ses skills, agents, commandes, serveurs MCP, plugins, son historique et sa mémoire. Le programme Claude Code et les fichiers de vos projets (y compris {project}) sont partagés par toutes les instances.",
   "{ai} commands run with this instance's own config, the same as typing them after {command}. Their output appears in the terminal panel. Commands that need you, like logging in, open a terminal window.": "Les commandes de {ai} s'exécutent avec la configuration de cette instance, comme si vous les tapiez après {command}. Leur sortie apparaît dans le panneau du terminal. Les commandes qui ont besoin de vous, comme la connexion, ouvrent une fenêtre de terminal.",
@@ -620,5 +620,35 @@
   "{n} folders": {
     "one": "{n} dossier",
     "other": "{n} dossiers"
-  }
+  },
+  "Trusted folders": "Dossiers approuvés",
+  "It can hold logins, cookies or keys.": "Il peut contenir des identifiants de connexion, des cookies ou des clés.",
+  "Private data": "Données privées",
+  "It holds several projects, or your whole home folder. New ones in it can be trusted too.": "Il contient plusieurs projets, ou tout votre dossier personnel. Les nouveaux projets qui s'y trouvent peuvent aussi être approuvés.",
+  "Broad": "Étendu",
+  "It was deleted or moved, or its disk is not connected.": "Il a été supprimé ou déplacé, ou son disque n'est pas connecté.",
+  "No trusted folders": "Aucun dossier approuvé",
+  "When Claude Code asks whether you trust a folder and you say yes, it appears here.": "Quand Claude Code vous demande si vous faites confiance à un dossier et que vous répondez oui, il apparaît ici.",
+  "Claude Code starts in these folders without asking whether you trust them. The settings of a project in them can run commands on your computer.": "Claude Code démarre dans ces dossiers sans vous demander si vous leur faites confiance. Les paramètres d'un projet qui s'y trouve peuvent exécuter des commandes sur votre ordinateur.",
+  "Close {name} first. While it runs it writes the same file, which could undo the change.": "Fermez d'abord {name}. Pendant son exécution, il écrit dans le même fichier, ce qui pourrait annuler la modification.",
+  "{n} trusted folders": {
+    "one": "{n} dossier approuvé",
+    "other": "{n} dossiers approuvés"
+  },
+  "{name} no longer trusts {n} folders": {
+    "one": "{name} ne fait plus confiance à {n} dossier",
+    "other": "{name} ne fait plus confiance à {n} dossiers"
+  },
+  "Select those not found": "Sélectionner les introuvables",
+  "Open folder": "Ouvrir le dossier",
+  "Stop trusting…": "Ne plus approuver…",
+  "Stop trusting {n} folders?": {
+    "one": "Ne plus approuver {n} dossier ?",
+    "other": "Ne plus approuver {n} dossiers ?"
+  },
+  "Stop trusting": "Ne plus approuver",
+  "Claude Code asks again the next time {name} starts there. The folders, their files and your sessions stay.": "Claude Code vous le redemandera la prochaine fois que {name} y démarrera. Les dossiers, leurs fichiers et vos sessions sont conservés.",
+  "Some of these stay trusted, because a folder above them is: {folders}": "Certains restent approuvés, car un dossier parent l'est : {folders}",
+  "The list of trusted folders could not be read": "La liste des dossiers approuvés n'a pas pu être lue",
+  "The list of trusted folders keeps changing. Try again in a moment": "La liste des dossiers approuvés change sans arrêt. Réessayez dans un instant"
 }

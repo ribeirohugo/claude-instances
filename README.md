@@ -192,6 +192,7 @@ A visual home for all your instances. It is built with Electron, React and Mater
 - **Open in terminal:** Windows Terminal, Terminal.app or your Linux terminal, with an optional project folder, `-c` (continue) and extra arguments.
 - **Projects:** give each instance a start folder, and link folders to instances: the app asks before it opens the wrong one there.
 - **Compare** two instances, and copy settings, skills or agents between them.
+- **Trusted folders:** see where each instance starts without asking, and make it ask again.
 - **Health:** what `claude-instances doctor` finds, with buttons to fix it.
 - **Tray and notifications:** keep it running with the window closed, and get told at 80% of a plan limit, when it resets, or when a login expires.
 - **Edit:** `settings.json` (with JSON validation), `CLAUDE.md` and keybindings for each instance.

@@ -10,7 +10,7 @@ Built with **Electron · React · TypeScript · Material UI**. Runs on Windows, 
   <img alt="The instances list" src="assets/screenshots/instances-light.png">
 </picture>
 
-**Contents:** [Get the app](#get-the-app) · [Instances list](#instances-list) · [Instance page](#instance-page) · [Compare and copy](#compare-and-copy) · [Projects](#projects) · [Health](#health) · [Claude Code actions](#claude-code-actions) · [Terminal panel](#terminal-panel) · [Assistant](#assistant) · [Login and plan usage](#login-and-plan-usage) · [Starting the 5-hour session](#starting-the-5-hour-session) · [Running status](#running-status) · [Tray and notifications](#tray-and-notifications) · [Privacy](#privacy) · [Language](#language) · [Platform notes](#platform-notes)
+**Contents:** [Get the app](#get-the-app) · [Instances list](#instances-list) · [Instance page](#instance-page) · [Compare and copy](#compare-and-copy) · [Trusted folders](#trusted-folders) · [Projects](#projects) · [Health](#health) · [Claude Code actions](#claude-code-actions) · [Terminal panel](#terminal-panel) · [Assistant](#assistant) · [Login and plan usage](#login-and-plan-usage) · [Starting the 5-hour session](#starting-the-5-hour-session) · [Running status](#running-status) · [Tray and notifications](#tray-and-notifications) · [Privacy](#privacy) · [Language](#language) · [Platform notes](#platform-notes)
 
 ---
 
@@ -107,6 +107,7 @@ The **Create** dialog has the same options as the CLI: an empty config, a copy o
 | **Actions** | [Claude Code actions](#claude-code-actions) run with this instance's config |
 | **Sessions** | This instance's conversations, as on the [Sessions page](#sessions) |
 | **Compare** | What differs from another instance, and [copying it](#compare-and-copy) |
+| **Trusted folders** | The folders Claude Code starts in without asking, and [making it ask again](#trusted-folders) |
 | **settings.json** | Editor with JSON validation |
 | **CLAUDE.md** | The instance's global memory |
 | **Keybindings** | `keybindings.json` editor |
@@ -115,7 +116,7 @@ The **Create** dialog has the same options as the CLI: an empty config, a copy o
 
 **Open in terminal** starts the instance in Windows Terminal (or a Command Prompt window), Terminal.app on macOS, or your terminal on Linux. **Open with options…** lets you pick the project folder, with the ones you used recently, `-c` (continue) and extra `claude` arguments. Each instance can have a start folder of its own: see [Projects](#projects).
 
-Your main Claude Code can be opened, cloned and have its files edited, but it is never renamed or deleted. The app writes to `~/.claude` only when you save a file in its editor for `main`.
+Your main Claude Code can be opened, cloned and have its files edited, but it is never renamed or deleted. The app writes to its files only when you save one in the editor for `main`, or stop trusting a folder.
 
 **The editors don't overwrite a change made elsewhere.** If the file changed on disk after you opened it, for example because Claude Code saved a setting, **Save** asks whether to use the file on disk or keep yours. When you come back to the window, a changed file is loaded again, or a message says it changed if you have unsaved edits. **Open in editor** asks what to do with unsaved edits first. Unsaved edits are still there when you come back from another tab or page, but quitting the app drops them.
 
@@ -136,6 +137,24 @@ It runs `claude-instances sessions`, so the same works in a terminal: see the [C
 The **Compare** tab lists the setup files of two instances, or of an instance and `main`, and each skill, agent and command on its own: **different**, **only in** one of them, or the **same**. Pick the direction, tick what you want, and **Copy**. It shows the list and the equivalent command first.
 
 Each item replaces what the target had. The target keeps its login, history, name badge and whether it loads your `~/.claude/CLAUDE.md`. Items only the target has stay, and nothing is ever copied into `main`. It runs [`claude-instances sync`](cli-reference.md#sync).
+
+## Trusted folders
+
+The first time Claude Code starts in a folder, it asks whether you trust it, and remembers your answer for that instance. The **Trusted folders** tab lists the folders you said yes to. The settings of a project in them can run commands on your computer, so it is worth a look now and then. The labels help:
+
+| Label | Meaning |
+|---|---|
+| **Private data** | It can hold logins, cookies or keys, such as a browser profile or `~/.ssh` |
+| **Broad** | It holds several projects, or your whole home folder. On macOS only the home folder and those above it are marked |
+| **Not found** | It was deleted or moved, or its disk is not connected |
+
+Tick folders and choose **Stop trusting…**. Claude Code asks again the next time that instance starts there. The folders, their files and your sessions stay.
+
+- **Close the instance first.** While it runs it writes the same file, so the app refuses until it is closed.
+- **A folder above can still cover it.** Claude Code also trusts what is inside a trusted folder. The app tells you when that keeps one trusted.
+- **The app never adds a folder**, nor copies the list to another instance: Claude Code asks for itself.
+
+The list is under `projects` in the instance's `.claude.json` (`~/.claude.json` for `main`). Only the trust of those folders changes in it. The list is not sent anywhere, and the [assistant](#assistant) doesn't see it.
 
 ## Projects
 

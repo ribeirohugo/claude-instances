@@ -302,7 +302,7 @@
   "Start a session": "بدء جلسة",
   "Continue the last conversation": "متابعة آخر محادثة",
   "Through the CLI": "عبر CLI",
-  "The plain {command} command with its config in {folder}, as it was before claude-instances. It is listed here so you can see its login, usage and settings next to your instances. claude-instances never renames or removes it, and only changes its files when you save them in the editor tabs.": "الأمر العادي {command} وإعداده في {folder}، كما كان قبل claude-instances. يظهر هنا لتتمكن من رؤية تسجيل دخوله واستخدامه وإعداداته إلى جانب نسخك. لا يعيد claude-instances تسميته ولا يزيله أبدًا، ولا يغيّر ملفاته إلا عندما تحفظها في تبويبات المحرر.",
+  "The plain {command} command with its config in {folder}, as it was before claude-instances. It is listed here so you can see its login, usage and settings next to your instances. claude-instances never renames or removes it, and only changes its files when you save them in the editor tabs or stop trusting a folder.": "الأمر العادي {command} وإعداده في {folder}، كما كان قبل claude-instances. يظهر هنا لتتمكن من رؤية تسجيل دخوله واستخدامه وإعداداته إلى جانب نسخك. لا يعيد claude-instances تسميته ولا يزيله أبدًا، ولا يغيّر ملفاته إلا عندما تحفظها في تبويبات المحرر أو تلغي الثقة بمجلد.",
   "What is separate": "ما هو منفصل",
   "This instance has its own login, {settings}, global {memory}, skills, agents, commands, MCP servers, plugins, history and memory. The Claude Code program and your project files (including {project}) are shared with every instance.": "لهذه النسخة تسجيل دخول خاص بها، و{settings}، و{memory} عام، ومهارات ووكلاء وأوامر وخوادم MCP وإضافات وسجل وذاكرة. أما برنامج Claude Code وملفات مشاريعك (بما فيها {project}) فمشتركة بين جميع النسخ.",
   "{ai} commands run with this instance's own config, the same as typing them after {command}. Their output appears in the terminal panel. Commands that need you, like logging in, open a terminal window.": "تعمل أوامر {ai} بإعداد هذه النسخة، تمامًا كما لو كتبتها بعد {command}. يظهر ناتجها في لوحة الطرفية. أما الأوامر التي تحتاج إليك، مثل تسجيل الدخول، فتفتح نافذة طرفية.",
@@ -676,5 +676,47 @@
     "few": "{n} مجلدات",
     "many": "{n} مجلدًا",
     "other": "{n} مجلد"
-  }
+  },
+  "Trusted folders": "المجلدات الموثوقة",
+  "It can hold logins, cookies or keys.": "قد يحتوي على بيانات تسجيل دخول أو ملفات تعريف ارتباط أو مفاتيح.",
+  "Private data": "بيانات خاصة",
+  "It holds several projects, or your whole home folder. New ones in it can be trusted too.": "يحتوي على عدة مشاريع، أو على مجلدك الرئيسي كله. وقد تصبح المشاريع الجديدة فيه موثوقة أيضًا.",
+  "Broad": "واسع",
+  "It was deleted or moved, or its disk is not connected.": "حُذف أو نُقل، أو أن القرص الذي يحتويه غير متصل.",
+  "No trusted folders": "لا توجد مجلدات موثوقة",
+  "When Claude Code asks whether you trust a folder and you say yes, it appears here.": "عندما يسألك Claude Code هل تثق بمجلد وتوافق، يظهر هنا.",
+  "Claude Code starts in these folders without asking whether you trust them. The settings of a project in them can run commands on your computer.": "يبدأ Claude Code في هذه المجلدات دون أن يسألك هل تثق بها. ويمكن لإعدادات أي مشروع فيها تشغيل أوامر على حاسوبك.",
+  "Close {name} first. While it runs it writes the same file, which could undo the change.": "أغلق {name} أولًا. فهو يكتب في الملف نفسه أثناء تشغيله، وقد يلغي ذلك التغيير.",
+  "{n} trusted folders": {
+    "zero": "{n} مجلد موثوق",
+    "one": "مجلد موثوق واحد ({n})",
+    "two": "مجلدان موثوقان ({n})",
+    "few": "{n} مجلدات موثوقة",
+    "many": "{n} مجلدًا موثوقًا",
+    "other": "{n} مجلد موثوق"
+  },
+  "{name} no longer trusts {n} folders": {
+    "zero": "لم يعد {name} يثق بـ {n} مجلد",
+    "one": "لم يعد {name} يثق بمجلد واحد ({n})",
+    "two": "لم يعد {name} يثق بمجلدين ({n})",
+    "few": "لم يعد {name} يثق بـ {n} مجلدات",
+    "many": "لم يعد {name} يثق بـ {n} مجلدًا",
+    "other": "لم يعد {name} يثق بـ {n} مجلد"
+  },
+  "Select those not found": "تحديد غير الموجودة",
+  "Open folder": "فتح المجلد",
+  "Stop trusting…": "إلغاء الثقة…",
+  "Stop trusting {n} folders?": {
+    "zero": "إلغاء الثقة بـ {n} مجلد؟",
+    "one": "إلغاء الثقة بمجلد واحد ({n})؟",
+    "two": "إلغاء الثقة بمجلدين ({n})؟",
+    "few": "إلغاء الثقة بـ {n} مجلدات؟",
+    "many": "إلغاء الثقة بـ {n} مجلدًا؟",
+    "other": "إلغاء الثقة بـ {n} مجلد؟"
+  },
+  "Stop trusting": "إلغاء الثقة",
+  "Claude Code asks again the next time {name} starts there. The folders, their files and your sessions stay.": "سيسألك Claude Code مجددًا في المرة القادمة التي يبدأ فيها {name} هناك. تبقى المجلدات وملفاتها وجلساتك كما هي.",
+  "Some of these stay trusted, because a folder above them is: {folders}": "يبقى بعضها موثوقًا، لأن مجلدًا أعلى منها موثوق: {folders}",
+  "The list of trusted folders could not be read": "تعذرت قراءة قائمة المجلدات الموثوقة",
+  "The list of trusted folders keeps changing. Try again in a moment": "قائمة المجلدات الموثوقة تتغير باستمرار. حاول مجددًا بعد لحظات"
 }

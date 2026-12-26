@@ -37,6 +37,10 @@ export const MESSAGES: readonly string[] = [
   'claude-instances was found but did not run',
   'claude-instances is not installed',
   'The folder this session ran in no longer exists: {path}',
+  // trust.ts, index.ts
+  'The list of trusted folders could not be read',
+  'The list of trusted folders keeps changing. Try again in a moment',
+  'Close {name} first. While it runs it writes the same file, which could undo the change.',
   // terminal.ts
   'Windows Terminal (wt.exe) could not be started',
   'No terminal emulator found (tried x-terminal-emulator, gnome-terminal, konsole, xterm, ...)',

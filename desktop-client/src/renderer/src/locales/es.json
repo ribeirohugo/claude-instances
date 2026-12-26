@@ -294,7 +294,7 @@
   "Start a session": "Iniciar una sesión",
   "Continue the last conversation": "Continuar la última conversación",
   "Through the CLI": "A través de la CLI",
-  "The plain {command} command with its config in {folder}, as it was before claude-instances. It is listed here so you can see its login, usage and settings next to your instances. claude-instances never renames or removes it, and only changes its files when you save them in the editor tabs.": "El comando simple {command} con su configuración en {folder}, tal como estaba antes de claude-instances. Aparece aquí para que veas su login, uso y ajustes junto a tus instancias. claude-instances nunca le cambia el nombre ni lo elimina, y solo modifica sus archivos cuando los guardas en las pestañas del editor.",
+  "The plain {command} command with its config in {folder}, as it was before claude-instances. It is listed here so you can see its login, usage and settings next to your instances. claude-instances never renames or removes it, and only changes its files when you save them in the editor tabs or stop trusting a folder.": "El comando simple {command} con su configuración en {folder}, tal como estaba antes de claude-instances. Aparece aquí para que veas su login, uso y ajustes junto a tus instancias. claude-instances nunca le cambia el nombre ni lo elimina, y solo modifica sus archivos cuando los guardas en las pestañas del editor o dejas de confiar en una carpeta.",
   "What is separate": "Qué está separado",
   "This instance has its own login, {settings}, global {memory}, skills, agents, commands, MCP servers, plugins, history and memory. The Claude Code program and your project files (including {project}) are shared with every instance.": "Esta instancia tiene su propio login, {settings}, {memory} global, skills, agentes, comandos, servidores MCP, plugins, historial y memoria. El programa Claude Code y los archivos de tus proyectos (incluido {project}) se comparten con todas las instancias.",
   "{ai} commands run with this instance's own config, the same as typing them after {command}. Their output appears in the terminal panel. Commands that need you, like logging in, open a terminal window.": "Los comandos de {ai} se ejecutan con la configuración de esta instancia, igual que si los escribieras después de {command}. Su salida aparece en el panel del terminal. Los comandos que te necesitan, como iniciar sesión, abren una ventana de terminal.",
@@ -620,5 +620,35 @@
   "{n} folders": {
     "one": "{n} carpeta",
     "other": "{n} carpetas"
-  }
+  },
+  "Trusted folders": "Carpetas de confianza",
+  "It can hold logins, cookies or keys.": "Puede contener inicios de sesión, cookies o claves.",
+  "Private data": "Datos privados",
+  "It holds several projects, or your whole home folder. New ones in it can be trusted too.": "Contiene varios proyectos, o toda tu carpeta personal. También se puede confiar en los nuevos que haya en ella.",
+  "Broad": "Amplia",
+  "It was deleted or moved, or its disk is not connected.": "Se eliminó o se movió, o su disco no está conectado.",
+  "No trusted folders": "No hay carpetas de confianza",
+  "When Claude Code asks whether you trust a folder and you say yes, it appears here.": "Cuando Claude Code te pregunta si confías en una carpeta y dices que sí, aparece aquí.",
+  "Claude Code starts in these folders without asking whether you trust them. The settings of a project in them can run commands on your computer.": "Claude Code se inicia en estas carpetas sin preguntar si confías en ellas. Los ajustes de un proyecto que esté en ellas pueden ejecutar comandos en tu ordenador.",
+  "Close {name} first. While it runs it writes the same file, which could undo the change.": "Cierra {name} primero. Mientras se ejecuta escribe en el mismo archivo, y podría deshacer el cambio.",
+  "{n} trusted folders": {
+    "one": "{n} carpeta de confianza",
+    "other": "{n} carpetas de confianza"
+  },
+  "{name} no longer trusts {n} folders": {
+    "one": "{name} ya no confía en {n} carpeta",
+    "other": "{name} ya no confía en {n} carpetas"
+  },
+  "Select those not found": "Seleccionar las no encontradas",
+  "Open folder": "Abrir carpeta",
+  "Stop trusting…": "Dejar de confiar…",
+  "Stop trusting {n} folders?": {
+    "one": "¿Dejar de confiar en {n} carpeta?",
+    "other": "¿Dejar de confiar en {n} carpetas?"
+  },
+  "Stop trusting": "Dejar de confiar",
+  "Claude Code asks again the next time {name} starts there. The folders, their files and your sessions stay.": "Claude Code volverá a preguntar la próxima vez que {name} se inicie ahí. Las carpetas, sus archivos y tus sesiones se conservan.",
+  "Some of these stay trusted, because a folder above them is: {folders}": "Algunas siguen siendo de confianza, porque lo es una carpeta superior: {folders}",
+  "The list of trusted folders could not be read": "No se pudo leer la lista de carpetas de confianza",
+  "The list of trusted folders keeps changing. Try again in a moment": "La lista de carpetas de confianza no deja de cambiar. Inténtalo de nuevo en un momento"
 }

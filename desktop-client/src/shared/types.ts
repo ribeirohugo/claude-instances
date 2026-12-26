@@ -284,6 +284,19 @@ export interface SyncPlan {
 }
 
 /**
+ * What to know about a trusted folder: `private` ones can hold logins or keys,
+ * `broad` ones hold several projects, or the whole home folder.
+ */
+export type FolderRisk = 'private' | 'broad'
+
+/** A folder Claude Code starts in without asking whether to trust it. */
+export interface TrustedFolder {
+  path: string
+  exists: boolean
+  risk: FolderRisk | null
+}
+
+/**
  * Something the app noticed in the background, for a system notification.
  * The UI words it, in its language.
  */
@@ -430,6 +443,10 @@ export interface Api {
   syncPlan(from: string, to: string): Promise<SyncPlan>
   /** Copies items of a sync plan into `to`. */
   syncCopy(from: string, to: string, items: string[]): Promise<CliRun>
+  /** The folders an instance trusts, from Claude Code's state file. */
+  getTrustedFolders(name: string): Promise<TrustedFolder[]>
+  /** Makes the instance ask again in these folders. Returns the list after it. Refused while the instance runs. */
+  untrustFolders(name: string, folders: string[]): Promise<TrustedFolder[]>
   /** Something to notify the user about. */
   onAlert(listener: (alert: AppAlert) => void): () => void
   /** The tray, or a notification, asked to show this page. */

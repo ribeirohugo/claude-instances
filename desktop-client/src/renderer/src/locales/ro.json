@@ -296,7 +296,7 @@
   "Start a session": "Pornește o sesiune",
   "Continue the last conversation": "Continuă ultima conversație",
   "Through the CLI": "Prin CLI",
-  "The plain {command} command with its config in {folder}, as it was before claude-instances. It is listed here so you can see its login, usage and settings next to your instances. claude-instances never renames or removes it, and only changes its files when you save them in the editor tabs.": "Comanda simplă {command}, cu configurația în {folder}, așa cum era înainte de claude-instances. Apare aici ca să-i vezi autentificarea, utilizarea și setările lângă instanțele tale. claude-instances nu o redenumește și nu o elimină niciodată și îi modifică fișierele doar când le salvezi în filele editorului.",
+  "The plain {command} command with its config in {folder}, as it was before claude-instances. It is listed here so you can see its login, usage and settings next to your instances. claude-instances never renames or removes it, and only changes its files when you save them in the editor tabs or stop trusting a folder.": "Comanda simplă {command}, cu configurația în {folder}, așa cum era înainte de claude-instances. Apare aici ca să-i vezi autentificarea, utilizarea și setările lângă instanțele tale. claude-instances nu o redenumește și nu o elimină niciodată și îi modifică fișierele doar când le salvezi în filele editorului sau retragi încrederea unui folder.",
   "What is separate": "Ce este separat",
   "This instance has its own login, {settings}, global {memory}, skills, agents, commands, MCP servers, plugins, history and memory. The Claude Code program and your project files (including {project}) are shared with every instance.": "Această instanță are propria autentificare, {settings}, {memory} global, skill-uri, agenți, comenzi, servere MCP, pluginuri, istoric și memorie. Programul Claude Code și fișierele proiectelor tale (inclusiv {project}) sunt comune tuturor instanțelor.",
   "{ai} commands run with this instance's own config, the same as typing them after {command}. Their output appears in the terminal panel. Commands that need you, like logging in, open a terminal window.": "Comenzile {ai} rulează cu configurația acestei instanțe, la fel ca atunci când le scrii după {command}. Rezultatul apare în panoul terminalului. Comenzile care au nevoie de tine, cum ar fi autentificarea, deschid o fereastră de terminal.",
@@ -634,5 +634,38 @@
     "one": "{n} folder",
     "few": "{n} foldere",
     "other": "{n} de foldere"
-  }
+  },
+  "Trusted folders": "Foldere de încredere",
+  "It can hold logins, cookies or keys.": "Poate conține autentificări, cookie-uri sau chei.",
+  "Private data": "Date private",
+  "It holds several projects, or your whole home folder. New ones in it can be trusted too.": "Conține mai multe proiecte sau tot folderul tău personal. Și proiectele noi din el pot fi considerate de încredere.",
+  "Broad": "Larg",
+  "It was deleted or moved, or its disk is not connected.": "A fost șters sau mutat, ori discul lui nu este conectat.",
+  "No trusted folders": "Niciun folder de încredere",
+  "When Claude Code asks whether you trust a folder and you say yes, it appears here.": "Când Claude Code te întreabă dacă ai încredere într-un folder și răspunzi da, acesta apare aici.",
+  "Claude Code starts in these folders without asking whether you trust them. The settings of a project in them can run commands on your computer.": "Claude Code pornește în aceste foldere fără să te întrebe dacă ai încredere în ele. Setările unui proiect aflat în ele pot rula comenzi pe computerul tău.",
+  "Close {name} first. While it runs it writes the same file, which could undo the change.": "Închide mai întâi {name}. Cât timp rulează, scrie în același fișier, ceea ce ar putea anula modificarea.",
+  "{n} trusted folders": {
+    "one": "{n} folder de încredere",
+    "few": "{n} foldere de încredere",
+    "other": "{n} de foldere de încredere"
+  },
+  "{name} no longer trusts {n} folders": {
+    "one": "{name} nu mai are încredere în {n} folder",
+    "few": "{name} nu mai are încredere în {n} foldere",
+    "other": "{name} nu mai are încredere în {n} de foldere"
+  },
+  "Select those not found": "Selectează-le pe cele negăsite",
+  "Open folder": "Deschide folderul",
+  "Stop trusting…": "Retrage încrederea…",
+  "Stop trusting {n} folders?": {
+    "one": "Retragi încrederea pentru {n} folder?",
+    "few": "Retragi încrederea pentru {n} foldere?",
+    "other": "Retragi încrederea pentru {n} de foldere?"
+  },
+  "Stop trusting": "Retrage încrederea",
+  "Claude Code asks again the next time {name} starts there. The folders, their files and your sessions stay.": "Claude Code va întreba din nou data viitoare când {name} pornește acolo. Folderele, fișierele lor și sesiunile tale rămân.",
+  "Some of these stay trusted, because a folder above them is: {folders}": "Unele rămân de încredere, pentru că un folder de deasupra lor este: {folders}",
+  "The list of trusted folders could not be read": "Lista folderelor de încredere nu a putut fi citită",
+  "The list of trusted folders keeps changing. Try again in a moment": "Lista folderelor de încredere se tot schimbă. Încearcă din nou peste câteva momente"
 }

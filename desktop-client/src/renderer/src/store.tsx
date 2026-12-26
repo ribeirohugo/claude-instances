@@ -26,7 +26,7 @@ import { forgetDrafts, renameDrafts } from './drafts'
 import { cleanError, untilTime } from './format'
 import { setLanguage, t, tm, tn } from './i18n'
 
-export type InstanceTab = 'overview' | 'actions' | 'sessions' | 'compare' | 'settings' | 'memory' | 'keybindings' | 'shell' | 'inspect'
+export type InstanceTab = 'overview' | 'actions' | 'sessions' | 'compare' | 'folders' | 'settings' | 'memory' | 'keybindings' | 'shell' | 'inspect'
 
 export type View =
   | { page: 'instances' }

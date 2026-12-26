@@ -32,6 +32,7 @@ import { RecentFolders } from './recentFolders'
 import { SettingsStore } from './settings'
 import { hasWindowsTerminal, openTerminal } from './terminal'
 import { AppTray } from './tray'
+import { trustedFolders, untrustFolders } from './trust'
 import trayIcon from '../../build/icon.png?asset'
 
 const HEADER_HEIGHT = 48
@@ -456,6 +457,18 @@ function registerIpc(): void {
     const list = Array.isArray(items) ? items : []
     if (list.length === 0 || !list.every(isSyncItem)) throw new Error('Nothing valid to copy')
     return cli.mutate(['sync', assertTarget(from), assertName(to), ...list])
+  })
+
+  ipcMain.handle('trust:list', (_e, name: string) => trustedFolders(assertTarget(name)))
+
+  // Looked up now, not taken from the UI: a running Claude Code writes this
+  // file too, from what it has in memory.
+  ipcMain.handle('trust:remove', async (_e, name: string, folders: unknown) => {
+    const target = assertTarget(name)
+    if ((await getRunning(knownNames))[target]?.length) {
+      throw new Error(`Close ${commandFor(target)} first. While it runs it writes the same file, which could undo the change.`)
+    }
+    return untrustFolders(target, folders)
   })
 
   ipcMain.on('tray:labels', (_e, labels: TrayLabels) => {

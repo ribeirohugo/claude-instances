@@ -59,6 +59,8 @@ const api: Api = {
   fixDoctor: (args) => ipcRenderer.invoke('doctor:fix', args),
   syncPlan: (from, to) => ipcRenderer.invoke('sync:plan', from, to),
   syncCopy: (from, to, items) => ipcRenderer.invoke('sync:copy', from, to, items),
+  getTrustedFolders: (name) => ipcRenderer.invoke('trust:list', name),
+  untrustFolders: (name, folders) => ipcRenderer.invoke('trust:remove', name, folders),
   onAlert: (listener) => {
     const handler = (_e: IpcRendererEvent, alert: AppAlert): void => listener(alert)
     ipcRenderer.on('app:alert', handler)

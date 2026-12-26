@@ -197,6 +197,7 @@ src/
     settings.ts    app preferences (stored in Electron's userData folder)
     recentFolders.ts folders instances were opened in
     configFiles.ts reads and saves config files, without losing a change made elsewhere
+    trust.ts       the folders Claude Code trusts: reads them, and takes them off the list
     health.ts      reads `doctor --json` and `sync --json`
     monitor.ts     watches logins and usage in the background
     alerts.ts      decides when to notify

@@ -126,6 +126,7 @@ const TAB_LABELS: Partial<Record<AssistantTab, string>> = {
   actions: msg('Actions'),
   sessions: msg('Sessions'),
   compare: msg('Compare'),
+  folders: msg('Trusted folders'),
   keybindings: msg('Keybindings'),
   shell: msg('Shell'),
   inspect: msg('Inspect')

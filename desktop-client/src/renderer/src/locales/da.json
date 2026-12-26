@@ -294,7 +294,7 @@
   "Start a session": "Start en session",
   "Continue the last conversation": "Fortsæt den seneste samtale",
   "Through the CLI": "Via CLI",
-  "The plain {command} command with its config in {folder}, as it was before claude-instances. It is listed here so you can see its login, usage and settings next to your instances. claude-instances never renames or removes it, and only changes its files when you save them in the editor tabs.": "Den almindelige {command}-kommando med sin konfiguration i {folder}, som den var før claude-instances. Den vises her, så du kan se dens login, forbrug og indstillinger ved siden af dine instanser. claude-instances omdøber eller fjerner den aldrig og ændrer kun dens filer, når du gemmer dem i editorfanerne.",
+  "The plain {command} command with its config in {folder}, as it was before claude-instances. It is listed here so you can see its login, usage and settings next to your instances. claude-instances never renames or removes it, and only changes its files when you save them in the editor tabs or stop trusting a folder.": "Den almindelige {command}-kommando med sin konfiguration i {folder}, som den var før claude-instances. Den vises her, så du kan se dens login, forbrug og indstillinger ved siden af dine instanser. claude-instances omdøber eller fjerner den aldrig og ændrer kun dens filer, når du gemmer dem i editorfanerne eller holder op med at stole på en mappe.",
   "What is separate": "Hvad der er adskilt",
   "This instance has its own login, {settings}, global {memory}, skills, agents, commands, MCP servers, plugins, history and memory. The Claude Code program and your project files (including {project}) are shared with every instance.": "Denne instans har eget login, egen {settings}, global {memory}, skills, agenter, kommandoer, MCP-servere, plugins, historik og hukommelse. Programmet Claude Code og dine projektfiler (også {project}) deles af alle instanser.",
   "{ai} commands run with this instance's own config, the same as typing them after {command}. Their output appears in the terminal panel. Commands that need you, like logging in, open a terminal window.": "Kommandoer for {ai} køres med denne instans' konfiguration, ligesom hvis du skrev dem efter {command}. Outputtet vises i terminalpanelet. Kommandoer, der kræver dig, f.eks. login, åbner et terminalvindue.",
@@ -620,5 +620,35 @@
   "{n} folders": {
     "one": "{n} mappe",
     "other": "{n} mapper"
-  }
+  },
+  "Trusted folders": "Betroede mapper",
+  "It can hold logins, cookies or keys.": "Den kan indeholde logins, cookies eller nøgler.",
+  "Private data": "Private data",
+  "It holds several projects, or your whole home folder. New ones in it can be trusted too.": "Den indeholder flere projekter eller hele din hjemmemappe. Nye projekter i den kan også blive betroet.",
+  "Broad": "Bred",
+  "It was deleted or moved, or its disk is not connected.": "Den er slettet eller flyttet, eller dens disk er ikke tilsluttet.",
+  "No trusted folders": "Ingen betroede mapper",
+  "When Claude Code asks whether you trust a folder and you say yes, it appears here.": "Når Claude Code spørger, om du stoler på en mappe, og du svarer ja, vises den her.",
+  "Claude Code starts in these folders without asking whether you trust them. The settings of a project in them can run commands on your computer.": "Claude Code starter i disse mapper uden at spørge, om du stoler på dem. Indstillingerne for et projekt i dem kan køre kommandoer på din computer.",
+  "Close {name} first. While it runs it writes the same file, which could undo the change.": "Luk {name} først. Mens den kører, skriver den til den samme fil, og det kan fortryde ændringen.",
+  "{n} trusted folders": {
+    "one": "{n} betroet mappe",
+    "other": "{n} betroede mapper"
+  },
+  "{name} no longer trusts {n} folders": {
+    "one": "{name} stoler ikke længere på {n} mappe",
+    "other": "{name} stoler ikke længere på {n} mapper"
+  },
+  "Select those not found": "Vælg dem, der ikke blev fundet",
+  "Open folder": "Åbn mappe",
+  "Stop trusting…": "Stol ikke længere på…",
+  "Stop trusting {n} folders?": {
+    "one": "Skal {n} mappe ikke længere være betroet?",
+    "other": "Skal {n} mapper ikke længere være betroet?"
+  },
+  "Stop trusting": "Stol ikke længere på",
+  "Claude Code asks again the next time {name} starts there. The folders, their files and your sessions stay.": "Claude Code spørger igen, næste gang {name} starter der. Mapperne, deres filer og dine sessioner bliver.",
+  "Some of these stay trusted, because a folder above them is: {folders}": "Nogle af dem er fortsat betroet, fordi en mappe over dem er det: {folders}",
+  "The list of trusted folders could not be read": "Listen over betroede mapper kunne ikke læses",
+  "The list of trusted folders keeps changing. Try again in a moment": "Listen over betroede mapper bliver ved med at ændre sig. Prøv igen om et øjeblik"
 }

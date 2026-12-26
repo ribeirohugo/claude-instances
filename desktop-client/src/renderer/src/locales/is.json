@@ -294,7 +294,7 @@
   "Start a session": "Hefja lotu",
   "Continue the last conversation": "Halda áfram með síðasta samtal",
   "Through the CLI": "Með skipanalínutólinu",
-  "The plain {command} command with its config in {folder}, as it was before claude-instances. It is listed here so you can see its login, usage and settings next to your instances. claude-instances never renames or removes it, and only changes its files when you save them in the editor tabs.": "Venjulega {command}-skipunin með stillingar sínar í {folder}, eins og hún var fyrir claude-instances. Hún er sýnd hér svo þú sjáir innskráningu hennar, notkun og stillingar við hlið tilvikanna þinna. claude-instances endurnefnir hana aldrei né fjarlægir, og breytir skrám hennar aðeins þegar þú vistar þær í ritilflipunum.",
+  "The plain {command} command with its config in {folder}, as it was before claude-instances. It is listed here so you can see its login, usage and settings next to your instances. claude-instances never renames or removes it, and only changes its files when you save them in the editor tabs or stop trusting a folder.": "Venjulega {command}-skipunin með stillingar sínar í {folder}, eins og hún var fyrir claude-instances. Hún er sýnd hér svo þú sjáir innskráningu hennar, notkun og stillingar við hlið tilvikanna þinna. claude-instances endurnefnir hana aldrei né fjarlægir, og breytir skrám hennar aðeins þegar þú vistar þær í ritilflipunum eða hættir að treysta möppu.",
   "What is separate": "Hvað er aðskilið",
   "This instance has its own login, {settings}, global {memory}, skills, agents, commands, MCP servers, plugins, history and memory. The Claude Code program and your project files (including {project}) are shared with every instance.": "Þetta tilvik er með eigin innskráningu, {settings}, altæka {memory}, færni, umboðsmenn, skipanir, MCP-þjóna, viðbætur, feril og minni. Forritið Claude Code og verkefnaskrárnar þínar (þar á meðal {project}) eru sameiginlegar öllum tilvikum.",
   "{ai} commands run with this instance's own config, the same as typing them after {command}. Their output appears in the terminal panel. Commands that need you, like logging in, open a terminal window.": "Skipanir {ai} eru keyrðar með uppsetningu þessa tilviks, rétt eins og þú sláir þær inn á eftir {command}. Úttakið birtist í skjáhermissvæðinu. Skipanir sem þurfa á þér að halda, svo sem innskráning, opna skjáhermisglugga.",
@@ -620,5 +620,35 @@
   "{n} folders": {
     "one": "{n} mappa",
     "other": "{n} möppur"
-  }
+  },
+  "Trusted folders": "Traustar möppur",
+  "It can hold logins, cookies or keys.": "Hún getur geymt innskráningar, vafrakökur eða lykla.",
+  "Private data": "Einkagögn",
+  "It holds several projects, or your whole home folder. New ones in it can be trusted too.": "Hún geymir nokkur verkefni eða alla heimamöppuna þína. Nýjum verkefnum í henni gæti líka verið treyst.",
+  "Broad": "Víðtæk",
+  "It was deleted or moved, or its disk is not connected.": "Henni var eytt eða hún færð, eða diskurinn hennar er ekki tengdur.",
+  "No trusted folders": "Engar traustar möppur",
+  "When Claude Code asks whether you trust a folder and you say yes, it appears here.": "Þegar Claude Code spyr hvort þú treystir möppu og þú játar því birtist hún hér.",
+  "Claude Code starts in these folders without asking whether you trust them. The settings of a project in them can run commands on your computer.": "Claude Code ræsist í þessum möppum án þess að spyrja hvort þú treystir þeim. Stillingar verkefnis í þeim geta keyrt skipanir á tölvunni þinni.",
+  "Close {name} first. While it runs it writes the same file, which could undo the change.": "Lokaðu {name} fyrst. Á meðan það er í gangi skrifar það í sömu skrá og gæti afturkallað breytinguna.",
+  "{n} trusted folders": {
+    "one": "{n} traust mappa",
+    "other": "{n} traustar möppur"
+  },
+  "{name} no longer trusts {n} folders": {
+    "one": "{name} treystir ekki lengur {n} möppu",
+    "other": "{name} treystir ekki lengur {n} möppum"
+  },
+  "Select those not found": "Velja þær sem fundust ekki",
+  "Open folder": "Opna möppu",
+  "Stop trusting…": "Hætta að treysta…",
+  "Stop trusting {n} folders?": {
+    "one": "Hætta að treysta {n} möppu?",
+    "other": "Hætta að treysta {n} möppum?"
+  },
+  "Stop trusting": "Hætta að treysta",
+  "Claude Code asks again the next time {name} starts there. The folders, their files and your sessions stay.": "Claude Code spyr aftur næst þegar {name} ræsist þar. Möppurnar, skrár þeirra og loturnar þínar haldast.",
+  "Some of these stay trusted, because a folder above them is: {folders}": "Sumum þeirra er áfram treyst, því möppu fyrir ofan þær er treyst: {folders}",
+  "The list of trusted folders could not be read": "Ekki tókst að lesa listann yfir traustar möppur",
+  "The list of trusted folders keeps changing. Try again in a moment": "Listinn yfir traustar möppur er sífellt að breytast. Reyndu aftur eftir smástund"
 }

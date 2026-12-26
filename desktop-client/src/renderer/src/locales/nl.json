@@ -294,7 +294,7 @@
   "Start a session": "Een sessie starten",
   "Continue the last conversation": "Het laatste gesprek voortzetten",
   "Through the CLI": "Via de CLI",
-  "The plain {command} command with its config in {folder}, as it was before claude-instances. It is listed here so you can see its login, usage and settings next to your instances. claude-instances never renames or removes it, and only changes its files when you save them in the editor tabs.": "De gewone opdracht {command} met de configuratie in {folder}, zoals vóór claude-instances. Hij staat hier zodat je de aanmelding, het gebruik en de instellingen naast je instanties ziet. claude-instances hernoemt of verwijdert hem nooit, en wijzigt zijn bestanden alleen als je ze opslaat in de editortabbladen.",
+  "The plain {command} command with its config in {folder}, as it was before claude-instances. It is listed here so you can see its login, usage and settings next to your instances. claude-instances never renames or removes it, and only changes its files when you save them in the editor tabs or stop trusting a folder.": "De gewone opdracht {command} met de configuratie in {folder}, zoals vóór claude-instances. Hij staat hier zodat je de aanmelding, het gebruik en de instellingen naast je instanties ziet. claude-instances hernoemt of verwijdert hem nooit, en wijzigt zijn bestanden alleen als je ze opslaat in de editortabbladen of een map niet meer vertrouwt.",
   "What is separate": "Wat gescheiden is",
   "This instance has its own login, {settings}, global {memory}, skills, agents, commands, MCP servers, plugins, history and memory. The Claude Code program and your project files (including {project}) are shared with every instance.": "Deze instantie heeft een eigen aanmelding, {settings}, globale {memory}, skills, agents, opdrachten, MCP-servers, plug-ins, geschiedenis en geheugen. Het programma Claude Code en je projectbestanden (ook {project}) worden door alle instanties gedeeld.",
   "{ai} commands run with this instance's own config, the same as typing them after {command}. Their output appears in the terminal panel. Commands that need you, like logging in, open a terminal window.": "Opdrachten van {ai} worden uitgevoerd met de configuratie van deze instantie, net alsof je ze na {command} typt. De uitvoer verschijnt in het terminalpaneel. Opdrachten die jou nodig hebben, zoals aanmelden, openen een terminalvenster.",
@@ -620,5 +620,35 @@
   "{n} folders": {
     "one": "{n} map",
     "other": "{n} mappen"
-  }
+  },
+  "Trusted folders": "Vertrouwde mappen",
+  "It can hold logins, cookies or keys.": "Deze kan aanmeldingen, cookies of sleutels bevatten.",
+  "Private data": "Privégegevens",
+  "It holds several projects, or your whole home folder. New ones in it can be trusted too.": "Deze bevat meerdere projecten, of je hele thuismap. Nieuwe projecten erin kunnen ook vertrouwd worden.",
+  "Broad": "Ruim",
+  "It was deleted or moved, or its disk is not connected.": "Deze is verwijderd of verplaatst, of de schijf is niet aangesloten.",
+  "No trusted folders": "Geen vertrouwde mappen",
+  "When Claude Code asks whether you trust a folder and you say yes, it appears here.": "Als Claude Code vraagt of je een map vertrouwt en je ja zegt, verschijnt die hier.",
+  "Claude Code starts in these folders without asking whether you trust them. The settings of a project in them can run commands on your computer.": "Claude Code start in deze mappen zonder te vragen of je ze vertrouwt. De instellingen van een project erin kunnen opdrachten op je computer uitvoeren.",
+  "Close {name} first. While it runs it writes the same file, which could undo the change.": "Sluit eerst {name}. Zolang die actief is, schrijft die naar hetzelfde bestand, wat de wijziging ongedaan kan maken.",
+  "{n} trusted folders": {
+    "one": "{n} vertrouwde map",
+    "other": "{n} vertrouwde mappen"
+  },
+  "{name} no longer trusts {n} folders": {
+    "one": "{name} vertrouwt {n} map niet meer",
+    "other": "{name} vertrouwt {n} mappen niet meer"
+  },
+  "Select those not found": "Niet gevonden mappen selecteren",
+  "Open folder": "Map openen",
+  "Stop trusting…": "Niet meer vertrouwen…",
+  "Stop trusting {n} folders?": {
+    "one": "{n} map niet meer vertrouwen?",
+    "other": "{n} mappen niet meer vertrouwen?"
+  },
+  "Stop trusting": "Niet meer vertrouwen",
+  "Claude Code asks again the next time {name} starts there. The folders, their files and your sessions stay.": "Claude Code vraagt het opnieuw als {name} daar de volgende keer start. De mappen, hun bestanden en je sessies blijven.",
+  "Some of these stay trusted, because a folder above them is: {folders}": "Sommige blijven vertrouwd, omdat een bovenliggende map dat is: {folders}",
+  "The list of trusted folders could not be read": "De lijst met vertrouwde mappen kon niet worden gelezen",
+  "The list of trusted folders keeps changing. Try again in a moment": "De lijst met vertrouwde mappen blijft veranderen. Probeer het zo opnieuw"
 }
