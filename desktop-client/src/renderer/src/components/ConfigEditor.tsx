@@ -30,7 +30,8 @@ function jsonProblem(text: string): string | null {
   }
 }
 
-export function ConfigEditor({ name, file, running }: { name: string; file: ConfigFile; running: boolean }): ReactNode {
+/** Edits one of the config files, or another file, with the hint to show for it. */
+export function ConfigEditor({ name, file, hint, running }: { name: string; file: string; hint?: string; running: boolean }): ReactNode {
   const { notify } = useStore()
   const [loaded, setLoaded] = useState<ConfigFileContent | null>(null)
   const [text, setText] = useState('')
@@ -156,7 +157,7 @@ export function ConfigEditor({ name, file, running }: { name: string; file: Conf
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            {t(HINTS[file])}
+            {t(hint ?? HINTS[file as ConfigFile])}
           </Typography>
           <Typography variant="caption" sx={{ color: 'text.disabled', fontFamily: MONO }} noWrap component="div">
             <bdi dir="ltr">{loaded.path}</bdi>
@@ -191,7 +192,7 @@ export function ConfigEditor({ name, file, running }: { name: string; file: Conf
           dir="ltr"
           value={text}
           spellCheck={false}
-          placeholder={isJson ? '{\n}' : '# Instructions for Claude Code'}
+          placeholder={isJson ? '{\n}' : hint ? '' : '# Instructions for Claude Code'}
           onChange={(e: ChangeEvent<HTMLTextAreaElement>) => setText(e.target.value)}
           onKeyDown={(e: KeyboardEvent<HTMLTextAreaElement>) => {
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {

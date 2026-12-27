@@ -193,6 +193,7 @@ A visual home for all your instances. It is built with Electron, React and Mater
 - **Projects:** find the Git repositories in the folders your instances trust, or add folders yourself. Keep a task list for each, and open any instance there with the model, effort and task you pick. Schedule a prompt for a set time, or for when your next 5-hour session or week starts.
 - **Folder rules:** give each instance a start folder, and link folders to instances: the app asks before it opens the wrong one there.
 - **Compare** two instances, and copy settings, skills or agents between them.
+- **Skills & agents:** list, create, edit, delete and turn off the skills, agents and commands of your instances, all in one page or one instance at a time, and see about how much context they take in every session.
 - **Trusted folders:** see where each instance starts without asking, and make it ask again.
 - **Health:** what `claude-instances doctor` finds, with buttons to fix it.
 - **Tray and notifications:** keep it running with the window closed, and get told when a session needs you, at 80% of a plan limit, when it resets, or when a login expires.

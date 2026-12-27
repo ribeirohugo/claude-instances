@@ -40,6 +40,7 @@ import { CompareTab } from './CompareTab'
 import { ConfigEditor } from './ConfigEditor'
 import { FoldersTab } from './FoldersTab'
 import { InstanceMenu } from './InstanceMenu'
+import { LibraryView } from './LibraryPage'
 import { SessionsView } from './SessionsPage'
 import { MainChip } from './InstancesPage'
 
@@ -355,7 +356,7 @@ function Overview({ instance, pids }: { instance: Instance; pids: number[] }): R
           <Section title={t('Your main Claude Code')}>
             <Typography variant="body2" sx={{ color: 'text.secondary', lineHeight: 1.7 }}>
               {rich(
-                'The plain {command} command with its config in {folder}, as it was before claude-instances. It is listed here so you can see its login, usage and settings next to your instances. claude-instances never renames or removes it, and only changes its files when you save them in the editor tabs or stop trusting a folder.',
+                'The plain {command} command with its config in {folder}, as it was before claude-instances. It is listed here so you can see its login, usage and settings next to your instances. claude-instances never renames or removes it, and only changes its files when you do it in the tabs of this page.',
                 { command: <Mono>claude</Mono>, folder: <Mono>~/.claude</Mono> }
               )}
             </Typography>
@@ -550,7 +551,7 @@ export function InstancePage({ name }: { name: string }): ReactNode {
     { value: 'overview', label: t('Overview') },
     ...(instance.removed ? [] : [{ value: 'actions' as const, label: t('Actions') }]),
     { value: 'sessions', label: t('Sessions') },
-    ...(instance.removed ? [] : [{ value: 'compare' as const, label: t('Compare') }, { value: 'folders' as const, label: t('Trusted folders') }]),
+    ...(instance.removed ? [] : [{ value: 'compare' as const, label: t('Compare') }, { value: 'folders' as const, label: t('Trusted folders') }, { value: 'library' as const, label: t('Skills & agents') }]),
     { value: 'settings', label: 'settings.json' },
     { value: 'memory', label: 'CLAUDE.md' },
     { value: 'keybindings', label: t('Keybindings') },
@@ -634,6 +635,7 @@ export function InstancePage({ name }: { name: string }): ReactNode {
       {current === 'sessions' && <SessionsView instance={name} />}
       {current === 'compare' && <CompareTab instance={instance} />}
       {current === 'folders' && <FoldersTab key={name} instance={instance} running={pids.length > 0} />}
+      {current === 'library' && <LibraryView key={name} instance={name} />}
       {current === 'settings' && <ConfigEditor key={`${name}/settings.json`} name={name} file="settings.json" running={pids.length > 0} />}
       {current === 'memory' && <ConfigEditor key={`${name}/CLAUDE.md`} name={name} file="CLAUDE.md" running={pids.length > 0} />}
       {current === 'keybindings' && <ConfigEditor key={`${name}/keybindings.json`} name={name} file="keybindings.json" running={pids.length > 0} />}

@@ -203,6 +203,8 @@ src/
     recentFolders.ts folders instances were opened in
     configFiles.ts reads and saves config files, without losing a change made elsewhere
     trust.ts       the folders Claude Code trusts: reads them, and takes them off the list
+    library.ts     skills, agents and commands: lists, creates, deletes, and turns them off
+    jsonEdit.ts    changes one key of settings.json and leaves the rest, for the name badge
     health.ts      reads `doctor --json` and `sync --json`
     monitor.ts     watches logins and usage in the background
     alerts.ts      decides when to notify

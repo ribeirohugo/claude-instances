@@ -11,7 +11,7 @@ export interface Draft {
 }
 
 const drafts = new Map<string, Draft>()
-// Neither part can have a slash.
+// A name cannot have a slash.
 const key = (name: string, file: string): string => `${name}/${file}`
 
 export function getDraft(name: string, file: string): Draft | undefined {
@@ -22,6 +22,11 @@ export function getDraft(name: string, file: string): Draft | undefined {
 export function keepDraft(name: string, file: string, loaded: ConfigFileContent, text: string): void {
   if (text === loaded.text) drafts.delete(key(name, file))
   else drafts.set(key(name, file), { loaded, text })
+}
+
+/** Forgets the edit of a file that was deleted. */
+export function forgetDraft(name: string, file: string): void {
+  drafts.delete(key(name, file))
 }
 
 /** The edits of a renamed instance follow it. */

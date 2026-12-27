@@ -54,7 +54,7 @@ export type AssistantSetting = Exclude<keyof AppSettings, 'cliPath' | 'instanceF
 
 export type Proposal =
   | { kind: 'settings'; set: Partial<Pick<AppSettings, AssistantSetting>> }
-  | { kind: 'open'; page: 'instances' | 'projects' | 'removed' | 'sessions' | 'health' | 'settings' }
+  | { kind: 'open'; page: 'instances' | 'projects' | 'removed' | 'sessions' | 'library' | 'health' | 'settings' }
   | { kind: 'open'; page: 'instance'; name: string; tab?: AssistantTab }
   /** `from`: copy the setup of main or of an instance; without it, start empty. */
   | { kind: 'create'; name: string; from?: string }
@@ -73,6 +73,7 @@ export const INSTANCE_TABS = {
   sessions: 'Sessions',
   compare: 'Compare',
   folders: 'Trusted folders',
+  library: 'Skills & agents',
   settings: 'settings.json',
   memory: 'CLAUDE.md',
   keybindings: 'Keybindings',

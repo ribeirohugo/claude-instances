@@ -2,12 +2,12 @@ import { app, BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, net, shell
 import { existsSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { launchArgs, NO_LAUNCH_OPTIONS, promptArgs, taskPrompt } from '../shared/launch'
+import { parseLibraryFile } from '../shared/library'
 import { commandFor, isInstanceOrMain, isSessionId, isValidName, MAIN_NAME } from '../shared/names'
 import { otherInstanceFor, renameInSettings, startFolder } from '../shared/projects'
 import {
   CONFIG_FILES,
   type AppSettings,
-  type ConfigFile,
   type CreateOptions,
   type EnvShell,
   type LoginStatus,
@@ -31,6 +31,7 @@ import { Assistant } from './assistant'
 import { Cli, claudeVersion, splitArgs } from './cli'
 import { readConfig, saveConfig } from './configFiles'
 import { checkFixArgs, isSyncItem } from './health'
+import { assertOwnFolder, createItem, deleteItem, readLibrary, setItemState } from './library'
 import { Monitor } from './monitor'
 import { binDir, configDir, home, isMac, isWindows, launcherPath } from './paths'
 import { AutoSessions, freshUsage, startPlanSession } from './planSession'
@@ -226,9 +227,16 @@ function assertTarget(name: unknown): string {
   return name
 }
 
-function assertFile(file: unknown): ConfigFile {
-  if (!CONFIG_FILES.includes(file as ConfigFile)) throw new Error(`Not an editable file: ${String(file)}`)
-  return file as ConfigFile
+/** The text of a skill, agent or command, not one of the config files. */
+function isLibraryFile(file: unknown): file is string {
+  return parseLibraryFile(file) !== null
+}
+
+/** Path of a file the app may edit: a config file of the instance, or one of its skills, agents and commands. */
+function configFile(name: unknown, file: unknown): string {
+  const known = isLibraryFile(file) ? file : CONFIG_FILES.find((f) => f === file)
+  if (!known) throw new Error(`Not an editable file: ${String(file)}`)
+  return join(configDir(assertTarget(name)), known)
 }
 
 function assertSessionId(id: unknown): string {
@@ -471,19 +479,33 @@ function registerIpc(): void {
     return cli.mutate(args)
   })
 
-  ipcMain.handle('config:read', (_e, name: string, file: ConfigFile) => readConfig(join(configDir(assertTarget(name)), assertFile(file))))
+  ipcMain.handle('config:read', (_e, name: string, file: string) => readConfig(configFile(name, file)))
 
-  ipcMain.handle('config:write', (_e, name: string, file: ConfigFile, text: string, base: unknown) =>
-    saveConfig(join(configDir(assertTarget(name)), assertFile(file)), String(text), typeof base === 'string' ? base : null)
+  ipcMain.handle('config:write', async (_e, name: string, file: string, text: string, base: unknown) => {
+    const path = configFile(name, file)
+    if (isLibraryFile(file)) await assertOwnFolder(name, file)
+    return saveConfig(path, String(text), typeof base === 'string' ? base : null)
+  })
+
+  ipcMain.handle('library:get', (_e, name: string) => readLibrary(assertTarget(name)))
+
+  ipcMain.handle('library:create', (_e, name: string, kind: unknown, label: unknown, description: unknown) =>
+    createItem(assertTarget(name), kind, label, description)
   )
+
+  ipcMain.handle('library:state', (_e, name: string, file: unknown, state: unknown) => setItemState(assertTarget(name), file, state))
+
+  ipcMain.handle('library:delete', (_e, name: string, file: unknown) => deleteItem(assertTarget(name), file, (path) => shell.trashItem(path)))
 
   ipcMain.handle('shell:openPath', async (_e, path: string) => {
     const err = await shell.openPath(String(path))
     if (err) throw new Error(err)
   })
 
-  ipcMain.handle('shell:openConfigFile', async (_e, name: string, file: ConfigFile) => {
-    const path = join(configDir(assertTarget(name)), assertFile(file))
+  ipcMain.handle('shell:openConfigFile', async (_e, name: string, file: string) => {
+    const path = configFile(name, file)
+    // A deleted skill does not come back as an empty file.
+    if (isLibraryFile(file) && !existsSync(path)) throw new Error(`File not found: ${path}`)
     if (!existsSync(path)) writeFileSync(path, file.endsWith('.json') ? '{\n}\n' : '', 'utf8')
     const err = await shell.openPath(path)
     if (err) throw new Error(err)

@@ -294,7 +294,7 @@
   "Start a session": "Hefja lotu",
   "Continue the last conversation": "Halda áfram með síðasta samtal",
   "Through the CLI": "Með skipanalínutólinu",
-  "The plain {command} command with its config in {folder}, as it was before claude-instances. It is listed here so you can see its login, usage and settings next to your instances. claude-instances never renames or removes it, and only changes its files when you save them in the editor tabs or stop trusting a folder.": "Venjulega {command}-skipunin með stillingar sínar í {folder}, eins og hún var fyrir claude-instances. Hún er sýnd hér svo þú sjáir innskráningu hennar, notkun og stillingar við hlið tilvikanna þinna. claude-instances endurnefnir hana aldrei né fjarlægir, og breytir skrám hennar aðeins þegar þú vistar þær í ritilflipunum eða hættir að treysta möppu.",
+  "The plain {command} command with its config in {folder}, as it was before claude-instances. It is listed here so you can see its login, usage and settings next to your instances. claude-instances never renames or removes it, and only changes its files when you do it in the tabs of this page.": "Venjulega {command}-skipunin með stillingar sínar í {folder}, eins og hún var fyrir claude-instances. Hún er sýnd hér svo þú sjáir innskráningu hennar, notkun og stillingar við hlið tilvikanna þinna. claude-instances endurnefnir hana aldrei né fjarlægir, og breytir skrám hennar aðeins þegar þú gerir það í flipum þessarar síðu.",
   "What is separate": "Hvað er aðskilið",
   "This instance has its own login, {settings}, global {memory}, skills, agents, commands, MCP servers, plugins, history and memory. The Claude Code program and your project files (including {project}) are shared with every instance.": "Þetta tilvik er með eigin innskráningu, {settings}, altæka {memory}, færni, umboðsmenn, skipanir, MCP-þjóna, viðbætur, feril og minni. Forritið Claude Code og verkefnaskrárnar þínar (þar á meðal {project}) eru sameiginlegar öllum tilvikum.",
   "{ai} commands run with this instance's own config, the same as typing them after {command}. Their output appears in the terminal panel. Commands that need you, like logging in, open a terminal window.": "Skipanir {ai} eru keyrðar með uppsetningu þessa tilviks, rétt eins og þú sláir þær inn á eftir {command}. Úttakið birtist í skjáhermissvæðinu. Skipanir sem þurfa á þér að halda, svo sem innskráning, opna skjáhermisglugga.",
@@ -758,5 +758,34 @@
   "{n} scheduled prompts": {
     "one": "{n} tímasett fyrirmæli",
     "other": "{n} tímasett fyrirmæli"
-  }
+  },
+  "Skills & agents": "Færni og umboðsmenn",
+  "Skills": "Færni",
+  "Agents": "Umboðsmenn",
+  "Commands": "Skipanir",
+  "New skill": "Ný færni",
+  "New agent": "Nýr umboðsmaður",
+  "New command": "Ný skipun",
+  "Name only": "Aðeins nafnið",
+  "Only when you type it": "Aðeins þegar þú slærð það inn",
+  "The description at the top says when to use it, and is in the context of every session. The text below it is loaded only when it is used.": "Lýsingin efst segir hvenær á að nota þetta og er í samhengi hverrar lotu. Textinn fyrir neðan er aðeins sóttur þegar þetta er notað.",
+  "~{n} tokens": {
+    "one": "~{n} tóki",
+    "other": "~{n} tókar"
+  },
+  "Description": "Lýsing",
+  "Says when to use it. Keep it short: it is in the context of every session.": "Segir hvenær á að nota þetta. Hafðu hana stutta: hún er í samhengi hverrar lotu.",
+  "{tokens} in every session": "{tokens} í hverri lotu",
+  "Claude Code lists these with their descriptions in the context of every session, and loads the rest of each only when it is used. The numbers are estimates, and do not count plugins, projects or what is built in.": "Claude Code telur þetta upp með lýsingum í samhengi hverrar lotu og sækir afganginn aðeins þegar það er notað. Tölurnar eru áætlaðar og telja ekki viðbætur, verkefni eða það sem er innbyggt.",
+  "Claude Code ignores it: an agent needs a name and a description at the top of its file.": "Claude Code hunsar þetta: umboðsmaður þarf nafn og lýsingu efst í skránni sinni.",
+  "It is a link to another place. Only the link is deleted.": "Þetta er tengill á annan stað. Aðeins tenglinum er eytt.",
+  "Its folder, with every file in it, moves to the trash of your computer.": "Mappan, með öllum skrám í henni, fer í ruslið í tölvunni þinni.",
+  "Its file moves to the trash of your computer.": "Skráin fer í ruslið í tölvunni þinni.",
+  "'{name}' already exists": "'{name}' er þegar til",
+  "Write a description": "Skrifaðu lýsingu",
+  "It is no longer there": "Þetta er ekki lengur til staðar",
+  "{folder} is a link to {path}. Change it there": "{folder} er tengill á {path}. Breyttu því þar",
+  "settings.json is not valid JSON. Correct it first": "settings.json er ekki gilt JSON. Lagaðu það fyrst",
+  "settings.json keeps changing. Try again in a moment": "settings.json er sífellt að breytast. Reyndu aftur eftir smástund",
+  "The skills, agents and commands of your main Claude Code and of each instance. Every instance has its own.": "Færni, umboðsmenn og skipanir í aðal-Claude Code og í hverju tilviki. Hvert tilvik hefur sitt eigið."
 }

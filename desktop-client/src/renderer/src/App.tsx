@@ -12,6 +12,7 @@ import { Dialogs } from './components/Dialogs'
 import { HealthPage } from './components/HealthPage'
 import { InstancePage } from './components/InstancePage'
 import { InstancesPage } from './components/InstancesPage'
+import { LibraryPage } from './components/LibraryPage'
 import { ProjectsPage } from './components/ProjectsPage'
 import { RemovedPage } from './components/RemovedPage'
 import { SessionsPage } from './components/SessionsPage'
@@ -38,6 +39,8 @@ function Page(): ReactNode {
       return <RemovedPage />
     case 'sessions':
       return <SessionsPage />
+    case 'library':
+      return <LibraryPage />
     case 'health':
       return <HealthPage />
     case 'settings':

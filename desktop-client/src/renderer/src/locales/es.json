@@ -294,7 +294,7 @@
   "Start a session": "Iniciar una sesión",
   "Continue the last conversation": "Continuar la última conversación",
   "Through the CLI": "A través de la CLI",
-  "The plain {command} command with its config in {folder}, as it was before claude-instances. It is listed here so you can see its login, usage and settings next to your instances. claude-instances never renames or removes it, and only changes its files when you save them in the editor tabs or stop trusting a folder.": "El comando simple {command} con su configuración en {folder}, tal como estaba antes de claude-instances. Aparece aquí para que veas su login, uso y ajustes junto a tus instancias. claude-instances nunca le cambia el nombre ni lo elimina, y solo modifica sus archivos cuando los guardas en las pestañas del editor o dejas de confiar en una carpeta.",
+  "The plain {command} command with its config in {folder}, as it was before claude-instances. It is listed here so you can see its login, usage and settings next to your instances. claude-instances never renames or removes it, and only changes its files when you do it in the tabs of this page.": "El comando simple {command} con su configuración en {folder}, tal como estaba antes de claude-instances. Aparece aquí para que veas su login, uso y ajustes junto a tus instancias. claude-instances nunca le cambia el nombre ni lo elimina, y solo modifica sus archivos cuando lo haces en las pestañas de esta página.",
   "What is separate": "Qué está separado",
   "This instance has its own login, {settings}, global {memory}, skills, agents, commands, MCP servers, plugins, history and memory. The Claude Code program and your project files (including {project}) are shared with every instance.": "Esta instancia tiene su propio login, {settings}, {memory} global, skills, agentes, comandos, servidores MCP, plugins, historial y memoria. El programa Claude Code y los archivos de tus proyectos (incluido {project}) se comparten con todas las instancias.",
   "{ai} commands run with this instance's own config, the same as typing them after {command}. Their output appears in the terminal panel. Commands that need you, like logging in, open a terminal window.": "Los comandos de {ai} se ejecutan con la configuración de esta instancia, igual que si los escribieras después de {command}. Su salida aparece en el panel del terminal. Los comandos que te necesitan, como iniciar sesión, abren una ventana de terminal.",
@@ -758,5 +758,34 @@
   "{n} scheduled prompts": {
     "one": "{n} prompt programado",
     "other": "{n} prompts programados"
-  }
+  },
+  "Skills & agents": "Skills y agentes",
+  "Skills": "Skills",
+  "Agents": "Agentes",
+  "Commands": "Comandos",
+  "New skill": "Nueva skill",
+  "New agent": "Nuevo agente",
+  "New command": "Nuevo comando",
+  "Name only": "Solo el nombre",
+  "Only when you type it": "Solo cuando lo escribes",
+  "The description at the top says when to use it, and is in the context of every session. The text below it is loaded only when it is used.": "La descripción de arriba dice cuándo usarlo y está en el contexto de cada sesión. El texto de debajo solo se carga cuando se usa.",
+  "~{n} tokens": {
+    "one": "~{n} token",
+    "other": "~{n} tokens"
+  },
+  "Description": "Descripción",
+  "Says when to use it. Keep it short: it is in the context of every session.": "Dice cuándo usarlo. Que sea breve: está en el contexto de cada sesión.",
+  "{tokens} in every session": "{tokens} en cada sesión",
+  "Claude Code lists these with their descriptions in the context of every session, and loads the rest of each only when it is used. The numbers are estimates, and do not count plugins, projects or what is built in.": "Claude Code los incluye con sus descripciones en el contexto de cada sesión, y solo carga el resto de cada uno cuando se usa. Las cifras son estimaciones y no cuentan los plugins, los proyectos ni lo que viene integrado.",
+  "Claude Code ignores it: an agent needs a name and a description at the top of its file.": "Claude Code lo ignora: un agente necesita un nombre y una descripción al principio de su archivo.",
+  "It is a link to another place. Only the link is deleted.": "Es un enlace a otro lugar. Solo se elimina el enlace.",
+  "Its folder, with every file in it, moves to the trash of your computer.": "Su carpeta, con todos sus archivos, se mueve a la papelera de tu ordenador.",
+  "Its file moves to the trash of your computer.": "Su archivo se mueve a la papelera de tu ordenador.",
+  "'{name}' already exists": "'{name}' ya existe",
+  "Write a description": "Escribe una descripción",
+  "It is no longer there": "Ya no está ahí",
+  "{folder} is a link to {path}. Change it there": "{folder} es un enlace a {path}. Cámbialo allí",
+  "settings.json is not valid JSON. Correct it first": "settings.json no es JSON válido. Corrígelo primero",
+  "settings.json keeps changing. Try again in a moment": "settings.json no deja de cambiar. Inténtalo de nuevo en un momento",
+  "The skills, agents and commands of your main Claude Code and of each instance. Every instance has its own.": "Las skills, los agentes y los comandos de tu Claude Code principal y de cada instancia. Cada instancia tiene los suyos."
 }

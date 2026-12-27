@@ -31,7 +31,7 @@ import { forgetDrafts, renameDrafts } from './drafts'
 import { cleanError, untilTime } from './format'
 import { setLanguage, t, tm, tn } from './i18n'
 
-export type InstanceTab = 'overview' | 'actions' | 'sessions' | 'compare' | 'folders' | 'settings' | 'memory' | 'keybindings' | 'shell' | 'inspect'
+export type InstanceTab = 'overview' | 'actions' | 'sessions' | 'compare' | 'folders' | 'library' | 'settings' | 'memory' | 'keybindings' | 'shell' | 'inspect'
 
 export type View =
   | { page: 'instances' }
@@ -39,8 +39,12 @@ export type View =
   | { page: 'projects' }
   | { page: 'removed' }
   | { page: 'sessions' }
+  | { page: 'library' }
   | { page: 'health' }
   | { page: 'settings' }
+
+/** The pages the search box filters. From another one, searching goes to the instances. */
+const SEARCHED: View['page'][] = ['instances', 'removed', 'sessions', 'projects', 'library']
 
 export type DialogState =
   | { kind: 'create'; from?: string }
@@ -177,6 +181,7 @@ function initialView(): { view: View; console: boolean; create: boolean; assista
   else if (parts[0] === 'removed') view = { page: 'removed' }
   else if (parts[0] === 'settings') view = { page: 'settings' }
   else if (parts[0] === 'sessions') view = { page: 'sessions' }
+  else if (parts[0] === 'library') view = { page: 'library' }
   else if (parts[0] === 'health') view = { page: 'health' }
   else if (parts[0] === 'instance' && parts[1]) view = { page: 'instance', name: parts[1], tab: parts[2] as InstanceTab }
   return { view, console: flags.includes('console'), create: flags.includes('create'), assistant: flags.includes('assistant') }
@@ -699,7 +704,7 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
     },
     setQuery: (q) => {
       setQuery(q)
-      if (q && view.page !== 'instances' && view.page !== 'removed' && view.page !== 'sessions' && view.page !== 'projects') setView({ page: 'instances' })
+      if (q && !SEARCHED.includes(view.page)) setView({ page: 'instances' })
     },
     setConsoleOpen,
     setAssistantOpen,

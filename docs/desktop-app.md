@@ -10,7 +10,7 @@ Built with **Electron · React · TypeScript · Material UI**. Runs on Windows, 
   <img alt="The instances list" src="assets/screenshots/instances-light.png">
 </picture>
 
-**Contents:** [Get the app](#get-the-app) · [Instances list](#instances-list) · [Instance page](#instance-page) · [Compare and copy](#compare-and-copy) · [Trusted folders](#trusted-folders) · [Projects](#projects) · [Health](#health) · [Claude Code actions](#claude-code-actions) · [Terminal panel](#terminal-panel) · [Assistant](#assistant) · [Login and plan usage](#login-and-plan-usage) · [Starting the 5-hour session](#starting-the-5-hour-session) · [Running status](#running-status) · [Tray and notifications](#tray-and-notifications) · [Privacy](#privacy) · [Language](#language) · [Platform notes](#platform-notes)
+**Contents:** [Get the app](#get-the-app) · [Instances list](#instances-list) · [Instance page](#instance-page) · [Compare and copy](#compare-and-copy) · [Skills and agents](#skills-and-agents) · [Trusted folders](#trusted-folders) · [Projects](#projects) · [Health](#health) · [Claude Code actions](#claude-code-actions) · [Terminal panel](#terminal-panel) · [Assistant](#assistant) · [Login and plan usage](#login-and-plan-usage) · [Starting the 5-hour session](#starting-the-5-hour-session) · [Running status](#running-status) · [Tray and notifications](#tray-and-notifications) · [Privacy](#privacy) · [Language](#language) · [Platform notes](#platform-notes)
 
 ---
 
@@ -108,6 +108,7 @@ The **Create** dialog has the same options as the CLI: an empty config, a copy o
 | **Sessions** | This instance's conversations, as on the [Sessions page](#sessions) |
 | **Compare** | What differs from another instance, and [copying it](#compare-and-copy) |
 | **Trusted folders** | The folders Claude Code starts in without asking, and [making it ask again](#trusted-folders) |
+| **Skills & agents** | The instance's skills, agents and commands, and [what they add to every session](#skills-and-agents) |
 | **settings.json** | Editor with JSON validation |
 | **CLAUDE.md** | The instance's global memory |
 | **Keybindings** | `keybindings.json` editor |
@@ -130,7 +131,7 @@ The **Create** dialog has the same options as the CLI: an empty config, a copy o
 
 They need a recent Claude Code: an older one says it doesn't know the option.
 
-Your main Claude Code can be opened, cloned and have its files edited, but it is never renamed or deleted. The app writes to its files only when you save one in the editor for `main`, or stop trusting a folder.
+Your main Claude Code can be opened, cloned and have its files edited, but it is never renamed or deleted. The app writes to its files only when you save one in the editor for `main`, change its skills and agents, or stop trusting a folder.
 
 **The editors don't overwrite a change made elsewhere.** If the file changed on disk after you opened it, for example because Claude Code saved a setting, **Save** asks whether to use the file on disk or keep yours. When you come back to the window, a changed file is loaded again, or a message says it changed if you have unsaved edits. **Open in editor** asks what to do with unsaved edits first. Unsaved edits are still there when you come back from another tab or page, but quitting the app drops them.
 
@@ -151,6 +152,29 @@ It runs `claude-instances sessions`, so the same works in a terminal: see the [C
 The **Compare** tab lists the setup files of two instances, or of an instance and `main`, and each skill, agent and command on its own: **different**, **only in** one of them, or the **same**. Pick the direction, tick what you want, and **Copy**. It shows the list and the equivalent command first.
 
 Each item replaces what the target had. The target keeps its login, history, name badge and whether it loads your `~/.claude/CLAUDE.md`. Items only the target has stay, and nothing is ever copied into `main`. It runs [`claude-instances sync`](cli-reference.md#sync).
+
+## Skills and agents
+
+**Skills & agents** in the sidebar lists the skills, agents and commands of `main` and of every instance. Filter by instance, or with <kbd>Ctrl</kbd>+<kbd>K</kbd> by name, description or instance. A new one goes to the instance you pick. The token total shows when you filter by one instance, since each has a context of its own.
+
+The tab with the same name on the page of an instance shows only its own: what is in the `skills`, `agents` and `commands` folders of its config folder. In both, click one to edit its text, in the same editor as the config files. **New skill**, **New agent** and **New command** ask for a name and a description, and then open the editor for the rest.
+
+**What they add to every session.** Claude Code puts the name and description of each in the context of every session, and loads the rest only when it is used. The app shows about how many tokens that is, for each one and in total for an instance. It is an estimate from the length of the text, and it does not count plugins, the skills of a project, or those built into Claude Code. With many skills the real number can be lower, because Claude Code shortens the list when it gets too long.
+
+To make it smaller, shorten a description or change its state:
+
+| State | In the context | You can type `/name` |
+|---|---|---|
+| **On** | Name and description | Yes |
+| **Name only** | Name | Yes |
+| **Only when you type it** | Nothing | Yes |
+| **Off** | Nothing | No |
+
+An agent is only **On** or **Off**. The state is kept in the instance's `settings.json`: `skillOverrides` for skills and commands, and an `Agent(name)` rule in `permissions.deny` for agents. The settings of a project can change it there. A skill marked **Only when you type it** next to its name has `disable-model-invocation: true` in its own file.
+
+**Delete** moves a skill with its whole folder, or the file of an agent or command, to the trash of your computer. When one is a link to another place, only the link is deleted. When a whole folder is a link, for example `skills` shared with `main`, nothing in it can be created, saved or deleted from here, since that would change the other place too. You can still turn its skills off for this instance.
+
+To copy skills and agents to another instance, use [Compare](#compare-and-copy).
 
 ## Trusted folders
 

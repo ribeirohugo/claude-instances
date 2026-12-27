@@ -153,7 +153,7 @@ describe('readProposals', () => {
   })
 
   it('takes a few at most', () => {
-    const open = { kind: 'open', page: 'sessions' }
+    const open = { kind: 'open', page: 'library' }
     expect(propose([open, open], open, open)).toMatchObject({ proposals: [open, open, open], rejected: 1 })
   })
 })

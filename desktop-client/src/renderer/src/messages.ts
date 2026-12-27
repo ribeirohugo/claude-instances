@@ -41,6 +41,13 @@ export const MESSAGES: readonly string[] = [
   'The list of trusted folders could not be read',
   'The list of trusted folders keeps changing. Try again in a moment',
   'Close {name} first. While it runs it writes the same file, which could undo the change.',
+  // library.ts
+  "'{name}' already exists",
+  'Write a description',
+  'It is no longer there',
+  '{folder} is a link to {path}. Change it there',
+  'settings.json is not valid JSON. Correct it first',
+  'settings.json keeps changing. Try again in a moment',
   // projects.ts, index.ts
   'This project is no longer on the list',
   'This task is no longer on the list',

@@ -89,6 +89,7 @@ function readPage(j: Record<string, unknown>, isActive: (v: unknown) => v is str
     case 'projects':
     case 'removed':
     case 'sessions':
+    case 'library':
     case 'health':
     case 'settings':
       return { kind: 'open', page: j.page }

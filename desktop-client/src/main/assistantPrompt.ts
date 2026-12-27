@@ -79,7 +79,7 @@ The kinds, and nothing else:
 - {"kind":"settings","set":{...}} changes settings of the app. Only these keys:
 ${settings.join('\n')}
   The custom path of the claude-instances program is not among them: the user sets it in Settings → Command line tool. Nor are the start folder of each instance and the folder rules, also in Settings: the user sets those.
-- {"kind":"open","page":"instances"}, also "projects" (project folders, their tasks and scheduled prompts), "removed", "sessions", "health" (what doctor finds, with fixes) or "settings", opens a page.
+- {"kind":"open","page":"instances"}, also "projects" (project folders, their tasks and scheduled prompts), "removed", "sessions", "library" (the **Skills & agents** of every instance), "health" (what doctor finds, with fixes) or "settings", opens a page.
 - {"kind":"open","page":"instance","name":"...","tab":"..."} opens an instance. Tabs: ${tabs.join(', ')}.
 - {"kind":"create","name":"work","from":"main"} creates an instance. The name is lowercase letters, digits and dashes, and not ${RESERVED_NAMES.join(', ')}. "from" copies the setup, never the login, of main or another instance; leave it out to start empty.
 - {"kind":"rename","name":"...","to":"..."} renames an instance.

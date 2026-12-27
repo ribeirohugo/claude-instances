@@ -1,3 +1,4 @@
+import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined'
 import ChatBubbleOutlineRounded from '@mui/icons-material/ChatBubbleOutlineRounded'
 import DeleteSweepOutlined from '@mui/icons-material/DeleteSweepOutlined'
 import FolderCopyOutlined from '@mui/icons-material/FolderCopyOutlined'
@@ -98,6 +99,12 @@ export function Sidebar(): ReactNode {
           label={t('Sessions')}
           selected={is('sessions')}
           onClick={() => navigate({ page: 'sessions' })}
+        />
+        <NavItem
+          icon={<AutoAwesomeOutlined fontSize="small" />}
+          label={t('Skills & agents')}
+          selected={is('library')}
+          onClick={() => navigate({ page: 'library' })}
         />
         <NavItem
           icon={<HealthAndSafetyOutlined fontSize="small" />}
